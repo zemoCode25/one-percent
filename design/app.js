@@ -1,0 +1,545 @@
+/* ───────── Icons ───────── */
+const P={
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  minus:'<path d="M5 12h14"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  down:'<path d="M6 9l6 6 6-6"/>',
+  up:'<path d="M6 15l6-6 6 6"/>',
+  right:'<path d="M9 6l6 6-6 6"/>',
+  gear:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  repeat:'<path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  notes:'<path d="M3 6h18M3 12h18M3 18h12"/>',
+  today:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/>',
+  train:'<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+  progress:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  calendar:'<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h2M14 14h2M8 18h2"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  left:'<path d="M15 6l-6 6 6 6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+};
+const ic=(n,sw=2)=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ───────── Seed data (mirrors the exercises table) ───────── */
+const EX=[
+  {id:'pushups',name:'Push-ups',group:'push'},
+  {id:'diamond',name:'Diamond Push-ups',group:'push'},
+  {id:'pike',name:'Pike Push-ups',group:'push',distance:'steps'},
+  {id:'lateral',name:'Lateral Raise',group:'push',weight:true},
+  {id:'pullups',name:'Pull-ups',group:'pull'},
+  {id:'chinups',name:'Chin-ups',group:'pull'},
+  {id:'aus-mid',name:'Australian Pull-ups — Mid Back',group:'pull',distance:'cm',feeling:true,parent:'aus'},
+  {id:'aus-lats',name:'Australian Pull-ups — Lats',group:'pull',distance:'cm',feeling:true,parent:'aus'},
+  {id:'negative',name:'Negative Pull-ups',group:'pull',failure:true,parent:'pullups'},
+  {id:'pistol',name:'Pistol Squat',group:'legs',unilateral:true,feeling:true},
+  {id:'bulgarian',name:'Bulgarian Squat',group:'legs',unilateral:true,weight:true},
+  {id:'goblet',name:'Goblet Squat',group:'legs',weight:true},
+  {id:'nordic',name:'Nordic Curl',group:'legs'},
+];
+const EXM=Object.fromEntries(EX.map(e=>[e.id,e]));
+const SPLIT={push:'Push',pull:'Pull',legs:'Legs'};
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const TODAY=5; // Saturday 6 September
+const BASE_STREAK=11;
+
+let uidN=Date.now(); const uid=()=>++uidN;
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7);
+const fmtTime=ms=>{const t=Math.max(0,Math.floor(ms/1000));return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
+const fmtW=(kg,u)=>u==='kg'?`${+kg.toFixed(1)} kg`:`${Math.round(kg*2.20462)} lb`;
+
+function draftFrom(ex,last){
+  const base={side:ex.unilateral?'L':null,reps:8,weight:12,rest:1.5,distance:ex.distance==='steps'?10:35,feeling:3,failure:!!ex.failure};
+  if(!last) return base;
+  return {...base,...last,side:ex.unilateral?(last.side==='L'?'R':'L'):null};
+}
+function buildSet(ex,d){
+  const s={key:uid(),reps:d.reps,rest:d.rest};
+  if(ex.unilateral) s.side=d.side;
+  if(ex.weight) s.weight=d.weight;
+  if(ex.distance) s.distance=d.distance;
+  if(ex.feeling) s.feeling=d.feeling;
+  if(ex.failure) s.failure=d.failure;
+  return s;
+}
+function makeSession(split,elapsed=0,preset={},open=null){
+  const items=EX.filter(e=>e.group===split).map(e=>{
+    const sets=(preset[e.id]||[]).map(x=>buildSet(e,{...draftFrom(e),...x}));
+    return {id:e.id,sets,draft:draftFrom(e,sets.at(-1))};
+  });
+  return {split,startedAt:Date.now()-elapsed*1000,items,open};
+}
+
+/* ───────── Frame configs ───────── */
+const PULL_PRESET={pullups:[{reps:8,rest:1.5},{reps:7,rest:1.5}],'aus-mid':[{reps:12,distance:35,feeling:4,rest:1.25}]};
+const FRAMES={
+  today:{screen:'today',sessionDone:true},
+  train:{screen:'train'},
+  pull:{screen:'train',session:()=>makeSession('pull',1495,PULL_PRESET,'pullups')},
+  legs:{screen:'train',session:()=>makeSession('legs',1495,{pistol:[{side:'L',reps:6,feeling:3,rest:1.5},{side:'R',reps:6,feeling:3,rest:1.5}]},'pistol')},
+  progress:{screen:'progress'},
+  settings:{screen:'train',overlay:'settings'},
+  addTodo:{screen:'today',sessionDone:true,overlay:'addTodo'},
+  logset:{screen:'train',session:()=>makeSession('pull',1498,PULL_PRESET,'aus-mid')},
+  calDay:{screen:'calendar'},
+  calMonth:{screen:'calendar',cal:{view:'month',day:0}},
+  newEvent:{screen:'calendar',overlay:'event'},
+  notify:{screen:'today',boot:i=>{i.state.nowMin=540;i.sticky=true;A.nextReminder(i)}},
+  proto:{screen:'today',fresh:true},
+};
+function initState(key){
+  const c=FRAMES[key];
+  const s={
+    screen:c.screen,overlay:null,
+    todos:[
+      {id:uid(),title:'Email lease renewal',cat:'Admin',pri:'Medium',done:true},
+      {id:uid(),title:'30-min reading block',cat:'Health',pri:'Low',done:false},
+      {id:uid(),title:'Pay water bill',cat:'Admin',pri:'High',done:false},
+      {id:uid(),title:'Draft Q4 goals',cat:'Work',pri:'Medium',done:false},
+      {id:uid(),title:'Call Mum',cat:'Personal',pri:'Low',done:false},
+    ],
+    schedule:['push','pull',null,'legs','push','pull',null],
+    doneDays:[0,1,3,4],
+    sessionDone:!!c.sessionDone,
+    session:c.session?c.session():null,
+    unit:'kg',theme:'light',
+    goals:{workouts:4,tasks:35},
+    progEx:'pullups',
+    lastDuration:42,
+    events:seedEvents(),
+    cal:{view:'day',day:0,...(c.cal||{})},
+    nowMin:581,                       // simulated clock: 9:41
+    notif:{enabled:!c.fresh,asked:!c.fresh,denied:false,default:10},
+    snoozes:[],
+  };
+  s.todos.forEach(t=>Object.assign(t,JSON.parse(JSON.stringify(TODO_DUE[t.title]||{}))));
+  if(c.fresh) s.todos.forEach(t=>t.done=false);
+  if(s.sessionDone) s.doneDays.push(TODAY);
+  if(c.overlay) openOverlay(s,c.overlay);
+  return s;
+}
+function openOverlay(s,x,o){
+  s.overlay=x;
+  if(x==='event') s.ev=newEventForm(s,o);
+  if(x==='settings') s.draft=[...s.schedule];
+  if(x==='addTodo') s.nt={title:'',cat:'Work',pri:'Medium',due:'',notes:'',showDue:false,showNotes:false};
+}
+
+/* ───────── Derived ───────── */
+const doneCount=s=>s.todos.filter(t=>t.done).length;
+const isActive=s=>doneCount(s)>0||s.sessionDone||(s.session&&s.session.items.some(i=>i.sets.length));
+const streakOf=s=>BASE_STREAK+(isActive(s)?1:0);
+const todayIntensity=s=>Math.min(4,doneCount(s)+(s.sessionDone?2:0));
+
+/* ───────── Screens ───────── */
+function todayScreen(inst){
+  const s=inst.state, done=doneCount(s), active=isActive(s), split=s.schedule[TODAY];
+  let ring,title,sub;
+  if(!split){ring='on';title='Rest day';sub='Counts as complete for your streak'}
+  else if(s.session){ring='live';title=`${SPLIT[s.session.split]} day`;sub=`In progress · <span class="js-timer">${fmtTime(Date.now()-s.session.startedAt)}</span>`}
+  else if(s.sessionDone){ring='on';title=`${SPLIT[split]} day`;sub='Done · logged today'}
+  else {ring='';title=`${SPLIT[split]} day`;sub=`Scheduled · ${EX.filter(e=>e.group===split).length} exercises`}
+  const dots=DAYS.map((d,i)=>`<i class="${i<TODAY||(i===TODAY&&active)?'':'off'}"></i>`).join('')+DAYS.map(d=>`<span>${d[0]}</span>`).join('');
+  return `<div class="pad" style="padding-top:14px">
+    <button class="eyebrow" data-a="calJump" data-x="0" title="Open calendar">Saturday 6 September</button>
+    <h1 class="title" style="margin-top:8px">Today</h1>
+    <div class="streak">
+      <div><div class="num ${inst.flash==='streak'?'pulse':''}">${streakOf(s)}<span class="live ${active?'':'off'}"></span></div><div class="lbl">day streak</div></div>
+      <div class="wdots">${dots}</div>
+    </div>
+    <button class="card split" data-a="tab" data-x="train"><span class="ring ${ring}">${ring==='on'?ic('check',3):''}</span><div><b>${title}</b><span>${sub}</span></div></button>
+    ${upNextHTML(s)}
+    <div class="rb" style="margin:34px 0 14px"><h2 class="h-sec">Tasks</h2><span class="count ${inst.flash==='tasks'||inst.flash==='streak'?'tick':''}"><span>${done} of ${s.todos.length}</span></span></div>
+    ${s.todos.length?s.todos.map(t=>`<button class="todo ${t.done?'done':''}" data-a="toggleTodo" data-x="${t.id}">
+      <span class="cb">${t.done?ic('check',3):''}</span>
+      <span class="tt">${esc(t.title)}</span>
+      ${t.pri==='High'&&!t.done?'<span class="pri" title="High priority"></span>':''}
+      <span class="tag">${esc(t.cat)}</span></button>`).join(''):'<div class="empty">Nothing on the list. Tap + to add a task.</div>'}
+  </div>`;
+}
+
+function weekChips(s){
+  return DAYS.map((d,i)=>{
+    const sp=s.schedule[i]; let cls='', txt=sp?SPLIT[sp]:'—';
+    if(i===TODAY) cls='today';
+    else if(!sp) cls='';
+    else if(s.doneDays.includes(i)) cls='done';
+    else if(i<TODAY) cls='missed';
+    if(i===TODAY&&s.doneDays.includes(i)) txt=sp?SPLIT[sp]:'—';
+    return `<div><div class="d">${d[0]}</div><div class="w ${cls}">${txt}</div></div>`;
+  }).join('');
+}
+function trainScreen(inst){
+  const s=inst.state, split=s.schedule[TODAY];
+  const scheduled=s.schedule.slice(0,TODAY+1).filter(Boolean).length;
+  const done=s.doneDays.filter(i=>i<=TODAY&&s.schedule[i]).length;
+  let hero;
+  if(!split){
+    hero=`<div class="display">Rest</div><p class="lede">Rest day. It counts toward your streak. Finish a task to keep the day active.</p>
+      <button class="btn ghost block" style="margin-top:36px" data-a="open" data-x="trainElse">Train anyway</button>`;
+  } else if(s.sessionDone){
+    hero=`<div class="display">${SPLIT[split]}</div><p class="lede">Done for today. ${s.lastDuration} minutes logged. Rest well.</p>
+      <button class="btn ghost block" style="margin-top:36px" data-a="start" data-x="${split}">Train again</button>`;
+  } else {
+    const n=EX.filter(e=>e.group===split).length;
+    hero=`<div class="display">${SPLIT[split]}</div><p class="lede">${n} exercises queued. Last session ran ${s.lastDuration} minutes.</p>
+      <button class="btn primary block" style="margin-top:36px" data-a="start" data-x="${split}">Start Session</button>
+      <button class="link" data-a="open" data-x="trainElse">Train something else instead</button>`;
+  }
+  return `<div class="pad" style="padding-top:14px">
+    <div class="rb"><h1 class="title">Train</h1><button class="icon-btn" data-a="open" data-x="settings" aria-label="Settings">${ic('gear',1.8)}</button></div>
+    <div class="eyebrow" style="margin-top:52px">Today</div>
+    ${hero}
+    <hr class="hair">
+    <div class="rb"><span class="eyebrow">This week</span><span style="font-size:15px;font-weight:700">${done} of ${scheduled} done</span></div>
+    <div class="week">${weekChips(s)}</div>
+  </div>`;
+}
+
+function setRow(inst,st,i,ex){
+  const u=inst.state.unit;
+  const main=(st.side?`${st.side} · `:'')+`${st.reps} reps`+(st.weight!=null?` · ${fmtW(st.weight,u)}`:'');
+  const meta=[st.distance!=null&&`${st.distance} ${ex.distance}`,st.feeling!=null&&`feel ${st.feeling}`,st.failure&&'to failure',`${st.rest} min rest`].filter(Boolean).join(' · ');
+  return `<div class="set ${st.key===inst.lastSet?'slide':''}"><span class="n">${i+1}</span><span class="main">${main}</span><span class="meta">${meta}</span></div>`;
+}
+function logger(inst,item,ex){
+  const d=item.draft, u=inst.state.unit;
+  const wDisp=u==='kg'?+d.weight.toFixed(1):Math.round(d.weight*2.20462);
+  return `<div class="logger">
+    ${item.sets.length?`<div class="sets">${item.sets.map((st,i)=>setRow(inst,st,i,ex)).join('')}</div>`:'<div class="sets" style="border-top:1px solid var(--hair);margin-bottom:18px"></div>'}
+    ${ex.unilateral?`<div class="seg" style="margin-bottom:18px"><button class="${d.side==='L'?'on':''}" data-a="side" data-x="L">Left</button><button class="${d.side==='R'?'on':''}" data-a="side" data-x="R">Right</button></div>`:''}
+    <div class="eyebrow">Set ${item.sets.length+1}</div>
+    <div class="stepper"><span class="lab">Reps</span><button data-a="step" data-x="reps" data-d="-1" aria-label="Fewer reps">${ic('minus',2.4)}</button><b>${d.reps}</b><button data-a="step" data-x="reps" data-d="1" aria-label="More reps">${ic('plus',2.4)}</button></div>
+    ${ex.weight?`<div class="stepper"><span class="lab">Weight</span><button data-a="step" data-x="weight" data-d="-1">${ic('minus',2.4)}</button><b>${wDisp}<small>${u}</small></b><button data-a="step" data-x="weight" data-d="1">${ic('plus',2.4)}</button></div>`:''}
+    <div class="fields ${ex.distance?'two':''}">
+      <label><span class="eyebrow">Rest (min)</span><div class="input"><input inputmode="decimal" data-in="rest" value="${d.rest}"><span>min</span></div></label>
+      ${ex.distance?`<label><span class="eyebrow">Distance</span><div class="input"><input inputmode="decimal" data-in="distance" value="${d.distance}"><span>${ex.distance}</span></div></label>`:''}
+    </div>
+    ${ex.feeling?`<div class="lab-row"><span class="eyebrow">Feeling</span><div class="feel"><span class="hint">1 hardest · 5 easiest</span><div class="dots5">${[1,2,3,4,5].map(n=>`<button class="${d.feeling===n?'on':''}" data-a="feel" data-x="${n}">${n}</button>`).join('')}</div></div></div>`:''}
+    ${ex.failure?`<button class="toggle" data-a="fail"><span>To failure</span><span class="sw-t ${d.failure?'on':''}"></span></button>`:''}
+    <div class="actions">
+      <button class="btn tint" data-a="repeat" ${item.sets.length?'':'disabled'}>${ic('repeat',2)}Repeat Last Set</button>
+      <button class="btn primary" data-a="log">Log Set</button>
+    </div>
+  </div>`;
+}
+function sessionScreen(inst){
+  const s=inst.state, se=s.session;
+  const cards=se.items.map(item=>{
+    const ex=EXM[item.id], open=se.open===item.id, n=item.sets.length;
+    return `<div class="ex ${open?'open':''}">
+      <button class="ex-head" data-a="toggleEx" data-x="${item.id}"><div><div class="ex-name">${ex.name}</div><div class="ex-sub">${n?`${n} set${n>1?'s':''} logged`:'No sets yet'}</div></div><span class="chev">${ic(open?'up':'down',2.4)}</span></button>
+      ${open?logger(inst,item,ex):''}
+    </div>`;
+  }).join('');
+  return `<div class="s-head">
+      <div class="rb"><button class="hbtn" data-a="minimize" aria-label="Minimise session">${ic('down',2.4)}</button><span class="timer"><i></i><span class="js-timer">${fmtTime(Date.now()-se.startedAt)}</span></span></div>
+      <h1>${SPLIT[se.split]}</h1><p>Session in progress · ${se.items.length} exercises</p>
+    </div>
+    <div class="pad">
+      ${cards}
+      <button class="add-ex" data-a="open" data-x="addExercise">${ic('plus',2.2)}Add exercise</button>
+      <button class="btn dark block" style="margin-top:22px" data-a="finish">Finish Session</button>
+    </div>`;
+}
+
+function smooth(pts){
+  let d=`M${pts[0][0]},${pts[0][1]}`;
+  for(let i=0;i<pts.length-1;i++){
+    const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+    d+=` C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+function gridHTML(s){
+  const r=rng(42); let cells='';
+  for(let c=0;c<52;c++) for(let row=0;row<7;row++){
+    const ago=(51-c)*7+(TODAY-row);
+    const v=r();
+    if(ago<0){cells+='<i class="c f"></i>';continue}
+    const rest=!s.schedule[row];
+    let lvl;
+    if(ago===0) lvl=todayIntensity(s);
+    else if(ago<=11) lvl=rest?1+Math.floor(v*2):2+Math.floor(v*3);
+    else if(ago===12) lvl=0;
+    else lvl=rest?(v<.55?0:1):(v<.18?0:1+Math.floor(v*3.99));
+    lvl=Math.min(4,lvl);
+    const cls=lvl?`l${lvl}`:(rest?'rest':'');
+    cells+=`<i class="c ${cls} ${ago===0?'now':''}" title="${ago===0?'Today':ago+' days ago'}${rest?' · rest day':''}"></i>`;
+  }
+  return cells;
+}
+function progValues(id){
+  if(id==='pullups') return [6,7,7,8,8,9,9,10,10,11];
+  const ex=EXM[id], r=rng(hash(id));
+  let v=ex.weight?8+Math.floor(r()*6):4+Math.floor(r()*6);
+  return Array.from({length:10},()=>{v+=(ex.weight?1.25:1)*(r()<.7?1:0)*(r()<.85?1:-1);return Math.max(1,Math.round(v*2)/2)});
+}
+function progressScreen(inst){
+  const s=inst.state;
+  // trend
+  const W=300,H=110, vals=Array.from({length:30},(_,i)=>.7+.13*Math.sin(i*.62-.9)+i*.004);
+  const pts=vals.map((v,i)=>[2+i*(W-4)/29, H-8-(v-.5)*H*1.9]);
+  const line=smooth(pts), area=line+` L${pts.at(-1)[0]},${H} L${pts[0][0]},${H} Z`;
+  // progression
+  const pv=progValues(s.progEx), ex=EXM[s.progEx];
+  const mn=Math.min(...pv)-1, mx=Math.max(...pv)+1;
+  const pp=pv.map((v,i)=>[8+i*(W-16)/9, 110-((v-mn)/(mx-mn))*90]);
+  const best=Math.max(...pv);
+  const bestDisp=ex.weight?(s.unit==='kg'?best:Math.round(best*2.20462)):best;
+  const workouts=s.doneDays.length, tasksWeek=27+doneCount(s), streak=streakOf(s);
+  const goal=(label,a,b)=>`<div class="card pcard"><div class="goal-h"><span>${label}</span><b>${a}/${b}</b></div><div class="bar"><i style="width:${Math.min(100,a/b*100)}%"></i></div></div>`;
+  return `<div class="pad" style="padding-top:14px">
+    <h1 class="title">Progress</h1>
+    <div class="card pcard" style="margin-top:22px">
+      <div class="rb"><h3>Activity</h3><span class="r">Last 12 months</span></div>
+      <div class="grid-wrap js-grid"><div class="grid">${gridHTML(s)}</div></div>
+      <div class="legend">Less <i style="background:var(--i0)"></i><i style="background:var(--i1)"></i><i style="background:var(--i2)"></i><i style="background:var(--i3)"></i><i style="background:var(--i4)"></i> More<span class="gap"></span><i style="box-shadow:inset 0 0 0 1px #DEE0D7"></i> Rest</div>
+    </div>
+    <div class="card pcard">
+      <div class="rb"><h3>Tasks completed</h3><span class="r">30 days</span></div>
+      <div class="stat"><b>84%</b><span class="delta">+9 pts</span></div>
+      <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin-top:14px;overflow:visible">
+        <path d="${area}" fill="var(--lime-tint)"/><path d="${line}" fill="none" stroke="var(--lime)" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="4.5" fill="var(--green)" stroke="#fff" stroke-width="2"/>
+      </svg>
+      <div class="axis"><span>8 Aug</span><span>22 Aug</span><span>6 Sep</span></div>
+    </div>
+    ${goal('Workouts this week',workouts,s.goals.workouts)}
+    ${goal('Tasks done this week',tasksWeek,s.goals.tasks)}
+    ${goal('Streak to record',streak,21)}
+    <div class="card pcard">
+      <h3>Exercise progression</h3>
+      <div class="pchips">${EX.map(e=>`<button class="chip ${e.id===s.progEx?'on':''}" data-a="progEx" data-x="${e.id}">${e.name.replace('Australian Pull-ups — ','Aus. ')}</button>`).join('')}</div>
+      <div class="prog-stat"><b>${bestDisp}</b><span>best set · ${ex.weight?s.unit:'reps'}</span></div>
+      <svg viewBox="0 0 ${W} 120" width="100%" style="display:block;margin-top:8px;overflow:visible">
+        ${[20,65,110].map(y=>`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--hair)" stroke-dasharray="3 4"/>`).join('')}
+        <path d="${smooth(pp)}" fill="none" stroke="var(--lime)" stroke-width="2.6" stroke-linecap="round"/>
+        ${pp.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i===9?5:3}" fill="${i===9?'var(--green)':'#fff'}" stroke="${i===9?'#fff':'var(--lime)'}" stroke-width="2"/>`).join('')}
+      </svg>
+      <div class="axis"><span>10 wks ago</span><span>Now</span></div>
+    </div>
+  </div>`;
+}
+
+/* ───────── Overlays ───────── */
+function overlayHTML(inst){
+  const s=inst.state; let body='';
+  if(CAL_OVERLAYS.includes(s.overlay)) return calOverlayHTML(inst);
+  if(s.overlay==='settings'){
+    const rows=DAYS.map((d,i)=>`<div class="srow ${i===TODAY?'today':''}"><b>${d}</b><div class="seg sm">${['push','pull','legs',null].map(o=>`<button class="${s.draft[i]===o?'on':''}" data-a="sched" data-x="${i}" data-d="${o||'rest'}">${o?SPLIT[o]:'Rest'}</button>`).join('')}</div></div>`).join('');
+    const changed=s.draft.some((v,i)=>v!==s.schedule[i]);
+    body=`<div class="grab"></div>
+      <div class="rb"><h2 class="sheet-t">Weekly Schedule</h2><button class="x-btn" data-a="close" aria-label="Close">${ic('x',2.4)}</button></div>
+      <p class="sheet-sub" style="margin-bottom:18px">Set the split for each day. Rest counts as complete.</p>
+      ${rows}
+      <button class="btn primary block" style="margin-top:22px" data-a="saveSched" ${changed?'':'disabled'}>${changed?'Save schedule':'Schedule saved'}</button>
+      <div class="prefs">
+        <div><div class="pref-l"><b>Weight unit</b><span>Stored in kg</span></div><div class="seg sm">${['kg','lb'].map(u=>`<button class="${s.unit===u?'on':''}" data-a="unit" data-x="${u}">${u}</button>`).join('')}</div></div>
+        <div><div class="pref-l"><b>Goals</b><span>Weekly targets</span></div>
+          <div class="goal-row"><span>Workouts per week</span><div class="mini-step"><button data-a="goal" data-x="workouts" data-d="-1">${ic('minus',2.4)}</button><b>${s.goals.workouts}</b><button data-a="goal" data-x="workouts" data-d="1">${ic('plus',2.4)}</button></div></div>
+          <div class="goal-row"><span>Tasks per week</span><div class="mini-step"><button data-a="goal" data-x="tasks" data-d="-5">${ic('minus',2.4)}</button><b>${s.goals.tasks}</b><button data-a="goal" data-x="tasks" data-d="5">${ic('plus',2.4)}</button></div></div>
+        </div>
+        ${notifPrefsHTML(s)}
+        <div><div class="pref-l"><b>Theme</b></div><div class="seg sm">${['light','system','dark'].map(t=>`<button class="${s.theme===t?'on':''}" data-a="theme" data-x="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div></div>
+        <button class="arrow-row" data-a="toast" data-x="Password is set via APP_PASSWORD env var|middleware.ts"><span>App password</span>${ic('right')}</button>
+      </div>`;
+  }
+  if(s.overlay==='addTodo'){
+    const n=s.nt;
+    body=`<div class="grab"></div>
+      <div class="rb"><span class="eyebrow">New task</span><button class="x-btn" data-a="close" aria-label="Close">${ic('x',2.4)}</button></div>
+      <input class="big-input js-title" data-in="title" placeholder="What needs doing?" value="${esc(n.title)}" autocomplete="off">
+      <div class="eyebrow" style="margin-top:22px">Category</div>
+      <div class="chips">${['Work','Personal','Health','Admin'].map(c=>`<button class="chip ${n.cat===c?'on':''}" data-a="cat" data-x="${c}">${c}</button>`).join('')}<button class="chip add" data-a="toast" data-x="Custom categories: free-text on todos.category|todos.category" aria-label="New category">${ic('plus',2.2)}</button></div>
+      <div class="eyebrow" style="margin-top:22px;margin-bottom:10px">Priority</div>
+      <div class="seg white">${['Low','Medium','High'].map(p=>`<button class="${n.pri===p?'on':''}" data-a="pri" data-x="${p}">${p}</button>`).join('')}</div>
+      <div style="margin-top:18px">
+        <button class="rowlink" data-a="showDue">${ic('cal',2)}${n.due?`Due ${esc(n.due)}`:'Add due date'}</button>
+        ${n.showDue?`<input type="date" class="soft-in" data-in="due" value="${esc(n.due)}">`:''}
+        <button class="rowlink" data-a="showNotes">${ic('notes',2)}Add notes</button>
+        ${n.showNotes?`<textarea class="soft-in" data-in="notes" placeholder="Notes">${esc(n.notes)}</textarea>`:''}
+      </div>
+      <button class="btn primary block js-add" style="margin-top:22px" data-a="addTodo" ${n.title.trim()?'':'disabled'}>Add Task</button>`;
+  }
+  if(s.overlay==='trainElse'){
+    const today=s.schedule[TODAY];
+    body=`<div class="grab"></div>
+      <div class="rb"><h2 class="sheet-t">Train something else</h2><button class="x-btn" data-a="close">${ic('x',2.4)}</button></div>
+      <p class="sheet-sub" style="margin-bottom:10px">The session is saved under the split you pick.</p>
+      ${['push','pull','legs'].map(k=>`<button class="pick ${k===today?'sched':''}" data-a="start" data-x="${k}"><div><b>${SPLIT[k]}</b><br><span>${EX.filter(e=>e.group===k).length} exercises${k===today?' · scheduled today':''}</span></div>${ic('right')}</button>`).join('')}`;
+  }
+  if(s.overlay==='addExercise'){
+    const have=new Set(s.session.items.map(i=>i.id));
+    const rest=EX.filter(e=>!have.has(e.id));
+    body=`<div class="grab"></div>
+      <div class="rb"><h2 class="sheet-t">Add exercise</h2><button class="x-btn" data-a="close">${ic('x',2.4)}</button></div>
+      ${rest.length?['push','pull','legs'].map(g=>{const l=rest.filter(e=>e.group===g);return l.length?`<div class="eyebrow grp-h">${SPLIT[g]}</div>`+l.map(e=>`<button class="ex-pick" data-a="addEx" data-x="${e.id}"><div>${e.name}<br><span>${[e.weight&&'weight',e.distance&&'distance · '+e.distance,e.feeling&&'feeling',e.unilateral&&'per side',e.failure&&'to failure'].filter(Boolean).join(' · ')||'reps · rest'}</span></div>${ic('plus',2.2)}</button>`).join(''):''}).join(''):'<p class="sheet-sub">Every exercise is already in this session.</p>'}`;
+  }
+  return `<div class="${inst.anim?'anim':''}"><div class="backdrop" data-a="close"></div><div class="sheet">${body}</div></div>`;
+}
+
+function tabbar(s){
+  return `<nav class="tabbar">${['today','calendar','train','progress'].map(t=>`<button class="tab ${s.screen===t?'on':''}" data-a="tab" data-x="${t}">${ic(t,1.9)}${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}<span class="home"></span></nav>`;
+}
+
+/* ───────── Instance + render ───────── */
+const INST=[];
+function render(inst){
+  const s=inst.state, el=inst.el;
+  const sc=el.querySelector('.scroll'), sh=el.querySelector('.sheet'), gw=el.querySelector('.js-grid'), cb=el.querySelector('.js-calbody');
+  const keep={sc:sc&&inst.keepScroll?sc.scrollTop:0, sh:sh&&s.overlay&&!inst.anim?sh.scrollTop:0, gw:gw?gw.scrollLeft:null, cb:cb?cb.scrollTop:0};
+  const inSession=s.screen==='train'&&s.session;
+  const showMini=s.session&&!inSession;
+  const screen=s.screen==='today'?todayScreen(inst):s.screen==='calendar'?calendarScreen(inst):s.screen==='train'?(s.session?sessionScreen(inst):trainScreen(inst)):progressScreen(inst);
+  const fab=s.screen==='today'?['addTodo','Add task']:s.screen==='calendar'?['event','New event']:null;
+  el.innerHTML=`
+    <div class="status"><span>${hm(s.nowMin)}</span><span class="sb"><i></i><i></i><b><em></em></b></span></div>
+    <div class="scroll ${s.screen==='calendar'?'cal-mode':''}">${screen}</div>
+    ${fab?`<button class="fab ${showMini?'raised':''}" data-a="open" data-x="${fab[0]}" aria-label="${fab[1]}">${ic('plus',2.6)}</button>`:''}
+    ${showMini?`<button class="mini" data-a="tab" data-x="train"><span class="dot"></span>${SPLIT[s.session.split]} <span class="t js-timer">${fmtTime(Date.now()-s.session.startedAt)}</span><span class="go">Resume${ic('right',2.4)}</span></button>`:''}
+    ${tabbar(s)}
+    ${s.overlay?overlayHTML(inst):''}
+    ${inst.notif?notifHTML(inst):''}
+    <div class="toast ${inst.toast?'show':''}">${inst.toast||''}</div>`;
+  const ncb=el.querySelector('.js-calbody');
+  if(ncb){
+    const a=ncb.querySelector('.js-anchor');
+    const st=ncb.querySelector('.cal-sticky');
+    ncb.scrollTop=inst.calAnchor?(a?a.offsetTop+a.offsetParent.offsetTop-(st?st.offsetHeight:0)-8:0):keep.cb;
+  }
+  inst.calAnchor=false;
+  if(inst.notif) inst.notif.anim=false;
+  const nsc=el.querySelector('.scroll'); if(nsc) nsc.scrollTop=keep.sc;
+  const nsh=el.querySelector('.sheet'); if(nsh&&keep.sh) nsh.scrollTop=keep.sh;
+  const ngw=el.querySelector('.js-grid'); if(ngw) ngw.scrollLeft=keep.gw??ngw.scrollWidth;
+  if(inst.focus){const f=el.querySelector(inst.focus); f&&f.focus({preventScroll:true}); inst.focus=null}
+  inst.flash=null; inst.anim=false; inst.lastSet=null; inst.keepScroll=true;
+  if(window.onAppRender) window.onAppRender(inst);
+}
+function toast(inst,msg,code){
+  inst.toast=`${esc(msg)}${code?`<span class="mono">${esc(code)}</span>`:''}`;
+  if(window.onAppToast) window.onAppToast(inst,msg,code);
+  clearTimeout(inst.tt);
+  inst.tt=setTimeout(()=>{inst.toast=null;const t=inst.el.querySelector('.toast');t&&t.classList.remove('show')},2600);
+}
+
+const A={
+  tab(i,x){const s=i.state;s.screen=x;s.overlay=null;i.keepScroll=false;if(x==='calendar')i.calAnchor=true},
+  open(i,x){openOverlay(i.state,x);i.anim=true},
+  close(i){i.state.overlay=null},
+  toast(i,x){const [m,c]=x.split('|');toast(i,m,c)},
+  toggleTodo(i,x){
+    const s=i.state,t=s.todos.find(t=>t.id==x),before=streakOf(s);
+    t.done=!t.done;
+    i.flash=streakOf(s)>before?'streak':'tasks';
+    toast(i,t.done?'Task completed':'Task reopened',`${t.done?'completeTodo':'uncompleteTodo'}() → daily_activity.todos_completed ${t.done?'+1':'−1'}`);
+  },
+  start(i,x){const s=i.state;s.session=makeSession(x,0,{},EX.find(e=>e.group===x).id);s.screen='train';s.overlay=null;i.keepScroll=false;toast(i,`${SPLIT[x]} session started`,'startSession() → workout_sessions')},
+  toggleEx(i,x){const se=i.state.session;se.open=se.open===x?null:x},
+  step(i,x,d){
+    const s=i.state,it=cur(s);if(!it)return;d=+d;
+    if(x==='reps') it.draft.reps=Math.max(0,it.draft.reps+d);
+    if(x==='weight'){ if(s.unit==='kg') it.draft.weight=Math.max(0,it.draft.weight+2.5*d); else it.draft.weight=Math.max(0,(Math.round(it.draft.weight*2.20462)+5*d)/2.20462); }
+  },
+  side(i,x){cur(i.state).draft.side=x},
+  feel(i,x){cur(i.state).draft.feeling=+x},
+  fail(i){const d=cur(i.state).draft;d.failure=!d.failure},
+  log(i){
+    const it=cur(i.state),ex=EXM[it.id],st=buildSet(ex,it.draft);
+    it.sets.push(st);i.lastSet=st.key;
+    if(ex.unilateral) it.draft.side=it.draft.side==='L'?'R':'L';
+    toast(i,`Set ${it.sets.length} logged`,'logSet() → workout_sets');
+  },
+  repeat(i){
+    const it=cur(i.state),ex=EXM[it.id],last=it.sets.at(-1);if(!last)return;
+    const st={...last,key:uid()}; if(ex.unilateral) st.side=last.side==='L'?'R':'L';
+    it.sets.push(st);i.lastSet=st.key;it.draft=draftFrom(ex,st);
+    toast(i,`Set ${it.sets.length} repeated`,'logSet() · one tap, same values');
+  },
+  minimize(i){i.state.screen='today';i.keepScroll=false},
+  finish(i){
+    const s=i.state,se=s.session,n=se.items.reduce((a,b)=>a+b.sets.length,0);
+    s.lastDuration=Math.max(1,Math.round((Date.now()-se.startedAt)/60000));
+    s.session=null;
+    if(n) s.sessionEndMin=s.nowMin;
+    if(n){s.sessionDone=true;if(!s.doneDays.includes(TODAY))s.doneDays.push(TODAY);}
+    i.keepScroll=false;
+    toast(i,n?`Session saved · ${n} sets · ${s.lastDuration} min`:'Empty session discarded',n?'closeSession() → daily_activity.session_count +1':'');
+  },
+  addEx(i,x){const se=i.state.session,ex=EXM[x];se.items.push({id:x,sets:[],draft:draftFrom(ex)});se.open=x;i.state.overlay=null},
+  sched(i,x,d){i.state.draft[+x]=d==='rest'?null:d},
+  saveSched(i){const s=i.state;s.schedule=[...s.draft];s.overlay=null;toast(i,'Schedule saved','upsertSchedule() → workout_schedule (7 rows)')},
+  unit(i,x){i.state.unit=x;toast(i,`Showing weights in ${x}`,'settings.unit (kg stays canonical)')},
+  theme(i,x){i.state.theme=x},
+  goal(i,x,d){const g=i.state.goals;g[x]=Math.max(1,g[x]+ +d);},
+  cat(i,x){i.state.nt.cat=x},
+  pri(i,x){i.state.nt.pri=x},
+  showDue(i){i.state.nt.showDue=!i.state.nt.showDue;if(i.state.nt.showDue)i.focus='[data-in=due]'},
+  showNotes(i){i.state.nt.showNotes=!i.state.nt.showNotes;if(i.state.nt.showNotes)i.focus='[data-in=notes]'},
+  addTodo(i){
+    const s=i.state,n=s.nt;if(!n.title.trim())return;
+    s.todos.push({id:uid(),title:n.title.trim(),cat:n.cat,pri:n.pri,done:false,day:n.due?offOf(n.due):undefined,time:null,reminders:[]});
+    s.overlay=null;i.flash='tasks';
+    toast(i,'Task added','createTodo() → todos');
+  },
+  progEx(i,x){i.state.progEx=x},
+};
+Object.assign(A,CAL_ACTIONS);
+const cur=s=>s.session&&s.session.items.find(it=>it.id===s.session.open);
+
+function mount(el){
+  const key=el.dataset.frame;
+  const restored=window.restoreAppState&&window.restoreAppState(key);
+  const inst={el,key,state:restored||initState(key),keepScroll:false,calAnchor:true};
+  INST.push(inst);
+  if(!restored&&FRAMES[key]&&FRAMES[key].boot) FRAMES[key].boot(inst);
+  el.addEventListener('click',e=>{
+    const b=e.target.closest('[data-a]'); if(!b||b.disabled) return;
+    const fn=A[b.dataset.a]; if(!fn) return;
+    if(b.dataset.a==='slot'){ // tap an empty slot → new event at that time (snapped to 30 min)
+      const r=b.getBoundingClientRect(), m=Math.floor(((e.clientY-r.top)/r.height*1440)/30)*30;
+      A.slot(inst,b.dataset.x,m); render(inst); return;
+    }
+    if(b.dataset.a==='open'&&b.dataset.x==='addTodo') inst.focus='.js-title';
+    if(b.dataset.a==='open'&&b.dataset.x==='event') inst.focus='.js-evtitle';
+    fn(inst,b.dataset.x,b.dataset.d); render(inst);
+  });
+  el.addEventListener('input',e=>{
+    const k=e.target.dataset.in; if(!k) return;
+    const s=inst.state, v=e.target.value;
+    if(k.startsWith('ev.')){
+      const f=s.ev, p=k.slice(3);
+      if(p==='title'){f.title=v;const b=el.querySelector('.js-evsave');if(b)b.disabled=!v.trim();return}
+      if(p==='start'||p==='end'){
+        const m=parseHM(v); if(m==null) return; f[p]=m;
+        if(p==='start'&&f.end<=m){f.end=Math.min(1439,m+60);const e2=el.querySelector('[data-in="ev.end"]');if(e2)e2.value=toHHMM(f.end)}
+        return;
+      }
+      if(p==='date'){if(v)f.day=offOf(v);return}
+      if(p==='notes'){f.notes=v;return}
+      return;
+    }
+    if(k==='title'){s.nt.title=v;const btn=el.querySelector('.js-add');if(btn)btn.disabled=!v.trim();return}
+    if(k==='due'){s.nt.due=v;return}
+    if(k==='notes'){s.nt.notes=v;return}
+    const it=cur(s); if(!it) return;
+    const n=parseFloat(v); if(!isNaN(n)) it.draft[k]=n;
+  });
+  el.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&e.target.dataset.in==='title'){A.addTodo(inst);render(inst)}
+    if(e.key==='Enter'&&e.target.dataset.in==='ev.title'){A.evSave(inst);render(inst)}
+    if(e.key==='Escape'&&inst.state.overlay&&inst.state.overlay!=='permission'){inst.state.overlay=null;render(inst)}
+  });
+  el.addEventListener('change',e=>{if(e.target.dataset.in==='ev.date') render(inst)});
+  render(inst);
+}
+document.querySelectorAll('[data-frame]').forEach(mount);
+document.querySelectorAll('[data-reset]').forEach(b=>b.addEventListener('click',()=>{
+  const inst=INST.find(i=>i.key===b.dataset.reset); inst.state=initState(inst.key); inst.keepScroll=false; inst.toast=null; inst.notif=null; inst.calAnchor=true;
+  if(FRAMES[inst.key].boot) FRAMES[inst.key].boot(inst);
+  render(inst);
+}));
+setInterval(()=>{for(const inst of INST){const s=inst.state;if(!s.session)continue;const t=fmtTime(Date.now()-s.session.startedAt);inst.el.querySelectorAll('.js-timer').forEach(n=>n.textContent=t)}},1000);

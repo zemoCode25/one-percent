@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Design Canvas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+/* ───────── Canvas chrome ───────── */
+.top{position:sticky;top:0;z-index:50;background:rgba(240,240,235,.88);backdrop-filter:blur(12px);border-bottom:1px solid #E2E3DC}
+.top-in{display:flex;align-items:center;gap:28px;padding:14px 48px;max-width:1720px;margin:0 auto}
+.top b{font-size:18px;font-weight:800;letter-spacing:-.03em}
+.top nav{display:flex;gap:20px;font-size:14px;font-weight:600}
+.top nav a{color:var(--muted);text-decoration:none}.top nav a:hover{color:var(--green)}
+.zoom{margin-left:auto;display:flex;gap:4px;background:#fff;border:1px solid var(--hair);border-radius:999px;padding:4px}
+.zoom button{height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;color:var(--muted)}
+.zoom button.on{background:var(--green);color:#fff}
+.wrap{max-width:1720px;margin:0 auto;padding:0 48px}
+.hero{padding:64px 0 24px}
+.hero h1{font-size:64px;font-weight:800;letter-spacing:-.05em;line-height:1;display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.hero h1 small{font-size:20px;font-weight:600;letter-spacing:-.01em;color:var(--muted)}
+.hero p{max-width:720px;font-size:18px;line-height:1.55;color:#6E7269;margin-top:16px}
+.sec{padding:56px 0 8px}
+.sec-h{display:flex;align-items:baseline;gap:14px;margin-bottom:24px}
+.sec-h .k{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.sec-h h2{font-size:30px;font-weight:800;letter-spacing:-.035em}
+.panel{background:#fff;border:1px solid var(--hair);border-radius:24px;padding:28px}
+.f-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.sw{border:1px solid var(--hair);border-radius:20px;overflow:hidden;background:#fff}
+.sw .chip-c{height:92px}
+.sw .meta{padding:14px 16px}
+.sw .meta b{display:block;font-size:15px;font-weight:700}
+.sw .meta span{display:block;font-size:13px;color:var(--muted);margin-top:4px;line-height:1.4}
+.sw .meta code{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--green-soft)}
+.two-col{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+@media (max-width:1100px){.two-col{grid-template-columns:1fr}}
+.type-row{display:grid;grid-template-columns:150px 1fr;align-items:baseline;gap:16px;padding:14px 0;border-bottom:1px solid var(--hair)}
+.type-row:last-child{border-bottom:0}
+.type-row .spec{font-size:12px;color:var(--muted);font-weight:600;line-height:1.5}
+.type-row .spec b{display:block;color:var(--green);font-size:13px}
+.rules{display:grid;gap:12px}
+.rule{display:flex;gap:12px;font-size:15px;line-height:1.5;color:#4D5147}
+.rule i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800;margin-top:1px}
+.rule i.y{background:var(--lime);color:var(--green)}
+.rule i.n{background:var(--chip);color:var(--muted)}
+.rule b{color:var(--green)}
+.radii{display:flex;gap:18px;flex-wrap:wrap;margin-top:6px}
+.radii div{text-align:center;font-size:12px;font-weight:600;color:var(--muted)}
+.radii span{display:block;width:72px;height:72px;border:1.5px solid var(--green);margin-bottom:8px;background:var(--bg)}
+.comp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.comp{background:var(--bg);border:1px solid var(--hair);border-radius:24px;padding:22px}
+.comp h4{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+.comp p.note{font-size:13px;color:var(--muted);margin-top:14px;line-height:1.5}
+.stack{display:grid;gap:10px}
+.frames{display:flex;flex-wrap:wrap;gap:64px 48px;padding:8px 0 140px;zoom:var(--z,1)}
+.frame-l{margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;width:390px}
+.frame-l .k{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.frame-l .t{font-size:18px;font-weight:600;letter-spacing:-.01em;margin-top:4px}
+.frame-l button{font-size:12px;font-weight:700;color:var(--muted);border:1px solid #DADBD4;border-radius:999px;padding:6px 12px}
+.frame-l button:hover{color:var(--green);border-color:var(--green)}
+.legend-note{display:flex;gap:10px;align-items:center;font-size:14px;color:#6E7269;margin-bottom:28px;flex-wrap:wrap}
+.legend-note .mono{background:#fff;border:1px solid var(--hair);padding:4px 8px;border-radius:8px;color:var(--green-soft)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <b>Daily</b>
+    <nav>
+      <a href="#foundations">Foundations</a>
+      <a href="#components">Components</a>
+      <a href="#screens">Screens</a>
+    </nav>
+    <div class="zoom" id="zoom">
+      <button data-z="1" class="on">100%</button>
+      <button data-z=".75">75%</button>
+      <button data-z=".5">50%</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Daily <small>Todo, calisthenics logger and trend tracking · iPhone 390pt</small></h1>
+    <p>Every frame works. Tap the tab bar, check off tasks, log sets, open the sheets. Lime only signals state, and deep green carries the type. Each phone is its own copy of the app, so changes in one don't affect the others.</p>
+  </section>
+
+  <!-- ═════════ FOUNDATIONS ═════════ -->
+  <section class="sec" id="foundations">
+    <div class="sec-h"><span class="k">01</span><h2>Foundations</h2></div>
+
+    <div class="f-grid">
+      <div class="sw"><div class="chip-c" style="background:#80E142"></div><div class="meta"><b>Lime</b><code>#80E142 · --lime</code><span>State only: active streak, done cells, running session, primary fill, selected option.</span></div></div>
+      <div class="sw"><div class="chip-c" style="background:#163300"></div><div class="meta"><b>Deep green</b><code>#163300 · --green</code><span>All primary text (never pure black). Dark solid surfaces such as the session header, the streak card and Finish.</span></div></div>
+      <div class="sw"><div class="chip-c" style="background:#EAF7DD"></div><div class="meta"><b>Lime tint</b><code>#EAF7DD · --lime-tint</code><span>Quiet "done": completed week chips, today's schedule row, chart area fill, the Repeat button.</span></div></div>
+      <div class="sw"><div class="chip-c" style="background:#FAFBF5;border-bottom:1px solid var(--hair)"></div><div class="meta"><b>Surface</b><code>#FAFBF5 · --bg</code><span>App background. Off-white with a faint green warmth.</span></div></div>
+      <div class="sw"><div class="chip-c" style="background:#fff;border-bottom:1px solid var(--hair)"></div><div class="meta"><b>Card</b><code>#FFFFFF · --card</code><span>Cards and sheets. Edges are hairlines, not shadows.</span></div></div>
+      <div class="sw"><div class="chip-c" style="background:#E6E8DF"></div><div class="meta"><b>Hairline</b><code>#E6E8DF · --hair</code><span>1px borders and dividers.</span></div></div>
+      <div class="sw"><div class="chip-c" style="background:#F3F4EF"></div><div class="meta"><b>Field</b><code>#F3F4EF · --field</code><span>Input wells, steppers, segmented-control tracks.</span></div></div>
+      <div class="sw"><div class="chip-c" style="background:#8C9088"></div><div class="meta"><b>Muted</b><code>#8C9088 · --muted</code><span>Secondary text, eyebrows, meta. Use <code>#B3B6AE</code> for disabled.</span></div></div>
+    </div>
+
+    <div class="two-col" style="margin-top:16px">
+      <div class="panel">
+        <div class="eyebrow" style="margin-bottom:8px">Type scale · Plus Jakarta Sans</div>
+        <div class="type-row"><div class="spec"><b>Display</b>104 / 800 / −6%</div><div style="font-size:104px;font-weight:800;letter-spacing:-.06em;line-height:.9">Pull</div></div>
+        <div class="type-row"><div class="spec"><b>Hero number</b>78 / 800 / −6% · lime</div><div style="font-size:78px;font-weight:800;letter-spacing:-.06em;line-height:.9;color:var(--lime);background:var(--green);display:inline-block;padding:10px 18px;border-radius:16px;width:fit-content">12</div></div>
+        <div class="type-row"><div class="spec"><b>Screen title</b>40 / 800 / −4.5%</div><div style="font-size:40px;font-weight:800;letter-spacing:-.045em">Today</div></div>
+        <div class="type-row"><div class="spec"><b>Sheet title</b>28 / 800 / −4%</div><div style="font-size:28px;font-weight:800;letter-spacing:-.04em">Weekly Schedule</div></div>
+        <div class="type-row"><div class="spec"><b>Section</b>22 / 800 / −3%</div><div style="font-size:22px;font-weight:800;letter-spacing:-.03em">Tasks</div></div>
+        <div class="type-row"><div class="spec"><b>Row / card title</b>17–19 / 600–700</div><div style="font-size:18px;font-weight:700;letter-spacing:-.02em">Australian Pull-ups — Mid Back</div></div>
+        <div class="type-row"><div class="spec"><b>Meta</b>14–15 / 500 · muted</div><div style="font-size:15px;color:var(--muted);font-weight:500">Scheduled · 5 exercises</div></div>
+        <div class="type-row"><div class="spec"><b>Eyebrow</b>12 / 700 / +9% caps</div><div class="eyebrow">Saturday 6 September</div></div>
+      </div>
+      <div class="panel">
+        <div class="eyebrow" style="margin-bottom:16px">Principles</div>
+        <div class="rules">
+          <div class="rule"><i class="y">✓</i><div><b>Type carries hierarchy.</b> One display word per screen (Today, Pull, Progress). Everything else steps down sharply.</div></div>
+          <div class="rule"><i class="y">✓</i><div><b>Lime means "on".</b> If removing the lime would hide a state change, it's used correctly. If it's only decoration, use neutral instead.</div></div>
+          <div class="rule"><i class="y">✓</i><div><b>Hairlines over shadows.</b> Only the FAB and phone get a shadow. Cards use 1px <code>--hair</code>.</div></div>
+          <div class="rule"><i class="y">✓</i><div><b>Rest is neutral, not empty.</b> Rest days show as outlined cells and "—" chips so they never read as failure.</div></div>
+          <div class="rule"><i class="y">✓</i><div><b>One tap per set.</b> Repeat Last Set logs immediately. Fields come pre-filled from the previous set.</div></div>
+          <div class="rule"><i class="n">✕</i><div><b>No bouncy motion.</b> Allowed: numbers ticking, a set sliding in, one streak pulse, sheets rising. No per-card entrance animations.</div></div>
+          <div class="rule"><i class="n">✕</i><div><b>No pure black, no lime text on white.</b> Lime text only appears on deep green.</div></div>
+        </div>
+        <div class="eyebrow" style="margin:26px 0 12px">Radius</div>
+        <div class="radii">
+          <div><span style="border-radius:16px"></span>Field 16</div>
+          <div><span style="border-radius:20px"></span>Card 20</div>
+          <div><span style="border-radius:32px 32px 0 0"></span>Sheet 32</div>
+          <div><span style="border-radius:999px"></span>Pill full</div>
+        </div>
+        <div class="eyebrow" style="margin:26px 0 12px">Spacing</div>
+        <div style="font-size:14px;color:#55594F;line-height:1.7">24px screen gutter · 14px between cards · 22px card padding · 62px primary button height · 100px tab bar including 30px safe area</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ COMPONENTS ═════════ -->
+  <section class="sec" id="components">
+    <div class="sec-h"><span class="k">02</span><h2>Components</h2></div>
+    <div class="comp-grid" id="comps"></div>
+  </section>
+
+  <!-- ═════════ SCREENS ═════════ -->
+  <section class="sec" id="screens">
+    <div class="sec-h"><span class="k">03</span><h2>Screens</h2></div>
+    <div class="legend-note">Each write shows a toast naming the server action it would call, e.g. <span class="mono">completeTodo() → daily_activity</span>. Use the zoom control to see all eight frames at once.</div>
+    <div class="frames" id="frames">
+      <div><div class="frame-l"><div><div class="k">01 · Today</div><div class="t">Streak, split, tasks</div></div><button data-reset="today">Reset</button></div><div class="phone" data-frame="today"></div></div>
+      <div><div class="frame-l"><div><div class="k">02 · Train</div><div class="t">Default state</div></div><button data-reset="train">Reset</button></div><div class="phone" data-frame="train"></div></div>
+      <div><div class="frame-l"><div><div class="k">03 · Active session</div><div class="t">Pull · set logger</div></div><button data-reset="pull">Reset</button></div><div class="phone" data-frame="pull"></div></div>
+      <div><div class="frame-l"><div><div class="k">04 · Active session</div><div class="t">Legs · unilateral + feeling</div></div><button data-reset="legs">Reset</button></div><div class="phone" data-frame="legs"></div></div>
+      <div><div class="frame-l"><div><div class="k">05 · Progress</div><div class="t">Grid, trend, goals</div></div><button data-reset="progress">Reset</button></div><div class="phone" data-frame="progress"></div></div>
+      <div><div class="frame-l"><div><div class="k">06 · Settings sheet</div><div class="t">Weekly schedule + preferences</div></div><button data-reset="settings">Reset</button></div><div class="phone" data-frame="settings"></div></div>
+      <div><div class="frame-l"><div><div class="k">07 · Add todo</div><div class="t">Quick-entry bottom sheet</div></div><button data-reset="addTodo">Reset</button></div><div class="phone" data-frame="addTodo"></div></div>
+      <div><div class="frame-l"><div><div class="k">08 · Log a set</div><div class="t">Distance + feeling card</div></div><button data-reset="logset">Reset</button></div><div class="phone" data-frame="logset"></div></div>
+      <div><div class="frame-l"><div><div class="k">09 · Calendar</div><div class="t">Day · overlapping events</div></div><button data-reset="calDay">Reset</button></div><div class="phone" data-frame="calDay"></div></div>
+      <div><div class="frame-l"><div><div class="k">10 · Calendar</div><div class="t">Month + day agenda</div></div><button data-reset="calMonth">Reset</button></div><div class="phone" data-frame="calMonth"></div></div>
+      <div><div class="frame-l"><div><div class="k">11 · New event</div><div class="t">Event / task sheet + reminders</div></div><button data-reset="newEvent">Reset</button></div><div class="phone" data-frame="newEvent"></div></div>
+      <div><div class="frame-l"><div><div class="k">12 · Reminder</div><div class="t">Push notification banner</div></div><button data-reset="notify">Reset</button></div><div class="phone" data-frame="notify"></div></div>
+    </div>
+  </section>
+</main>
+
+<script src="calendar.js"></script>
+<script src="app.js"></script>
+<script>
+/* Zoom */
+document.getElementById('zoom').addEventListener('click',e=>{
+  const b=e.target.closest('[data-z]');if(!b)return;
+  document.getElementById('frames').style.setProperty('--z',b.dataset.z);
+  document.querySelectorAll('#zoom button').forEach(x=>x.classList.toggle('on',x===b));
+});
+
+/* ───────── Component specimens ───────── */
+document.getElementById('comps').innerHTML=`
+  <div class="comp"><h4>Buttons</h4><div class="stack">
+    <button class="btn primary block">Start Session</button>
+    <button class="btn dark block">Finish Session</button>
+    <div class="actions" style="margin:0"><button class="btn tint">${ic('repeat')}Repeat Last Set</button><button class="btn primary">Log Set</button></div>
+    <button class="btn block" disabled>Add Task</button>
+    <button class="link" style="margin-top:4px">Train something else instead</button>
+  </div><p class="note">Primary = lime fill. Dark = the one action that closes something (Finish). Tint = secondary action next to a primary. Disabled until valid.</p></div>
+
+  <div class="comp"><h4>Selection</h4><div class="stack">
+    <div class="seg"><button class="on">Left</button><button>Right</button></div>
+    <div class="seg sm"><button>Push</button><button class="on">Pull</button><button>Legs</button><button>Rest</button></div>
+    <div class="seg white"><button>Low</button><button class="on">Medium</button><button>High</button></div>
+    <div class="chips" style="margin:0"><button class="chip on">Work</button><button class="chip">Personal</button><button class="chip">Health</button><button class="chip add">${ic('plus',2.2)}</button></div>
+  </div><p class="note">Lime selection where the choice changes state (side, split). The white thumb is for neutral attributes (priority).</p></div>
+
+  <div class="comp"><h4>Set logger inputs</h4><div class="stack">
+    <div class="stepper" style="margin:0;background:#fff"><span class="lab">Reps</span><button>${ic('minus',2.4)}</button><b>7</b><button>${ic('plus',2.4)}</button></div>
+    <div class="fields two" style="margin:0"><div><span class="eyebrow">Rest (min)</span><div class="input" style="background:#fff"><input value="1.5" readonly><span>min</span></div></div><div><span class="eyebrow">Distance</span><div class="input" style="background:#fff"><input value="35" readonly><span>cm</span></div></div></div>
+    <div><span class="eyebrow">Feeling</span><div class="feel"><span class="hint">1 hardest · 5 easiest</span><div class="dots5">${[1,2,3,4,5].map(n=>`<button class="${n===4?'on':''}">${n}</button>`).join('')}</div></div></div>
+  </div><p class="note">Fields show based on capability flags: weight → stepper, distance → unit field, feeling → 1–5 dots, unilateral → L/R toggle, to_failure → switch.</p></div>
+
+  <div class="comp"><h4>Rows</h4><div class="stack">
+    <div class="todo done" style="margin:0"><span class="cb">${ic('check',3)}</span><span class="tt">Email lease renewal</span><span class="tag">Admin</span></div>
+    <div class="todo" style="margin:0"><span class="cb"></span><span class="tt">Pay water bill</span><span class="pri"></span><span class="tag">Admin</span></div>
+    <div class="card" style="padding:0 18px"><div class="set" style="border:0"><span class="n">1</span><span class="main">L · 6 reps</span><span class="meta">feel 3 · 1.5 min rest</span></div></div>
+  </div><p class="note">A deep-green dot marks high priority, as a neutral signal (not lime). Set rows put the main value on the left and muted meta on the right.</p></div>
+
+  <div class="comp"><h4>Week + grid</h4><div class="stack">
+    <div class="week" style="margin:0"><div><div class="d">M</div><div class="w done">Push</div></div><div><div class="d">T</div><div class="w missed">Pull</div></div><div><div class="d">W</div><div class="w">—</div></div><div><div class="d">T</div><div class="w done">Legs</div></div><div><div class="d">F</div><div class="w done">Push</div></div><div><div class="d">S</div><div class="w today">Pull</div></div><div><div class="d">S</div><div class="w">—</div></div></div>
+    <div class="legend" style="margin-top:6px">Less <i style="background:var(--i0)"></i><i style="background:var(--i1)"></i><i style="background:var(--i2)"></i><i style="background:var(--i3)"></i><i style="background:var(--i4)"></i> More<span class="gap"></span><i style="box-shadow:inset 0 0 0 1px #DEE0D7"></i> Rest</div>
+  </div><p class="note">Chips: tint = done, dashed = missed, deep green = today, "—" = rest. Grid: intensity 0–4 runs from white to lime. A rest day with no activity is outlined, not empty.</p></div>
+
+  <div class="comp" style="background:var(--green);border-color:var(--green)"><h4 style="color:#A8C49A">Dark surfaces</h4><div class="stack">
+    <div class="rb"><span class="hbtn">${ic('down',2.4)}</span><span class="timer" style="color:#fff"><i></i>24:55</span></div>
+    <div style="color:var(--lime);font-size:78px;font-weight:800;letter-spacing:-.06em;line-height:.85">12</div>
+    <div style="color:#CFE3C2;font-weight:600">day streak</div>
+  </div><p class="note" style="color:#A8C49A">Lime text appears only on deep green. The live dot breathes slowly while a session is running. This is the only looping motion in the app.</p></div>
+`;
+</script>
+</body>
+</html>

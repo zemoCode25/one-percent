@@ -1,0 +1,288 @@
+# Daily: Design Blueprint
+
+The visual source of truth is [canvas.html](canvas.html). Open it in a browser:
+every frame works, and each one is its own copy of the app. This file records
+the rules behind it so the build matches. It sits alongside
+[CLAUDE.md](../CLAUDE.md), which covers the data model and architecture.
+
+## 1. Principles
+
+1. **Type carries the hierarchy.** Each screen gets one display word (Today,
+   Pull, Progress). Everything else steps down sharply in size.
+2. **Lime means "on".** `#80E142` marks state only: active streak, completed
+   cells, a running session, primary fills, a selected option. If removing the
+   lime wouldn't hide a state change, it's decoration, so use a neutral color.
+3. **Deep green, never black.** `#163300` is the color of all primary text
+   and of dark solid surfaces.
+4. **Hairlines over shadows.** Cards use 1px `--hair`. Only the FAB carries a
+   shadow.
+5. **Rest is neutral, not empty.** Rest days show as outlined grid cells and
+   "—" chips, so they never read as failure.
+6. **One tap per set.** Repeat Last Set logs immediately, and the draft comes
+   pre-filled from the previous set.
+7. **Restrained motion.** Allowed: numbers ticking, a logged set sliding in,
+   one streak pulse when it goes up, sheets rising, the live dot breathing
+   during a session. Nothing else.
+
+## 2. Tokens
+
+| Token          | Value     | Use                                                        |
+| -------------- | --------- | ---------------------------------------------------------- |
+| `--lime`       | `#80E142` | State: active, done, primary fill, selected                |
+| `--lime-tint`  | `#EAF7DD` | Quiet done: week chips, today's schedule row, chart fill   |
+| `--lime-line`  | `#CFEAB6` | Border of open/selected surfaces (expanded exercise card)  |
+| `--green`      | `#163300` | Primary text; session header, streak card, Finish button   |
+| `--green-soft` | `#3E5A2A` | Text links on light surfaces                               |
+| `--bg`         | `#FAFBF5` | App background                                             |
+| `--card`       | `#FFFFFF` | Cards, sheets, tab bar                                     |
+| `--hair`       | `#E6E8DF` | 1px borders, dividers                                      |
+| `--field`      | `#F3F4EF` | Input wells, steppers, segmented tracks                    |
+| `--chip`       | `#F1F2EC` | Neutral pills (category tags, set index)                   |
+| `--muted`      | `#8C9088` | Secondary text, eyebrows                                   |
+| `--muted-2`    | `#B3B6AE` | Disabled / done-task text, inactive tabs                   |
+| `--i0…--i4`    | `#ECEDE6 → #DDF3CB → #BCE89A → #9DE06C → #80E142` | Grid intensity 0–4 |
+| Event tints    | sage `#E3EBD9` · stone `#ECEBE4` · sand `#F2EAD8` · mist `#E1E8EA` | Calendar event fills. Kept low-saturation on purpose so they never compete with lime. List bars use deeper versions (`#A9C28F`, `#C4C1B2`, `#D9C497`, `#A3BCC3`). |
+
+Dark backdrop for sheets: `rgba(22,51,0,.34)`, a green-tinted dim and not grey.
+
+**Contrast rule:** lime text appears only on deep green, never on white.
+Primary buttons put deep green text on a lime fill.
+
+### Radius & spacing
+
+- Field 16 · Card 20 · Streak card 22 · Sheet 32 (top corners) · Pill full
+- 24px screen gutter · 14px between cards · 22px card padding
+- Primary button 62px tall; logger buttons 58px
+- Tab bar 100px including the 30px iOS safe area (`env(safe-area-inset-bottom)`)
+
+## 3. Type: Plus Jakarta Sans
+
+| Role          | Size / weight / tracking | Example                  |
+| ------------- | ------------------------ | ------------------------ |
+| Display       | 104 / 800 / −6%          | "Pull" on Train          |
+| Hero number   | 78 / 800 / −6%, lime     | Streak "12"              |
+| Session title | 56 / 800 / −5.5%, white  | Session header           |
+| Big stat      | 46–54 / 800 / −5%        | "84%", best set          |
+| Screen title  | 40 / 800 / −4.5%         | Today / Train / Progress |
+| Sheet title   | 28 / 800 / −4%           | Weekly Schedule          |
+| Task input    | 32 / 800 / −4%           | "What needs doing?"      |
+| Section       | 22 / 800 / −3%           | Tasks                    |
+| Row title     | 17–19 / 600–700 / −2%    | Todo, exercise name      |
+| Meta          | 14–15 / 500, muted       | "Scheduled · 5 exercises"|
+| Eyebrow       | 12 / 700 / +9%, caps     | SATURDAY 6 SEPTEMBER     |
+
+Numbers that change (timer, steppers, counts) use `font-variant-numeric: tabular-nums`.
+Load the font with `next/font/google` and map it to `--font-sans`.
+
+## 4. Components → shadcn mapping
+
+| Canvas component              | Build with                                    |
+| ----------------------------- | --------------------------------------------- |
+| Primary / dark / tint buttons | `Button` with `primary`, `dark`, `tint` variants |
+| Bottom sheets                 | `Drawer` (vaul), with a grab handle           |
+| Segmented controls            | `Tabs`/`ToggleGroup`, pill styling            |
+| Category chips                | `ToggleGroup` type=single                     |
+| Todo checkbox                 | `Checkbox`, round, lime when checked          |
+| To-failure switch             | `Switch`                                      |
+| Goal bars                     | `Progress`                                    |
+| Trend + progression charts    | `ChartContainer` (Recharts `Area` / `Line`)   |
+| Cards                         | `Card` (hairline, radius 20, no shadow)       |
+| Reps stepper, feeling dots    | Small custom components built on `Button`     |
+| Contribution grid             | Custom CSS grid (7 rows × 52 cols)            |
+
+## 5. Screens
+
+Bottom tab bar, **4 tabs: Today · Calendar · Train · Progress**. Calendar sits
+next to Today because both are about planning ("now" and "when"), and push
+notifications need a stable route to open on (`/calendar?event=…`).
+
+### 01 · Today
+- Eyebrow date, then the "Today" title.
+- **Streak card** (deep green): lime hero number, a "live" dot that is filled
+  when today is already active and an outlined ring when it isn't, and a
+  Mon–Sun dot row.
+- **Split card**: ring states are empty (scheduled), breathing lime dot
+  (session running), lime check (done, or a rest day). Tapping it opens Train.
+- **Tasks**: header with a ticking "n of m" count; rows with a round check,
+  title and category tag. Done rows get a strikethrough in `--muted-2`.
+  High priority shows as a small deep-green dot.
+- **Up next** card under the split card: the next timed event or task today,
+  with a tint bar and "in 19 min". It shows a lime "Now" pill while the item
+  is happening. Tapping it opens Calendar.
+- The date eyebrow is tappable and opens Calendar on today.
+- **FAB** (lime, bottom-right) opens Add Todo. It moves up above the mini
+  session bar when a session is running.
+- Completing the first task of the day increments the streak, with one pulse.
+
+### 02 · Train
+- "Train" title + gear icon button (opens the settings sheet).
+- Eyebrow "TODAY" → display word for today's split → lede ("5 exercises
+  queued. Last session ran 42 minutes.").
+- **Start Session** (primary) + "Train something else instead" link, which
+  opens a picker sheet.
+- States: *rest day* (display "Rest" plus a ghost "Train anyway" button) and
+  *done* (ghost "Train again" button).
+- **This week** row: tint = done, dashed = missed, deep green = today,
+  "—" = rest.
+
+### 03 / 04 / 08 · Active session
+- Deep-green header with rounded bottom corners. It has a minimize chevron
+  (returns to Today and shows a **mini session bar** above the tab bar), a
+  live timer pill and the split name.
+- Exercise cards are accordion style: one open at a time, and the open card
+  gets a `--lime-line` border and a tinted chevron.
+- **Set logger** (fields shown based on capability flags):
+  - Logged sets: index badge · main value (`L · 6 reps · 12 kg`) · muted meta
+    (`35 cm · feel 4 · to failure · 1.5 min rest`). New rows slide in.
+  - `is_unilateral` → Left/Right segmented control that auto-flips after each log.
+  - Reps stepper (always shown). `tracks_weight` → weight stepper in the
+    display unit, stored in kg.
+  - Rest (min) typed field, always shown. `tracks_distance` → a distance field
+    next to it, labelled with `distance_unit`.
+  - `tracks_feeling` → 1–5 dots ("1 hardest · 5 easiest").
+  - `to_failure` → switch, defaulting to on for Negative Pull-ups.
+  - **Repeat Last Set** (tint) logs a copy straight away (flipping the side
+    for unilateral exercises). **Log Set** (primary) logs the draft. The draft
+    always keeps the last values.
+- Dashed "Add exercise" button → a sheet listing the remaining exercises,
+  grouped by split and showing their flags.
+- **Finish Session** (dark) closes the session. An empty session is thrown
+  away and never counted.
+
+### 05 · Progress
+- **Activity grid**: 7 × 52, scrolls horizontally and opens on the latest
+  week. Today's cell is outlined in deep green. Rest days with no activity
+  are outlined cells. Legend: Less → More, plus Rest.
+- **Tasks completed** (30 days): big %, a tinted delta pill, and a lime area
+  chart whose last point is a deep-green dot.
+- **Goal bars**: workouts this week, tasks this week, streak to record.
+- **Exercise progression**: a horizontal chip picker covering every exercise
+  (variants listed separately), the best-set stat, and a 10-week line.
+
+### 06 · Settings sheet (from the Train gear)
+- Weekly Schedule: 7 rows, each a Push/Pull/Legs/Rest segmented control.
+  Today's row is tinted. "Save schedule" stays disabled until something
+  changes.
+- Preferences below: weight unit kg/lb, goal targets (steppers), theme, app
+  password (set through an env var; the row only explains it).
+
+### 07 · Add Todo sheet
+- Eyebrow "NEW TASK" + close button; a large borderless title input (it
+  auto-focuses and Enter submits); category chips + a dashed "+"; priority
+  segmented control (white thumb, because priority is an attribute, not a
+  state); "Add due date" and "Add notes" rows that expand inline; "Add Task"
+  stays disabled until the title has text.
+
+### 09 / 10 · Calendar
+- **Header** (fixed): eyebrow + display title that changes with the view
+  ("Sat 6", "6–8 Sep", "September", "Schedule"), a "Today" pill when you're
+  away from today, ‹ › step buttons, and a view switcher with a white thumb:
+  **Day · 3 Day · Month · List**. There's no 7-day week view, because the
+  columns would be too narrow to read at 390pt.
+- **Week strip** (Day/3 Day): the selected day(s) get a deep-green circle.
+  Under each day there's a lime dot for today and a muted dot if the day has
+  events.
+- **All-day strip** (sticks above the grid): the scheduled workout as a chip
+  (white = scheduled, lime tint = done, dashed "Rest"), plus all-day events
+  and tasks without a time.
+- **Time grid**: 52px per hour, scrolled on open so the current time is about
+  1.5h from the top (or to 7:30 on other days). Tap an empty slot to create
+  an event there, snapped to 30 minutes.
+- **Event boxes**:
+  - events use their tint;
+  - tasks are white boxes with a round checkbox (lime when done);
+  - logged workouts are deep-green boxes;
+  - an event happening now gets a 3px lime left edge;
+  - past events fade to 55%;
+  - the "now" line is lime with a dot.
+- **Overlap rule**: events that overlap are grouped. Each gets the first
+  column that's free at its start time, and stretches right into columns that
+  stay free for its whole duration. Minimum box height is 25 min so titles
+  stay readable. This is the same approach Google Calendar uses.
+- **Month**: a 7-column grid with up to 2 tinted bars per day plus "+N". A
+  small dot by the date shows the workout (lime = done, ring = scheduled).
+  Today is a lime circle and the selected day is deep green. The selected
+  day's agenda is listed under the grid.
+- **List**: 14 days, grouped by day: time, a colored bar, title, then meta
+  (end time · reminder · repeat). Tasks can be checked off straight from the
+  row.
+- **Event detail sheet**: color swatch + type eyebrow, title, then rows for
+  time, reminders, repeat and notes, with Delete (ghost) and Edit (primary).
+  The task detail adds "Mark done". Workout chips open a sheet with Start,
+  Resume or Open Train.
+
+### 11 · New event / task sheet
+- Large title input. Event/Task toggle (white thumb). Date chips (Today,
+  Tomorrow, a date picker). An "All day" / "No specific time" switch. Start
+  and end time wells. Reminder chips that can be combined (At start, 5 min,
+  10 min, 30 min, 1 hr, 1 day). Repeat (None/Daily/Weekly). Color swatches,
+  where the selected one gets a deep-green ring. Notes. A primary save button
+  that stays disabled until there's a title.
+- A task created here is saved as a `todo` with `due_date` (+ `due_time`), so
+  it also appears in the Today list.
+- Editing a repeating event changes **all** occurrences. Google's choice of
+  this one / this and following / all is deferred.
+
+### 12 · Notifications
+- **Permission**: the first time you save something with a reminder, the
+  iOS permission prompt appears. That save is a user tap, which iOS requires
+  before it will show the prompt. If you deny it, the settings row shows
+  "Blocked" and points you to iOS Settings.
+- **Banner**: app icon (deep green with a lime check), "DAILY · now", title,
+  "In 10 min · 9:15–10:30", and two actions: **Snooze 10 min** plus
+  **Open** (events) or **Mark done** (tasks).
+- **Settings → Notifications**: push on/off, a default reminder for new
+  events (None/5/10/30 min), and "Send test notification".
+- **Delivery (build)**: a web app can't schedule a reminder on the phone
+  itself, so every reminder is a server push:
+  1. A per-minute job (Vercel Cron on Pro, or QStash) finds
+     `event_reminders` that are due and have no `sent_at`.
+  2. `web-push` sends them with VAPID keys.
+  3. The Serwist service worker shows the notification and handles action
+     taps.
+  On iOS, push only works when the app is installed to the Home Screen
+  (16.4+).
+
+## 6. Interaction → server action
+
+| Interaction            | Action                | Also writes                               |
+| ---------------------- | --------------------- | ----------------------------------------- |
+| Check / uncheck task   | `completeTodo` / `uncompleteTodo` | `daily_activity.todos_completed`, intensity |
+| Add task               | `createTodo`          | —                                         |
+| Start session          | `startSession`        | —                                         |
+| Log / repeat set       | `logSet`              | `daily_activity.sets_logged`              |
+| Finish session         | `closeSession`        | `daily_activity.session_count`, intensity |
+| Save schedule          | `upsertSchedule`      | future `daily_activity.is_rest_day` rows  |
+| Goal steppers          | `updateGoal`          | —                                         |
+| Create / edit event    | `createEvent` / `updateEvent` | `event_reminders` rows            |
+| Delete event           | `deleteEvent`         | cascades `event_reminders`                |
+| Task with due time     | `createTodo` / `updateTodo` | `todos.due_date`, `todos.due_time`  |
+| Allow notifications    | `subscribePush`       | `push_subscriptions` (single row)         |
+| Snooze from banner     | `snoozeReminder`      | new `event_reminders` row (+10 min)       |
+| Reminder due (cron)    | `GET /api/reminders`  | `web-push`, sets `event_reminders.sent_at`|
+
+Events do **not** count toward the streak. It stays "≥1 todo completed OR a
+workout logged". Events are plans, not finished work.
+
+## 7. Deviations from the PDF / open decisions
+
+These are places where the PDF and CLAUDE.md disagree, or where the PDF had
+a flaw. The canvas makes the call shown; change it here if you disagree.
+
+1. **"Pu" vs "Pu".** The PDF's week chips abbreviated both Push and Pull to
+   "Pu". The canvas uses full words (Push / Pull / Legs) at 11px, which fit.
+2. **Feeling on Pistol Squat.** PDF frame 04 shows feeling on Pistol Squat,
+   but the CLAUDE.md seed gives `tracks_feeling` only to the Australian
+   variants. The canvas follows the PDF; **update the seed or the design**.
+3. **Nordic Curl** appears in the PDF's Legs session but not in the seed
+   list. The canvas includes it, which makes 13 exercises rather than "~11".
+4. **Goal rings vs bars.** CLAUDE.md says rings; the PDF shows bars. The
+   canvas uses bars (they read better at this width).
+5. **Exercise count copy.** The PDF said "Four exercises queued" on Train but
+   "5 exercises" on Today. The canvas works the count out from the seed.
+6. **Settings contents.** The PDF shows only the schedule. The canvas adds
+   the unit, goals, theme and password rows that CLAUDE.md puts in this sheet.
+7. **Rest-day grid cells.** CLAUDE.md asks for neutral cells. The canvas uses
+   an outlined empty cell, with its own legend entry.
+8. **Fourth tab.** CLAUDE.md originally said 3 tabs. The Calendar tab was
+   added later and CLAUDE.md has been updated to match.
