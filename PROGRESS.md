@@ -6,14 +6,22 @@ Phase 1 — Data layer (see `docs/roadmap.md`)
 
 ## Status
 
-**Blocked:** not started. Waiting for the owner to create a Neon project and
-put `DATABASE_URL` in `.env.local`.
+**In progress, partly blocked.** The owner created the Neon database
+(`neondb`, through Vercel's Storage integration). Packages are installed.
+Everything else in Phase 1 needs `DATABASE_URL` locally, which isn't there
+yet: no `.env*` file exists and the Vercel CLI isn't installed.
 
 Phase 0 — Foundation is **done**, confirmed by the owner on 2026-12-16
 (`0cc3fff`). All work is on `main` and pushed; `chore/setup` points to the
 same commit.
 
 ## Completed
+
+### Phase 1 — Data layer (in progress)
+
+- Installed `@neondatabase/serverless` 1.2.2, `drizzle-orm` 0.45.4 and
+  `server-only` (dependencies), `drizzle-kit` 0.31.11 (dev). `npm audit`
+  unchanged: only the known Serwist `semver` advisory.
 
 ### Phase 0 — Foundation (done)
 
@@ -107,6 +115,10 @@ same commit.
 ## Ruled out / didn't work
 
 - `@serwist/next`: webpack plugin; fails or forces `--webpack` under Next 16.
+- Vercel/Neon quickstart steps 4–5 (`CREATE TABLE` in the Neon SQL Editor,
+  raw `sql(...)` in a server action, a `comments` demo table): break the
+  "no raw SQL, Drizzle migrations only" rule. Tables come from
+  `drizzle-kit` migrations built from `docs/schema.md`.
 - next-pwa: superseded by Serwist (CLAUDE.md).
 - Vercel deployment protection for the password: breaks the service worker
   and install prompt (CLAUDE.md).
@@ -123,8 +135,9 @@ same commit.
 - **Remaining `npm audit` advisory (moderate):** `semver` inside
   `@serwist/turbopack`, no fix available yet. Build-time only; re-check
   when Serwist updates
-- **Neon not set up yet:** Phase 1 needs a Neon project and `DATABASE_URL`
-  in `.env.local`
+- **`DATABASE_URL` not available locally yet:** the Neon database exists
+  (via Vercel), but the env vars haven't been pulled into a local `.env`
+  file
 - **App name:** the code uses "onepercent"; DESIGN.md calls it "Daily"
 - **Default weekly workout goal:** the prototype uses 5 (matches the
   schedule); not confirmed for the seed
@@ -134,7 +147,8 @@ same commit.
 
 ## Next step
 
-Owner: create a Neon project (free plan) and add its connection string to
-`.env.local` as `DATABASE_URL=...` (never paste it into chat). Then start
-Phase 1 by installing `drizzle-orm`, `@neondatabase/serverless` and
-`drizzle-kit`, building the schema from `docs/schema.md`.
+Owner: get the database env vars into `.env.local` (never paste them into
+chat), either with the Vercel CLI (`npm i -g vercel`, `vercel link`,
+`vercel env pull .env.local`) or by copying the connection string from the
+Neon console. Then: `drizzle.config.ts` and `src/db/schema.ts` from
+`docs/schema.md`.
