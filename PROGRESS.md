@@ -6,8 +6,10 @@ Phase 0 — Foundation (see `docs/roadmap.md`)
 
 ## Status
 
-In progress: finishing the last Phase 0 items, one commit each, on
-`chore/setup` (fast-forwarded to `main` at `ccafe6c` first).
+All Phase 0 items are ticked; **waiting for the owner to confirm Phase 0
+is done** (the session protocol requires it). Work is on `chore/setup`,
+pushed; it was fast-forwarded to `main` at `ccafe6c` first, so merging it
+into `main` is a fast-forward.
 
 ## Completed
 
@@ -41,7 +43,10 @@ In progress: finishing the last Phase 0 items, one commit each, on
   and high `sharp` / `source-map-js` advisories are gone (`be4b7f8`).
 - `.claude/settings.local.json` added to `.gitignore`. Verified with
   `git check-ignore`: the local file is ignored, the shared
-  `.claude/settings.json` is not.
+  `.claude/settings.json` is not (`d0a185d`).
+- Deleted the 5 unused Create Next App SVGs from `public/` (Q9 settled).
+  Verified: nothing referenced them; `npm run build` passes, precache
+  drops from 21 to 16 entries.
 
 ## Decisions made
 
@@ -84,7 +89,9 @@ In progress: finishing the last Phase 0 items, one commit each, on
 
 ## Files touched
 
-- `next.config.ts`, `tsconfig.json` (adds `webworker` lib), `package.json`
+- `next.config.ts`, `tsconfig.json` (adds `webworker` lib), `package.json`,
+  `package-lock.json`, `.gitignore`
+- `public/` (starter SVGs removed; only `icons/` remains)
 - `src/app/layout.tsx`, `src/app/manifest.ts`, `src/app/sw.ts`,
   `src/app/serwist/[path]/route.ts`
 - `public/icons/*`
@@ -108,7 +115,7 @@ In progress: finishing the last Phase 0 items, one commit each, on
 
 ## Open questions / blockers
 
-- Q1–Q7, Q9–Q12 in `docs/open-questions.md`
+- Q1–Q7, Q10–Q12 in `docs/open-questions.md`
 - **Remaining `npm audit` advisory (moderate):** `semver` inside
   `@serwist/turbopack`, no fix available yet. Build-time only; re-check
   when Serwist updates
@@ -123,4 +130,6 @@ In progress: finishing the last Phase 0 items, one commit each, on
 
 ## Next step
 
-Delete the unused Create Next App SVGs in `public/` (Q9, approved).
+Owner confirms Phase 0 is done. Then Phase 1 starts once a Neon project
+exists and `DATABASE_URL` is in `.env.local` (owner does this; never paste
+the connection string into chat).

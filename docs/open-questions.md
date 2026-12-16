@@ -4,7 +4,8 @@ Still being decided. Don't build against any of these until it's answered;
 use the stated placeholder where one is given. Once a question is settled,
 move the answer into the relevant section of CLAUDE.md (or docs/roadmap.md)
 and delete it here. Numbers are stable: a settled question's number is not
-reused. (Q8, updating the design files, was settled on 2026-12-16.)
+reused. Settled on 2026-12-16: Q8 (update the design files: done) and Q9
+(delete the starter SVGs: done).
 
 ### Workouts
 
@@ -43,9 +44,3 @@ reused. (Q8, updating the design files, was settled on 2026-12-16.)
 12. **Where preferences live.** kg/lb, theme and similar settings have no
     table in the data model. Add a small `settings` table, or keep them in a
     cookie? *Placeholder: cookie.*
-
-### Housekeeping
-
-9. **Unused starter assets.** `public/` still has the Create Next App SVGs
-   (`next.svg`, `vercel.svg`, `file.svg`, `globe.svg`, `window.svg`).
-   Delete them?
