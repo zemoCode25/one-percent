@@ -8,7 +8,7 @@ the rules behind it so the build matches. It sits alongside
 ## 1. Principles
 
 1. **Type carries the hierarchy.** Each screen gets one display word (Today,
-   Pull, Progress). Everything else steps down sharply in size.
+   Upper, Progress). Everything else steps down sharply in size.
 2. **Lime means "on".** `#80E142` marks state only: active streak, completed
    cells, a running session, primary fills, a selected option. If removing the
    lime wouldn't hide a state change, it's decoration, so use a neutral color.
@@ -59,7 +59,7 @@ Primary buttons put deep green text on a lime fill.
 
 | Role          | Size / weight / tracking | Example                  |
 | ------------- | ------------------------ | ------------------------ |
-| Display       | 104 / 800 / −6%          | "Pull" on Train          |
+| Display       | 104 / 800 / −6%          | "Upper" on Train         |
 | Hero number   | 78 / 800 / −6%, lime     | Streak "12"              |
 | Session title | 56 / 800 / −5.5%, white  | Session header           |
 | Big stat      | 46–54 / 800 / −5%        | "84%", best set          |
@@ -116,8 +116,8 @@ notifications need a stable route to open on (`/calendar?event=…`).
 
 ### 02 · Train
 - "Train" title + gear icon button (opens the settings sheet).
-- Eyebrow "TODAY" → display word for today's split → lede ("5 exercises
-  queued. Last session ran 42 minutes.").
+- Eyebrow "TODAY" → display word for today's split (Upper / Lower) → lede
+  ("9 exercises queued. Last session ran 42 minutes.").
 - **Start Session** (primary) + "Train something else instead" link, which
   opens a picker sheet.
 - States: *rest day* (display "Rest" plus a ghost "Train anyway" button) and
@@ -130,22 +130,28 @@ notifications need a stable route to open on (`/calendar?event=…`).
   (returns to Today and shows a **mini session bar** above the tab bar), a
   live timer pill and the split name.
 - Exercise cards are accordion style: one open at a time, and the open card
-  gets a `--lime-line` border and a tinted chevron.
-- **Set logger** (fields shown based on capability flags):
-  - Logged sets: index badge · main value (`L · 6 reps · 12 kg`) · muted meta
-    (`35 cm · feel 4 · to failure · 1.5 min rest`). New rows slide in.
-  - `is_unilateral` → Left/Right segmented control that auto-flips after each log.
-  - Reps stepper (always shown). `tracks_weight` → weight stepper in the
-    display unit, stored in kg.
-  - Rest (min) typed field, always shown. `tracks_distance` → a distance field
-    next to it, labelled with `distance_unit`.
-  - `tracks_feeling` → 1–5 dots ("1 hardest · 5 easiest").
-  - `to_failure` → switch, defaulting to on for Negative Pull-ups.
-  - **Repeat Last Set** (tint) logs a copy straight away (flipping the side
-    for unilateral exercises). **Log Set** (primary) logs the draft. The draft
-    always keeps the last values.
+  gets a `--lime-line` border and a tinted chevron. On upper days the cards
+  sit under **Push** and **Pull** eyebrow headings; lower days have no
+  headings. An exercise added from the other split goes under **Added**.
+- Card subtitle: "Target 2 × 8 · 105 kg" before any sets, then "1 of 2 sets
+  logged".
+- **Set logger** (every exercise is machine or cable, so reps + weight + rest):
+  - Logged sets: index badge · main value (`8 reps · 105 kg`) · muted meta
+    (`to failure · 2 min rest`). New rows slide in.
+  - "Set N" eyebrow with the target on the right ("Target 2 × 8 · 105 kg").
+  - Reps stepper and weight stepper. Weight shows in the display unit, is
+    stored in kg, and steps by the exercise's `weight_step_kg`.
+  - Rest (min) typed field, always shown.
+  - To-failure switch on every exercise, off by default.
+  - The draft pre-fills from the last logged set, or from the target if the
+    exercise has never been logged.
+  - **Repeat Last Set** (tint) logs a copy straight away. **Log Set**
+    (primary) logs the draft. The draft always keeps the last values.
+  - The per-side, distance and feeling fields (`is_unilateral`,
+    `tracks_distance`, `tracks_feeling`) stay in the code but no current
+    exercise uses them; they return with calisthenics.
 - Dashed "Add exercise" button → a sheet listing the remaining exercises,
-  grouped by split and showing their flags.
+  grouped by split (Upper / Lower) and showing each target.
 - **Finish Session** (dark) closes the session. An empty session is thrown
   away and never counted.
 
@@ -156,11 +162,11 @@ notifications need a stable route to open on (`/calendar?event=…`).
 - **Tasks completed** (30 days): big %, a tinted delta pill, and a lime area
   chart whose last point is a deep-green dot.
 - **Goal bars**: workouts this week, tasks this week, streak to record.
-- **Exercise progression**: a horizontal chip picker covering every exercise
-  (variants listed separately), the best-set stat, and a 10-week line.
+- **Exercise progression**: a horizontal chip picker covering all 16
+  exercises, the best weight, and a 10-week line.
 
 ### 06 · Settings sheet (from the Train gear)
-- Weekly Schedule: 7 rows, each a Push/Pull/Legs/Rest segmented control.
+- Weekly Schedule: 7 rows, each an Upper/Lower/Rest segmented control.
   Today's row is tinted. "Save schedule" stays disabled until something
   changes.
 - Preferences below: weight unit kg/lb, goal targets (steppers), theme, app
@@ -269,13 +275,15 @@ workout logged". Events are plans, not finished work.
 These are places where the PDF and CLAUDE.md disagree, or where the PDF had
 a flaw. The canvas makes the call shown; change it here if you disagree.
 
-1. **"Pu" vs "Pu".** The PDF's week chips abbreviated both Push and Pull to
-   "Pu". The canvas uses full words (Push / Pull / Legs) at 11px, which fit.
-2. **Feeling on Pistol Squat.** PDF frame 04 shows feeling on Pistol Squat,
-   but the CLAUDE.md seed gives `tracks_feeling` only to the Australian
-   variants. The canvas follows the PDF; **update the seed or the design**.
-3. **Nordic Curl** appears in the PDF's Legs session but not in the seed
-   list. The canvas includes it, which makes 13 exercises rather than "~11".
+1. **Exercise seed replaced.** The PDF was built on a push/pull/legs
+   calisthenics seed. The canvas now follows the 16-exercise upper/lower gym
+   seed in CLAUDE.md, which settles the earlier Pistol Squat feeling and
+   Nordic Curl mismatches. Week chips use full words (Upper / Lower) at 11px.
+2. **Default goal.** The canvas sets the weekly workout goal to 5 to match
+   the default schedule (3 upper + 2 lower). Not yet confirmed.
+3. **To-failure on every exercise.** The calisthenics seed only offered it
+   on Negative Pull-ups. It is now a per-set switch on every exercise, off
+   by default.
 4. **Goal rings vs bars.** CLAUDE.md says rings; the PDF shows bars. The
    canvas uses bars (they read better at this width).
 5. **Exercise count copy.** The PDF said "Four exercises queued" on Train but
@@ -284,5 +292,5 @@ a flaw. The canvas makes the call shown; change it here if you disagree.
    the unit, goals, theme and password rows that CLAUDE.md puts in this sheet.
 7. **Rest-day grid cells.** CLAUDE.md asks for neutral cells. The canvas uses
    an outlined empty cell, with its own legend entry.
-8. **Fourth tab.** CLAUDE.md originally said 3 tabs. The Calendar tab was
-   added later and CLAUDE.md has been updated to match.
+8. **Fourth tab.** CLAUDE.md says 3 tabs; the canvas shows 4 with Calendar.
+   Still open: see Q5 and Q6 in `docs/open-questions.md`.

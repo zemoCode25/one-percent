@@ -323,14 +323,14 @@
 
         <div class="grp">
           <span class="eyebrow">Demo sessions</span>
-          <button class="nav-b" data-go="demoPull">
-            <span class="n">03</span>Pull · sets already logged
+          <button class="nav-b" data-go="demoUpper">
+            <span class="n">03</span>Upper · sets already logged
           </button>
-          <button class="nav-b" data-go="demoLegs">
-            <span class="n">04</span>Legs · per side + feeling
+          <button class="nav-b" data-go="demoLower">
+            <span class="n">04</span>Lower · legs + triceps
           </button>
-          <button class="nav-b" data-go="demoAus">
-            <span class="n">08</span>Pull · distance card open
+          <button class="nav-b" data-go="demoTarget">
+            <span class="n">08</span>Upper · pre-filled from target
           </button>
         </div>
 
@@ -381,7 +381,7 @@
     </div>
 
     <script>
-      const STORE = "daily-prototype-v2";
+      const STORE = "daily-prototype-v3"; // v3: upper/lower gym seed
       window.restoreAppState = (key) => {
         try {
           const s = JSON.parse(localStorage.getItem(STORE));
@@ -479,7 +479,7 @@
         },
         session(s) {
           if (!s.session) {
-            const sp = s.schedule[TODAY] || "pull";
+            const sp = s.schedule[TODAY] || DEFAULT_SCHEDULE[TODAY];
             A.start(inst, sp);
           } else A.tab(inst, "train");
         },
@@ -515,26 +515,16 @@
           inst.sticky = false;
           A.nextReminder(inst);
         },
-        demoPull(s) {
-          s.session = makeSession("pull", 1495, PULL_PRESET, "pullups");
+        demoUpper(s) {
+          s.session = makeSession("upper", 1495, UPPER_PRESET, "shoulder-press");
           A.tab(inst, "train");
         },
-        demoLegs(s) {
-          s.session = makeSession(
-            "legs",
-            1495,
-            {
-              pistol: [
-                { side: "L", reps: 6, feeling: 3, rest: 1.5 },
-                { side: "R", reps: 6, feeling: 3, rest: 1.5 },
-              ],
-            },
-            "pistol",
-          );
+        demoLower(s) {
+          s.session = makeSession("lower", 1495, LOWER_PRESET, "leg-curls");
           A.tab(inst, "train");
         },
-        demoAus(s) {
-          s.session = makeSession("pull", 1498, PULL_PRESET, "aus-mid");
+        demoTarget(s) {
+          s.session = makeSession("upper", 1498, UPPER_PRESET, "lateral-raises");
           A.tab(inst, "train");
         },
       };
@@ -548,7 +538,7 @@
         b.addEventListener("click", () => {
           const s = inst.state;
           if (b.dataset.toggle === "rest")
-            s.schedule[TODAY] = s.schedule[TODAY] ? null : "pull";
+            s.schedule[TODAY] = s.schedule[TODAY] ? null : DEFAULT_SCHEDULE[TODAY];
           if (b.dataset.toggle === "done") {
             s.sessionDone = !s.sessionDone;
             s.doneDays = s.sessionDone
