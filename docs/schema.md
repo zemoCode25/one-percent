@@ -1,9 +1,10 @@
 # Database schema
 
-The database schema as currently designed. **Nothing is implemented yet:**
-Phase 1 builds this in `src/db/schema.ts` with Drizzle and the first
-migration. When the schema changes, update this file in the same commit,
-and keep the summary in CLAUDE.md ("Data model") in step.
+The database schema. **Implemented in `src/db/schema.ts`**; the first
+migration is `drizzle/0000_init.sql` (generated, not yet applied to Neon).
+When the schema changes, update this file, `src/db/schema.ts` and a new
+migration (`npm run db:generate`) in the same commit, and keep the summary
+in CLAUDE.md ("Data model") in step.
 
 - Postgres on Neon, accessed only through Drizzle (no raw SQL).
 - Single user: no `user_id` column anywhere.
@@ -71,7 +72,7 @@ at runtime; only `target_*` and `weight_step_kg` are edited.
 | ------ | ---- | ---- | ------- | ----- |
 | `id` | integer identity | no | | PK |
 | `name` | text | no | | e.g. "Pec Dec" |
-| `slug` | text | no | | unique; seed upserts by it |
+| `slug` | text | no | | unique; the seed inserts by it |
 | `group` | `split` | no | | home split; the default program for that split |
 | `section` | `section` | yes | | Push / Pull heading on upper days; null for lower |
 | `parent_id` | integer → `exercises.id` | yes | | variants; unused in the gym seed |
@@ -220,6 +221,49 @@ the grid and streak never recompute from raw rows on load.
 
 A day is active (counts for the streak) when `todos_completed > 0` or
 `session_count > 0`.
+
+## Seeding
+
+`npm run db:seed` (`src/db/seed.ts`) is **insert-only**: it adds what's
+missing and never overwrites a row, so anything edited in the app survives a
+re-run, and a second run inserts nothing.
+
+- `exercises`: by `slug`.
+- `program_exercises`: a split is seeded only while it has no rows, so
+  exercises removed in Settings → Program don't come back.
+- `workout_schedule`: by `day_of_week`.
+- `goals`: only into an empty table.
+
+Changing a value in the seed file does not change a row that already exists;
+change it in the app or with a one-off script.
+
+## Database workflow
+
+**Neon branches.** `main` is production (the Vercel deployment); `dev` is
+the laptop (`.env.development.local`). A branch is an instant copy-on-write
+copy with its own connection string. Reset `dev` from `main` in the Neon
+console to test against a fresh copy of real data. Never point local tools
+at `main`, and never `vercel env pull` into `.env.development.local` (it
+would overwrite the dev URLs with production's).
+
+**Changing the schema.**
+1. Edit `src/db/schema.ts` and this file.
+2. `npm run db:generate -- --name <what_changed>`.
+3. Read the generated SQL: a rename can come out as drop + add, which loses
+   data.
+4. `npm run db:migrate` (applies to `dev`), then test the app.
+5. Commit the schema, this file and the migration together.
+6. Production is migrated by the production deploy (Phase 2), never by hand
+   from the laptop.
+
+**Rules.**
+- Never edit a migration that has been applied; fix forward with a new one.
+- Never `drizzle-kit push` against `main`: it skips the migration history.
+- Removing or renaming a column: expand/contract. Add the new one and deploy,
+  then remove the old one in a later deploy, so running code always matches
+  the database.
+- Drizzle records applied migrations per branch in
+  `drizzle.__drizzle_migrations`; re-running `db:migrate` is a no-op.
 
 ## Not in the schema yet
 

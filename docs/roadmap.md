@@ -21,15 +21,18 @@ when every box is ticked. If an item depends on an open question (Q#, see
 
 ### Phase 1 — Data layer
 
-- [ ] Install `drizzle-orm`, `@neondatabase/serverless`, `drizzle-kit`
-- [ ] `drizzle.config.ts`; `DATABASE_URL` in `.env.local` (never committed)
-- [ ] `src/db/schema.ts`: the 9 tables, enums, constraints and indexes in
+- [x] Install `drizzle-orm`, `@neondatabase/serverless`, `drizzle-kit`
+      (+ `server-only`)
+- [x] `drizzle.config.ts`; `DATABASE_URL` in `.env.development.local`
+      (pulled with `vercel env pull`; never committed)
+- [x] `src/db/schema.ts`: the 9 tables, enums, constraints and indexes in
       `docs/schema.md`
-- [ ] `src/db/index.ts`: Neon client + Drizzle instance (server-only)
-- [ ] First migration generated and applied
+- [x] `src/db/index.ts`: Neon client + Drizzle instance (server-only)
+- [ ] First migration generated (`drizzle/0000_init.sql`) and applied
 - [ ] Seed script (`npm run db:seed`): 16 exercises, 16 program rows (from
-      `exercises.group`), 7 schedule rows, default goals. Idempotent: upserts
-      by `slug` / `(split, exercise_id)` / `day_of_week`, safe to re-run
+      `exercises.group`), 7 schedule rows, default goals. Insert-only: adds
+      what's missing, never overwrites in-app edits; a re-run inserts
+      nothing (see `docs/schema.md` → Seeding)
 
 **Done when:** a fresh Neon database can be migrated and seeded with two
 commands, and re-running the seed changes nothing.
@@ -45,6 +48,10 @@ commands, and re-running the seed changes nothing.
       a login page setting an httpOnly cookie. Must let through
       `/manifest.webmanifest`, `/serwist/*`, `/icons/*` and the login page
 - [ ] Offline fallback page wired into `sw.ts`
+- [ ] Production migrations on deploy: the Vercel build runs `db:migrate`
+      only when `VERCEL_ENV=production`, then `next build`. Preview
+      deployments point at `main` too, so an unconditional migrate would
+      apply unmerged schema to production. Seed `main` once on first deploy
 - [ ] First Vercel deploy with env vars; install on iPhone over HTTPS
 
 **Done when:** the deployed app asks for the password, installs to the
@@ -127,3 +134,5 @@ single taps, and finishing it counts toward the streak.
 - Calisthenics exercises returning (Q4)
 - Dark theme
 - Replacing the placeholder app icon
+- Neon preview branches per Vercel preview deployment (each preview gets
+  its own database copy; then previews can run migrations safely)

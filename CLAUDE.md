@@ -205,3 +205,9 @@ animations. iOS safe-area padding on the tab bar.
 - `npx tsc --noEmit`: typecheck
 - `npm run lint`: ESLint (warnings from `design/*.js` are the prototype, not
   app code)
+- `npm run db:generate -- --name <name>`: new migration in `drizzle/` from
+  `src/db/schema.ts` (never hand-write SQL)
+- `npm run db:migrate`: apply pending migrations to the database in
+  `.env.development.local` (uses `DATABASE_URL_UNPOOLED`)
+- `npm run db:check` / `npm run db:studio`: migration consistency check /
+  browse the data
