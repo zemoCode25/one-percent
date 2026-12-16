@@ -6,16 +6,47 @@ Phase 1 — Data layer (see `docs/roadmap.md`)
 
 ## Status
 
-**In progress.** Neon database `neondb` (Vercel Storage integration) is
-reachable locally: the owner installed the Vercel CLI, linked the project
-`one-percent` and ran `vercel env pull .env.development.local`. Schema,
-client and first migration are written; **the migration has not been
-applied to the database yet** (waiting for the owner's go-ahead, since local
-and production share this one database). Work is on branch `chore/neondb`.
+**In progress, paused 2026-12-16; resume with the To-do list below.**
+Schema, client, first migration and seed script are written and committed
+on branch `chore/neondb` (pushed). **Nothing has been written to Neon
+yet.** `.env.development.local` still points at Neon `main` (pulled with
+`vercel env pull`); the owner decided to move local work to a Neon `dev`
+branch first, so migrating and seeding wait for that.
 
 Phase 0 — Foundation is **done**, confirmed by the owner on 2026-12-16
 (`0cc3fff`). All work is on `main` and pushed; `chore/setup` points to the
 same commit.
+
+## To-do (prioritised, resume here)
+
+1. **Owner: create the Neon `dev` branch** (top priority, ~2 min)
+   - Vercel → Storage → neondb → Open in Neon Console → Branches → New
+     branch: name `dev`, parent `main`.
+   - Connect → branch `dev`: pooled string → `DATABASE_URL`; pooling off →
+     `DATABASE_URL_UNPOOLED`, both in `.env.development.local`. Never paste
+     them into chat.
+   - Delete `.env.local` (only `VERCEL_OIDC_TOKEN`). From now on never
+     `vercel env pull` into `.env.development.local`.
+2. **Claude: confirm the swap without printing values.** Compare a sha256
+   of each URL's hostname (first 12 hex) with the old `main` fingerprint;
+   both must differ:
+   - old `DATABASE_URL` host-sha `d1d06b8d5548`
+   - old `DATABASE_URL_UNPOOLED` host-sha `bcd1b3df05d7`
+3. **Migrate `dev`:** `npm run db:migrate` applies `0000_init`; run it
+   again → nothing applied. Check 9 tables + 8 enums (scratchpad query) and
+   the owner sees them on `dev`, none on `main`. Tick the roadmap item;
+   commit + push + PROGRESS.md.
+4. **Seed `dev`:** `npm run db:seed` → 16 exercises, 16 program rows (9
+   upper, 7 lower), 7 schedule rows, 2 goals. Second run → 0 everywhere.
+   Edit one target in `npm run db:studio`, re-seed, value stays. Tick the
+   roadmap item; commit + push + PROGRESS.md.
+5. **Phase 1 wrap-up:** ask the owner to confirm Phase 1 done; mark the
+   roadmap and this file (next: Phase 2); fast-forward `main` to
+   `chore/neondb` and push.
+6. **Then Phase 2 (app shell).** Includes the production-only
+   `db:migrate` in the Vercel build, seeding Neon `main` once on first
+   deploy, and an optional `npm run db:status` script (lists which
+   migrations the current database has run).
 
 ## Completed
 
@@ -33,7 +64,13 @@ same commit.
   `drizzle/0000_init.sql`. Verified: `tsc --noEmit` and lint clean;
   `drizzle-kit generate` reports 9 tables with the expected column counts;
   generated SQL reviewed against `docs/schema.md`; `drizzle-kit check`
-  passes; no connection string in `drizzle/`.
+  passes; no connection string in `drizzle/` (`acf802c`).
+- Database workflow and insert-only seeding written up in `docs/schema.md`;
+  Phase 2 production-migrate item and "Later" preview-branches item added
+  to the roadmap (`ac846c1`).
+- Seed script `src/db/seed.ts` + `npm run db:seed` (`tsx` added as a dev
+  dependency). Typecheck and lint clean. **Written, not run yet**: it
+  runs against `dev` in To-do step 4.
 
 ### Phase 0 — Foundation (done)
 
@@ -148,7 +185,7 @@ same commit.
 - `CLAUDE.md`, `docs/roadmap.md`, `docs/open-questions.md`,
   `docs/schema.md`, `PROGRESS.md`
 - `drizzle.config.ts`, `src/db/schema.ts`, `src/db/index.ts`,
-  `drizzle/0000_init.sql`, `drizzle/meta/*` (Phase 1)
+  `drizzle/0000_init.sql`, `drizzle/meta/*`, `src/db/seed.ts` (Phase 1)
 
 ## Ruled out / didn't work
 
@@ -190,7 +227,6 @@ same commit.
 
 ## Next step
 
-Owner creates the Neon `dev` branch and swaps its URLs into
-`.env.development.local`. Then `npm run db:migrate` on `dev` (verify 9
-tables, re-run is a no-op), then `npm run db:seed` (already written in
-`src/db/seed.ts`, uncommitted until verified).
+To-do step 1: the owner creates the Neon `dev` branch and swaps its URLs
+into `.env.development.local`. Everything after that is listed in
+To-do above.
