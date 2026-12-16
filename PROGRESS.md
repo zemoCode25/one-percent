@@ -1,0 +1,85 @@
+# Progress
+
+## Current phase
+
+Phase 0 — Foundation (see `docs/roadmap.md`)
+
+## Status
+
+In progress
+
+## Completed
+
+- Create Next App scaffold; starter page cleaned out (`516ff91`)
+- Bare-bones PWA: Serwist via `@serwist/turbopack`, manifest, placeholder
+  icons, iOS metadata (`9a73040`). Verified 2026-12-15: `tsc --noEmit`
+  clean, `npm run build` passes, production server serves the manifest,
+  `/serwist/sw.js` and all icons; lint clean in `src/`. Not yet tested in a
+  real browser or on a phone.
+- CLAUDE.md updated for the upper/lower gym seed (`eaba003`, `570f0c6`)
+- Design canvas, prototype and DESIGN.md switched to the upper/lower gym
+  seed (`570f0c6`). Verified: scripts parse, all 12 canvas frames and the
+  prototype render headless with the new data.
+- Context system: roadmap moved to `docs/roadmap.md`, open questions to
+  `docs/open-questions.md`, this file created, session protocol added to
+  CLAUDE.md (not committed yet)
+
+## Decisions made
+
+- **Upper/Lower split, Mon start** (Upper, Lower, Upper, Rest, Upper, Lower,
+  Rest): the owner's actual routine.
+- **Triceps on lower days; curls and abs on upper:** the owner's choice.
+- **Exercises store an editable target (sets × reps · kg):** it pre-fills
+  the set logger and records progression.
+- **Logged weight = the number on the stack:** every exercise is a machine
+  or cable.
+- **Weight step stored per exercise (`weight_step_kg`):** machine stacks
+  have different increments.
+- **Calisthenics columns kept but unused:** exercises can return without a
+  migration.
+- **To-failure is a per-set switch on every exercise, off by default:** no
+  exercise needs it on by default any more.
+- **`@serwist/turbopack`, not `@serwist/next`:** Next 16 builds with
+  Turbopack; the older plugin needs webpack.
+- **Service worker served by a route handler at `/serwist/sw.js`:** that's
+  how `@serwist/turbopack` works; the response allows scope `/`.
+- **Service worker disabled in dev:** avoids debugging stale cached pages.
+- **Password gate goes in `src/proxy.ts`:** Next 16 renamed `middleware.ts`.
+- **Placeholder app icon** (deep green, lime check): no real icon yet.
+- **One roadmap file (`docs/roadmap.md`):** phases are short; the owner
+  chose a single file.
+
+## Files touched
+
+- `next.config.ts`, `tsconfig.json` (adds `webworker` lib), `package.json`
+- `src/app/layout.tsx`, `src/app/manifest.ts`, `src/app/sw.ts`,
+  `src/app/serwist/[path]/route.ts`
+- `public/icons/*`
+- `design/app.js`, `design/canvas.html`, `design/prototype.html`,
+  `design/DESIGN.md`
+- `CLAUDE.md`, `docs/roadmap.md`, `docs/open-questions.md`, `PROGRESS.md`
+
+## Ruled out / didn't work
+
+- `@serwist/next`: webpack plugin; fails or forces `--webpack` under Next 16.
+- next-pwa: superseded by Serwist (CLAUDE.md).
+- Vercel deployment protection for the password: breaks the service worker
+  and install prompt (CLAUDE.md).
+- Caching pages aggressively in the service worker: the app would show a
+  stale streak and todo list.
+
+## Open questions / blockers
+
+- Q1–Q7, Q9–Q12 in `docs/open-questions.md`
+- **Next 16.3.5 has a critical `npm audit` advisory** (fixed in 16.5.1);
+  must be upgraded before the first deploy
+- **Neon not set up yet:** Phase 1 needs a Neon project and `DATABASE_URL`
+  in `.env.local`
+- **App name:** the code uses "onepercent"; DESIGN.md calls it "Daily"
+- **Default weekly workout goal:** the prototype uses 5 (matches the
+  schedule); not confirmed for the seed
+
+## Next step
+
+Upgrade Next to 16.5.1 (`npm i next@16.5.1 eslint-config-next@16.5.1`),
+then re-run `npx tsc --noEmit`, `npm run build` and `npm audit`.
