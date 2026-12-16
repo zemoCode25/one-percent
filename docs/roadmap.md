@@ -17,7 +17,7 @@ when every box is ticked. If an item depends on an open question (Q#, see
 - [x] Upgrade Next past 16.4.4 (16.3.5 has a critical advisory in
       `npm audit`), then re-run `npm run build` (16.5.1)
 - [x] Add `.claude/settings.local.json` to `.gitignore`
-- [ ] Delete starter SVGs in `public/` (Q9)
+- [x] Delete starter SVGs in `public/` (Q9)
 
 ### Phase 1 — Data layer
 
