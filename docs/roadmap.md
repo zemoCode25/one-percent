@@ -21,7 +21,8 @@ when every box is ticked. If an item depends on an open question (Q#, see
 
 ### Phase 1 — Data layer
 
-- [ ] Install `drizzle-orm`, `@neondatabase/serverless`, `drizzle-kit`
+- [x] Install `drizzle-orm`, `@neondatabase/serverless`, `drizzle-kit`
+      (+ `server-only`)
 - [ ] `drizzle.config.ts`; `DATABASE_URL` in `.env.local` (never committed)
 - [ ] `src/db/schema.ts`: the 9 tables, enums, constraints and indexes in
       `docs/schema.md`
