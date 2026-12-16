@@ -1,0 +1,121 @@
+# Roadmap
+
+Current status lives in [PROGRESS.md](../PROGRESS.md). Open questions
+(Q#) live in [open-questions.md](open-questions.md).
+
+Work phases in order; each phase ends in something usable. Tick items off
+(`[x]`) in the same commit that completes them, and add the commit hash to
+finished phases. A phase is done when its **Done when** line is true, not
+when every box is ticked. If an item depends on an open question (Q#, see
+`docs/open-questions.md`), use the placeholder or skip it; don't guess.
+
+### Phase 0 — Foundation ✅ mostly done
+
+- [x] Create Next App scaffold, starter page cleaned out
+- [x] Bare-bones PWA: Serwist via `@serwist/turbopack`, `app/manifest.ts`,
+      placeholder icons, iOS metadata, service worker off in dev (`9a73040`)
+- [ ] Upgrade Next past 16.4.4 (16.3.5 has a critical advisory in
+      `npm audit`), then re-run `npm run build`
+- [ ] Add `.claude/settings.local.json` to `.gitignore`
+- [ ] Delete starter SVGs in `public/` (Q9)
+
+### Phase 1 — Data layer
+
+- [ ] Install `drizzle-orm`, `@neondatabase/serverless`, `drizzle-kit`
+- [ ] `drizzle.config.ts`; `DATABASE_URL` in `.env.local` (never committed)
+- [ ] `src/db/schema.ts`: the 7 tables in "Data model", with enums for
+      group/section/split/side
+- [ ] `src/db/index.ts`: Neon client + Drizzle instance (server-only)
+- [ ] First migration generated and applied
+- [ ] Seed script (`npm run db:seed`): 16 exercises, 7 schedule rows, default
+      goals. Idempotent: upserts by `slug` / `day_of_week`, safe to re-run
+
+**Done when:** a fresh Neon database can be migrated and seeded with two
+commands, and re-running the seed changes nothing.
+
+### Phase 2 — App shell
+
+- [ ] `shadcn` init; tokens from `design/DESIGN.md` §2 in `globals.css`
+- [ ] Plus Jakarta Sans via `next/font/google` mapped to `--font-sans`;
+      type scale from DESIGN.md §3
+- [ ] Bottom tab bar with safe-area padding; route stubs `/`, `/train`,
+      `/progress` (tab count: Q6)
+- [ ] Password gate in `src/proxy.ts` (Next 16 renamed `middleware.ts`) +
+      a login page setting an httpOnly cookie. Must let through
+      `/manifest.webmanifest`, `/serwist/*`, `/icons/*` and the login page
+- [ ] Offline fallback page wired into `sw.ts`
+- [ ] First Vercel deploy with env vars; install on iPhone over HTTPS
+
+**Done when:** the deployed app asks for the password, installs to the
+Home Screen and opens standalone with the tab bar clear of the home
+indicator.
+
+### Phase 3 — Todos
+
+- [ ] Today screen: task list, "n of m" count, done rows struck through
+- [ ] Add Todo sheet (`Drawer`): title, category, priority, due date, notes
+- [ ] Server actions `createTodo`, `completeTodo`, `uncompleteTodo`,
+      `deleteTodo`
+
+**Done when:** todos can be added, checked, unchecked and deleted on the
+phone, and they survive a reload.
+
+### Phase 4 — Daily activity, streak, grid
+
+- [ ] Day boundaries in a single fixed timezone (Q11)
+- [ ] `completeTodo` / `uncompleteTodo` update `daily_activity` in the same
+      action (and transaction)
+- [ ] Intensity 0–4 formula (Q10)
+- [ ] Streak: consecutive active days ending today (or yesterday, if today
+      isn't active yet). Rest days with no activity don't break it
+- [ ] Streak card on Today; contribution grid on Progress (7 × 52, rest days
+      outlined, today outlined in deep green)
+
+**Done when:** completing the first todo of the day ticks the streak up
+once, and the grid reads only from `daily_activity`.
+
+### Phase 5 — Schedule and settings
+
+- [ ] Settings sheet from the Train gear icon
+- [ ] Weekly schedule editor (Upper / Lower / Rest per day); `upsertSchedule`
+      also updates `is_rest_day` / `scheduled_split` on future
+      `daily_activity` rows
+- [ ] Per-exercise target and weight-step editing
+- [ ] Goal targets, kg/lb, theme (where preferences live: Q12)
+
+**Done when:** changing the schedule changes what Train and Today show for
+upcoming days.
+
+### Phase 6 — Session logging
+
+- [ ] Train screen: today's split, Start Session, "train something else",
+      rest-day and done states, this-week row
+- [ ] `startSession`, `logSet`, `closeSession`; an empty session is deleted,
+      not counted
+- [ ] Active session: deep-green header, exercise cards under Push / Pull
+      headings on upper days, one card open at a time
+- [ ] Set logger: pre-fill from last set or target, reps + weight steppers
+      (`weight_step_kg`), typed rest, to-failure switch, target shown
+- [ ] Repeat Last Set logs in one tap; Log Set logs the draft
+- [ ] Mini session bar when minimized
+- [ ] `closeSession` updates `daily_activity` (sessions, sets, intensity)
+- [ ] Bad gym signal: try `experimental.useOffline` so `logSet` retries
+      instead of failing; show an "offline, will sync" state
+
+**Done when:** a full upper session can be logged on the phone with mostly
+single taps, and finishing it counts toward the streak.
+
+### Phase 7 — Progress charts and goals
+
+- [ ] Tasks-completed trend (30 days)
+- [ ] Goals for this week (rings or bars: Q7)
+- [ ] Per-exercise progression chart with exercise picker
+
+**Done when:** each chart reads real data from a few weeks of use.
+
+### Later (not scheduled)
+
+- Calendar tab, events, reminders and web push (Q5)
+- Calisthenics exercises returning (Q4)
+- Dark theme
+- Replacing the placeholder app icon
