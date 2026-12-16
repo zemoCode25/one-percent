@@ -85,7 +85,7 @@
 
 <main class="wrap">
   <section class="hero">
-    <h1>Daily <small>Todo, calisthenics logger and trend tracking · iPhone 390pt</small></h1>
+    <h1>Daily <small>Todo, upper/lower gym logger and trend tracking · iPhone 390pt</small></h1>
     <p>Every frame works. Tap the tab bar, check off tasks, log sets, open the sheets. Lime only signals state, and deep green carries the type. Each phone is its own copy of the app, so changes in one don't affect the others.</p>
   </section>
 
@@ -107,19 +107,19 @@
     <div class="two-col" style="margin-top:16px">
       <div class="panel">
         <div class="eyebrow" style="margin-bottom:8px">Type scale · Plus Jakarta Sans</div>
-        <div class="type-row"><div class="spec"><b>Display</b>104 / 800 / −6%</div><div style="font-size:104px;font-weight:800;letter-spacing:-.06em;line-height:.9">Pull</div></div>
+        <div class="type-row"><div class="spec"><b>Display</b>104 / 800 / −6%</div><div style="font-size:104px;font-weight:800;letter-spacing:-.06em;line-height:.9">Upper</div></div>
         <div class="type-row"><div class="spec"><b>Hero number</b>78 / 800 / −6% · lime</div><div style="font-size:78px;font-weight:800;letter-spacing:-.06em;line-height:.9;color:var(--lime);background:var(--green);display:inline-block;padding:10px 18px;border-radius:16px;width:fit-content">12</div></div>
         <div class="type-row"><div class="spec"><b>Screen title</b>40 / 800 / −4.5%</div><div style="font-size:40px;font-weight:800;letter-spacing:-.045em">Today</div></div>
         <div class="type-row"><div class="spec"><b>Sheet title</b>28 / 800 / −4%</div><div style="font-size:28px;font-weight:800;letter-spacing:-.04em">Weekly Schedule</div></div>
         <div class="type-row"><div class="spec"><b>Section</b>22 / 800 / −3%</div><div style="font-size:22px;font-weight:800;letter-spacing:-.03em">Tasks</div></div>
-        <div class="type-row"><div class="spec"><b>Row / card title</b>17–19 / 600–700</div><div style="font-size:18px;font-weight:700;letter-spacing:-.02em">Australian Pull-ups — Mid Back</div></div>
-        <div class="type-row"><div class="spec"><b>Meta</b>14–15 / 500 · muted</div><div style="font-size:15px;color:var(--muted);font-weight:500">Scheduled · 5 exercises</div></div>
+        <div class="type-row"><div class="spec"><b>Row / card title</b>17–19 / 600–700</div><div style="font-size:18px;font-weight:700;letter-spacing:-.02em">Incline Chest Press</div></div>
+        <div class="type-row"><div class="spec"><b>Meta</b>14–15 / 500 · muted</div><div style="font-size:15px;color:var(--muted);font-weight:500">Target 2 × 6 · 22.5 kg</div></div>
         <div class="type-row"><div class="spec"><b>Eyebrow</b>12 / 700 / +9% caps</div><div class="eyebrow">Saturday 6 September</div></div>
       </div>
       <div class="panel">
         <div class="eyebrow" style="margin-bottom:16px">Principles</div>
         <div class="rules">
-          <div class="rule"><i class="y">✓</i><div><b>Type carries hierarchy.</b> One display word per screen (Today, Pull, Progress). Everything else steps down sharply.</div></div>
+          <div class="rule"><i class="y">✓</i><div><b>Type carries hierarchy.</b> One display word per screen (Today, Upper, Progress). Everything else steps down sharply.</div></div>
           <div class="rule"><i class="y">✓</i><div><b>Lime means "on".</b> If removing the lime would hide a state change, it's used correctly. If it's only decoration, use neutral instead.</div></div>
           <div class="rule"><i class="y">✓</i><div><b>Hairlines over shadows.</b> Only the FAB and phone get a shadow. Cards use 1px <code>--hair</code>.</div></div>
           <div class="rule"><i class="y">✓</i><div><b>Rest is neutral, not empty.</b> Rest days show as outlined cells and "—" chips so they never read as failure.</div></div>
@@ -153,12 +153,12 @@
     <div class="frames" id="frames">
       <div><div class="frame-l"><div><div class="k">01 · Today</div><div class="t">Streak, split, tasks</div></div><button data-reset="today">Reset</button></div><div class="phone" data-frame="today"></div></div>
       <div><div class="frame-l"><div><div class="k">02 · Train</div><div class="t">Default state</div></div><button data-reset="train">Reset</button></div><div class="phone" data-frame="train"></div></div>
-      <div><div class="frame-l"><div><div class="k">03 · Active session</div><div class="t">Pull · set logger</div></div><button data-reset="pull">Reset</button></div><div class="phone" data-frame="pull"></div></div>
-      <div><div class="frame-l"><div><div class="k">04 · Active session</div><div class="t">Legs · unilateral + feeling</div></div><button data-reset="legs">Reset</button></div><div class="phone" data-frame="legs"></div></div>
+      <div><div class="frame-l"><div><div class="k">03 · Active session</div><div class="t">Upper · Push / Pull headings</div></div><button data-reset="upper">Reset</button></div><div class="phone" data-frame="upper"></div></div>
+      <div><div class="frame-l"><div><div class="k">04 · Active session</div><div class="t">Lower · legs + triceps</div></div><button data-reset="lower">Reset</button></div><div class="phone" data-frame="lower"></div></div>
       <div><div class="frame-l"><div><div class="k">05 · Progress</div><div class="t">Grid, trend, goals</div></div><button data-reset="progress">Reset</button></div><div class="phone" data-frame="progress"></div></div>
       <div><div class="frame-l"><div><div class="k">06 · Settings sheet</div><div class="t">Weekly schedule + preferences</div></div><button data-reset="settings">Reset</button></div><div class="phone" data-frame="settings"></div></div>
       <div><div class="frame-l"><div><div class="k">07 · Add todo</div><div class="t">Quick-entry bottom sheet</div></div><button data-reset="addTodo">Reset</button></div><div class="phone" data-frame="addTodo"></div></div>
-      <div><div class="frame-l"><div><div class="k">08 · Log a set</div><div class="t">Distance + feeling card</div></div><button data-reset="logset">Reset</button></div><div class="phone" data-frame="logset"></div></div>
+      <div><div class="frame-l"><div><div class="k">08 · Log a set</div><div class="t">Pre-filled from target</div></div><button data-reset="logset">Reset</button></div><div class="phone" data-frame="logset"></div></div>
       <div><div class="frame-l"><div><div class="k">09 · Calendar</div><div class="t">Day · overlapping events</div></div><button data-reset="calDay">Reset</button></div><div class="phone" data-frame="calDay"></div></div>
       <div><div class="frame-l"><div><div class="k">10 · Calendar</div><div class="t">Month + day agenda</div></div><button data-reset="calMonth">Reset</button></div><div class="phone" data-frame="calMonth"></div></div>
       <div><div class="frame-l"><div><div class="k">11 · New event</div><div class="t">Event / task sheet + reminders</div></div><button data-reset="newEvent">Reset</button></div><div class="phone" data-frame="newEvent"></div></div>
@@ -188,26 +188,27 @@ document.getElementById('comps').innerHTML=`
   </div><p class="note">Primary = lime fill. Dark = the one action that closes something (Finish). Tint = secondary action next to a primary. Disabled until valid.</p></div>
 
   <div class="comp"><h4>Selection</h4><div class="stack">
-    <div class="seg"><button class="on">Left</button><button>Right</button></div>
-    <div class="seg sm"><button>Push</button><button class="on">Pull</button><button>Legs</button><button>Rest</button></div>
+    <div class="seg sm"><button class="on">Upper</button><button>Lower</button><button>Rest</button></div>
     <div class="seg white"><button>Low</button><button class="on">Medium</button><button>High</button></div>
     <div class="chips" style="margin:0"><button class="chip on">Work</button><button class="chip">Personal</button><button class="chip">Health</button><button class="chip add">${ic('plus',2.2)}</button></div>
-  </div><p class="note">Lime selection where the choice changes state (side, split). The white thumb is for neutral attributes (priority).</p></div>
+  </div><p class="note">Lime selection where the choice changes state (the day's split). The white thumb is for neutral attributes (priority).</p></div>
 
   <div class="comp"><h4>Set logger inputs</h4><div class="stack">
+    <div class="rb"><span class="eyebrow">Set 1</span><span class="eyebrow" style="color:var(--green-soft)">Target 2 × 7 · 34.5 kg</span></div>
     <div class="stepper" style="margin:0;background:#fff"><span class="lab">Reps</span><button>${ic('minus',2.4)}</button><b>7</b><button>${ic('plus',2.4)}</button></div>
-    <div class="fields two" style="margin:0"><div><span class="eyebrow">Rest (min)</span><div class="input" style="background:#fff"><input value="1.5" readonly><span>min</span></div></div><div><span class="eyebrow">Distance</span><div class="input" style="background:#fff"><input value="35" readonly><span>cm</span></div></div></div>
-    <div><span class="eyebrow">Feeling</span><div class="feel"><span class="hint">1 hardest · 5 easiest</span><div class="dots5">${[1,2,3,4,5].map(n=>`<button class="${n===4?'on':''}">${n}</button>`).join('')}</div></div></div>
-  </div><p class="note">Fields show based on capability flags: weight → stepper, distance → unit field, feeling → 1–5 dots, unilateral → L/R toggle, to_failure → switch.</p></div>
+    <div class="stepper" style="margin:0;background:#fff"><span class="lab">Weight</span><button>${ic('minus',2.4)}</button><b>34.5<small>kg</small></b><button>${ic('plus',2.4)}</button></div>
+    <div class="fields" style="margin:0"><div><span class="eyebrow">Rest (min)</span><div class="input" style="background:#fff"><input value="2" readonly><span>min</span></div></div></div>
+    <button class="toggle" style="margin:0"><span>To failure</span><span class="sw-t"></span></button>
+  </div><p class="note">Every exercise is machine or cable, so each set is reps + weight + rest. The draft pre-fills from the last set, or from the target. Weight steps by the exercise's <code>weight_step_kg</code>. Distance, feeling and per-side fields return with calisthenics.</p></div>
 
   <div class="comp"><h4>Rows</h4><div class="stack">
     <div class="todo done" style="margin:0"><span class="cb">${ic('check',3)}</span><span class="tt">Email lease renewal</span><span class="tag">Admin</span></div>
     <div class="todo" style="margin:0"><span class="cb"></span><span class="tt">Pay water bill</span><span class="pri"></span><span class="tag">Admin</span></div>
-    <div class="card" style="padding:0 18px"><div class="set" style="border:0"><span class="n">1</span><span class="main">L · 6 reps</span><span class="meta">feel 3 · 1.5 min rest</span></div></div>
+    <div class="card" style="padding:0 18px"><div class="set" style="border:0"><span class="n">1</span><span class="main">8 reps · 105 kg</span><span class="meta">2 min rest</span></div></div>
   </div><p class="note">A deep-green dot marks high priority, as a neutral signal (not lime). Set rows put the main value on the left and muted meta on the right.</p></div>
 
   <div class="comp"><h4>Week + grid</h4><div class="stack">
-    <div class="week" style="margin:0"><div><div class="d">M</div><div class="w done">Push</div></div><div><div class="d">T</div><div class="w missed">Pull</div></div><div><div class="d">W</div><div class="w">—</div></div><div><div class="d">T</div><div class="w done">Legs</div></div><div><div class="d">F</div><div class="w done">Push</div></div><div><div class="d">S</div><div class="w today">Pull</div></div><div><div class="d">S</div><div class="w">—</div></div></div>
+    <div class="week" style="margin:0"><div><div class="d">M</div><div class="w done">Upper</div></div><div><div class="d">T</div><div class="w missed">Lower</div></div><div><div class="d">W</div><div class="w done">Upper</div></div><div><div class="d">T</div><div class="w">—</div></div><div><div class="d">F</div><div class="w done">Upper</div></div><div><div class="d">S</div><div class="w today">Lower</div></div><div><div class="d">S</div><div class="w">—</div></div></div>
     <div class="legend" style="margin-top:6px">Less <i style="background:var(--i0)"></i><i style="background:var(--i1)"></i><i style="background:var(--i2)"></i><i style="background:var(--i3)"></i><i style="background:var(--i4)"></i> More<span class="gap"></span><i style="box-shadow:inset 0 0 0 1px #DEE0D7"></i> Rest</div>
   </div><p class="note">Chips: tint = done, dashed = missed, deep green = today, "—" = rest. Grid: intensity 0–4 runs from white to lime. A rest day with no activity is outlined, not empty.</p></div>
 

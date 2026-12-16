@@ -23,23 +23,31 @@ const ic=(n,sw=2)=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="curr
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ───────── Seed data (mirrors the exercises table) ───────── */
+// Every exercise is a machine/cable movement: weight tracked, target = sets × reps · kg,
+// step = weight_step_kg (placeholder 2.5 until the real stack increments are known).
+const T=(sets,reps,kg)=>({sets,reps,kg});
 const EX=[
-  {id:'pushups',name:'Push-ups',group:'push'},
-  {id:'diamond',name:'Diamond Push-ups',group:'push'},
-  {id:'pike',name:'Pike Push-ups',group:'push',distance:'steps'},
-  {id:'lateral',name:'Lateral Raise',group:'push',weight:true},
-  {id:'pullups',name:'Pull-ups',group:'pull'},
-  {id:'chinups',name:'Chin-ups',group:'pull'},
-  {id:'aus-mid',name:'Australian Pull-ups — Mid Back',group:'pull',distance:'cm',feeling:true,parent:'aus'},
-  {id:'aus-lats',name:'Australian Pull-ups — Lats',group:'pull',distance:'cm',feeling:true,parent:'aus'},
-  {id:'negative',name:'Negative Pull-ups',group:'pull',failure:true,parent:'pullups'},
-  {id:'pistol',name:'Pistol Squat',group:'legs',unilateral:true,feeling:true},
-  {id:'bulgarian',name:'Bulgarian Squat',group:'legs',unilateral:true,weight:true},
-  {id:'goblet',name:'Goblet Squat',group:'legs',weight:true},
-  {id:'nordic',name:'Nordic Curl',group:'legs'},
-];
+  {id:'pec-dec',name:'Pec Dec',group:'upper',section:'push',target:T(2,8,105)},
+  {id:'shoulder-press',name:'Shoulder Press',group:'upper',section:'push',target:T(2,7,32)},
+  {id:'incline-chest-press',name:'Incline Chest Press',group:'upper',section:'push',target:T(2,6,22.5)},
+  {id:'lateral-raises',name:'Lateral Raises',group:'upper',section:'push',target:T(2,7,34.5)},
+  {id:'ab-crunches',name:'Ab Crunches',group:'upper',section:'push',target:T(2,6,25)},
+  {id:'incline-curls',name:'Incline Curls',group:'upper',section:'push',target:T(2,7,32)},
+  {id:'lat-pulldown',name:'Lat Pulldown',group:'upper',section:'pull',target:T(2,6,54)},
+  {id:'wide-grip-row',name:'Wide Grip Row',group:'upper',section:'pull',target:T(2,8,32.5)},
+  {id:'close-grip-row',name:'Close Grip Row',group:'upper',section:'pull',target:T(2,6,32.5)},
+  {id:'leg-press',name:'Leg Press',group:'lower',target:T(2,8,40)},
+  {id:'leg-curls',name:'Leg Curls',group:'lower',target:T(2,6,45)},
+  {id:'adduction',name:'Adduction',group:'lower',target:T(2,6,65)},
+  {id:'calf-raises',name:'Calf Raises',group:'lower',target:T(2,7,87.5)},
+  {id:'leg-extension',name:'Leg Extension',group:'lower',target:T(2,7,49.5)},
+  {id:'tricep-pushdowns',name:'Tricep Pushdowns',group:'lower',target:T(2,7,21.5)},
+  {id:'overhead-triceps',name:'Overhead Triceps',group:'lower',target:T(2,7,12.5)},
+].map(e=>({weight:true,step:2.5,section:null,...e}));
 const EXM=Object.fromEntries(EX.map(e=>[e.id,e]));
-const SPLIT={push:'Push',pull:'Pull',legs:'Legs'};
+const SPLIT={upper:'Upper',lower:'Lower'};
+const SECTION={push:'Push',pull:'Pull',added:'Added'};
+const REST_MIN=2; // default_rest_seconds placeholder: 120 s
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const TODAY=5; // Saturday 6 September
 const BASE_STREAK=11;
@@ -49,9 +57,11 @@ function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(see
 const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7);
 const fmtTime=ms=>{const t=Math.max(0,Math.floor(ms/1000));return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
 const fmtW=(kg,u)=>u==='kg'?`${+kg.toFixed(1)} kg`:`${Math.round(kg*2.20462)} lb`;
+const tgtTxt=(ex,u)=>`${ex.target.sets} × ${ex.target.reps} · ${fmtW(ex.target.kg,u)}`;
 
+// Draft pre-fill: last logged set for this exercise, else the exercise's target.
 function draftFrom(ex,last){
-  const base={side:ex.unilateral?'L':null,reps:8,weight:12,rest:1.5,distance:ex.distance==='steps'?10:35,feeling:3,failure:!!ex.failure};
+  const base={side:ex.unilateral?'L':null,reps:ex.target.reps,weight:ex.target.kg,rest:REST_MIN,distance:ex.distance==='steps'?10:35,feeling:3,failure:false};
   if(!last) return base;
   return {...base,...last,side:ex.unilateral?(last.side==='L'?'R':'L'):null};
 }
@@ -61,7 +71,7 @@ function buildSet(ex,d){
   if(ex.weight) s.weight=d.weight;
   if(ex.distance) s.distance=d.distance;
   if(ex.feeling) s.feeling=d.feeling;
-  if(ex.failure) s.failure=d.failure;
+  if(d.failure) s.failure=true;
   return s;
 }
 function makeSession(split,elapsed=0,preset={},open=null){
@@ -73,16 +83,18 @@ function makeSession(split,elapsed=0,preset={},open=null){
 }
 
 /* ───────── Frame configs ───────── */
-const PULL_PRESET={pullups:[{reps:8,rest:1.5},{reps:7,rest:1.5}],'aus-mid':[{reps:12,distance:35,feeling:4,rest:1.25}]};
+const UPPER_PRESET={'pec-dec':[{reps:8,weight:105,rest:2},{reps:8,weight:105,rest:2}],'shoulder-press':[{reps:7,weight:32,rest:2}]};
+const LOWER_PRESET={'leg-press':[{reps:8,weight:40,rest:2},{reps:8,weight:40,rest:2}],'leg-curls':[{reps:6,weight:45,rest:2}]};
+const DEFAULT_SCHEDULE=['upper','lower','upper',null,'upper','lower',null]; // Mon → Sun
 const FRAMES={
   today:{screen:'today',sessionDone:true},
   train:{screen:'train'},
-  pull:{screen:'train',session:()=>makeSession('pull',1495,PULL_PRESET,'pullups')},
-  legs:{screen:'train',session:()=>makeSession('legs',1495,{pistol:[{side:'L',reps:6,feeling:3,rest:1.5},{side:'R',reps:6,feeling:3,rest:1.5}]},'pistol')},
+  upper:{screen:'train',session:()=>makeSession('upper',1495,UPPER_PRESET,'shoulder-press')},
+  lower:{screen:'train',session:()=>makeSession('lower',1495,LOWER_PRESET,'leg-curls')},
   progress:{screen:'progress'},
   settings:{screen:'train',overlay:'settings'},
   addTodo:{screen:'today',sessionDone:true,overlay:'addTodo'},
-  logset:{screen:'train',session:()=>makeSession('pull',1498,PULL_PRESET,'aus-mid')},
+  logset:{screen:'train',session:()=>makeSession('upper',1498,UPPER_PRESET,'lateral-raises')},
   calDay:{screen:'calendar'},
   calMonth:{screen:'calendar',cal:{view:'month',day:0}},
   newEvent:{screen:'calendar',overlay:'event'},
@@ -100,13 +112,13 @@ function initState(key){
       {id:uid(),title:'Draft Q4 goals',cat:'Work',pri:'Medium',done:false},
       {id:uid(),title:'Call Mum',cat:'Personal',pri:'Low',done:false},
     ],
-    schedule:['push','pull',null,'legs','push','pull',null],
-    doneDays:[0,1,3,4],
+    schedule:[...DEFAULT_SCHEDULE],
+    doneDays:[0,1,2,4],
     sessionDone:!!c.sessionDone,
     session:c.session?c.session():null,
     unit:'kg',theme:'light',
-    goals:{workouts:4,tasks:35},
-    progEx:'pullups',
+    goals:{workouts:5,tasks:35},
+    progEx:'pec-dec',
     lastDuration:42,
     events:seedEvents(),
     cal:{view:'day',day:0,...(c.cal||{})},
@@ -210,7 +222,7 @@ function logger(inst,item,ex){
   return `<div class="logger">
     ${item.sets.length?`<div class="sets">${item.sets.map((st,i)=>setRow(inst,st,i,ex)).join('')}</div>`:'<div class="sets" style="border-top:1px solid var(--hair);margin-bottom:18px"></div>'}
     ${ex.unilateral?`<div class="seg" style="margin-bottom:18px"><button class="${d.side==='L'?'on':''}" data-a="side" data-x="L">Left</button><button class="${d.side==='R'?'on':''}" data-a="side" data-x="R">Right</button></div>`:''}
-    <div class="eyebrow">Set ${item.sets.length+1}</div>
+    <div class="rb"><span class="eyebrow">Set ${item.sets.length+1}</span><span class="eyebrow" style="color:var(--green-soft)">Target ${tgtTxt(ex,u)}</span></div>
     <div class="stepper"><span class="lab">Reps</span><button data-a="step" data-x="reps" data-d="-1" aria-label="Fewer reps">${ic('minus',2.4)}</button><b>${d.reps}</b><button data-a="step" data-x="reps" data-d="1" aria-label="More reps">${ic('plus',2.4)}</button></div>
     ${ex.weight?`<div class="stepper"><span class="lab">Weight</span><button data-a="step" data-x="weight" data-d="-1">${ic('minus',2.4)}</button><b>${wDisp}<small>${u}</small></b><button data-a="step" data-x="weight" data-d="1">${ic('plus',2.4)}</button></div>`:''}
     <div class="fields ${ex.distance?'two':''}">
@@ -218,7 +230,7 @@ function logger(inst,item,ex){
       ${ex.distance?`<label><span class="eyebrow">Distance</span><div class="input"><input inputmode="decimal" data-in="distance" value="${d.distance}"><span>${ex.distance}</span></div></label>`:''}
     </div>
     ${ex.feeling?`<div class="lab-row"><span class="eyebrow">Feeling</span><div class="feel"><span class="hint">1 hardest · 5 easiest</span><div class="dots5">${[1,2,3,4,5].map(n=>`<button class="${d.feeling===n?'on':''}" data-a="feel" data-x="${n}">${n}</button>`).join('')}</div></div></div>`:''}
-    ${ex.failure?`<button class="toggle" data-a="fail"><span>To failure</span><span class="sw-t ${d.failure?'on':''}"></span></button>`:''}
+    <button class="toggle" data-a="fail"><span>To failure</span><span class="sw-t ${d.failure?'on':''}"></span></button>
     <div class="actions">
       <button class="btn tint" data-a="repeat" ${item.sets.length?'':'disabled'}>${ic('repeat',2)}Repeat Last Set</button>
       <button class="btn primary" data-a="log">Log Set</button>
@@ -227,10 +239,15 @@ function logger(inst,item,ex){
 }
 function sessionScreen(inst){
   const s=inst.state, se=s.session;
+  let lastSec=null;
   const cards=se.items.map(item=>{
     const ex=EXM[item.id], open=se.open===item.id, n=item.sets.length;
-    return `<div class="ex ${open?'open':''}">
-      <button class="ex-head" data-a="toggleEx" data-x="${item.id}"><div><div class="ex-name">${ex.name}</div><div class="ex-sub">${n?`${n} set${n>1?'s':''} logged`:'No sets yet'}</div></div><span class="chev">${ic(open?'up':'down',2.4)}</span></button>
+    // Upper sessions group under Push / Pull; exercises added from the other split go under "Added".
+    const sec=ex.group!==se.split?'added':ex.section;
+    const head=sec&&sec!==lastSec?`<div class="eyebrow grp-h">${SECTION[sec]}</div>`:'';
+    lastSec=sec;
+    return `${head}<div class="ex ${open?'open':''}">
+      <button class="ex-head" data-a="toggleEx" data-x="${item.id}"><div><div class="ex-name">${ex.name}</div><div class="ex-sub">${n?`${n} of ${ex.target.sets} sets logged`:`Target ${tgtTxt(ex,s.unit)}`}</div></div><span class="chev">${ic(open?'up':'down',2.4)}</span></button>
       ${open?logger(inst,item,ex):''}
     </div>`;
   }).join('');
@@ -271,11 +288,11 @@ function gridHTML(s){
   }
   return cells;
 }
+// Best weight per week for 10 weeks, climbing in weight_step_kg jumps to today's target.
 function progValues(id){
-  if(id==='pullups') return [6,7,7,8,8,9,9,10,10,11];
-  const ex=EXM[id], r=rng(hash(id));
-  let v=ex.weight?8+Math.floor(r()*6):4+Math.floor(r()*6);
-  return Array.from({length:10},()=>{v+=(ex.weight?1.25:1)*(r()<.7?1:0)*(r()<.85?1:-1);return Math.max(1,Math.round(v*2)/2)});
+  const ex=EXM[id], r=rng(hash(id)), v=[ex.target.kg];
+  for(let i=0;i<9;i++) v.unshift(Math.max(ex.step,v[0]-(r()<.55?ex.step:0)));
+  return v;
 }
 function progressScreen(inst){
   const s=inst.state;
@@ -312,7 +329,7 @@ function progressScreen(inst){
     ${goal('Streak to record',streak,21)}
     <div class="card pcard">
       <h3>Exercise progression</h3>
-      <div class="pchips">${EX.map(e=>`<button class="chip ${e.id===s.progEx?'on':''}" data-a="progEx" data-x="${e.id}">${e.name.replace('Australian Pull-ups — ','Aus. ')}</button>`).join('')}</div>
+      <div class="pchips">${EX.map(e=>`<button class="chip ${e.id===s.progEx?'on':''}" data-a="progEx" data-x="${e.id}">${e.name}</button>`).join('')}</div>
       <div class="prog-stat"><b>${bestDisp}</b><span>best set · ${ex.weight?s.unit:'reps'}</span></div>
       <svg viewBox="0 0 ${W} 120" width="100%" style="display:block;margin-top:8px;overflow:visible">
         ${[20,65,110].map(y=>`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--hair)" stroke-dasharray="3 4"/>`).join('')}
@@ -329,7 +346,7 @@ function overlayHTML(inst){
   const s=inst.state; let body='';
   if(CAL_OVERLAYS.includes(s.overlay)) return calOverlayHTML(inst);
   if(s.overlay==='settings'){
-    const rows=DAYS.map((d,i)=>`<div class="srow ${i===TODAY?'today':''}"><b>${d}</b><div class="seg sm">${['push','pull','legs',null].map(o=>`<button class="${s.draft[i]===o?'on':''}" data-a="sched" data-x="${i}" data-d="${o||'rest'}">${o?SPLIT[o]:'Rest'}</button>`).join('')}</div></div>`).join('');
+    const rows=DAYS.map((d,i)=>`<div class="srow ${i===TODAY?'today':''}"><b>${d}</b><div class="seg sm">${['upper','lower',null].map(o=>`<button class="${s.draft[i]===o?'on':''}" data-a="sched" data-x="${i}" data-d="${o||'rest'}">${o?SPLIT[o]:'Rest'}</button>`).join('')}</div></div>`).join('');
     const changed=s.draft.some((v,i)=>v!==s.schedule[i]);
     body=`<div class="grab"></div>
       <div class="rb"><h2 class="sheet-t">Weekly Schedule</h2><button class="x-btn" data-a="close" aria-label="Close">${ic('x',2.4)}</button></div>
@@ -344,7 +361,7 @@ function overlayHTML(inst){
         </div>
         ${notifPrefsHTML(s)}
         <div><div class="pref-l"><b>Theme</b></div><div class="seg sm">${['light','system','dark'].map(t=>`<button class="${s.theme===t?'on':''}" data-a="theme" data-x="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div></div>
-        <button class="arrow-row" data-a="toast" data-x="Password is set via APP_PASSWORD env var|middleware.ts"><span>App password</span>${ic('right')}</button>
+        <button class="arrow-row" data-a="toast" data-x="Password is set via APP_PASSWORD env var|proxy.ts"><span>App password</span>${ic('right')}</button>
       </div>`;
   }
   if(s.overlay==='addTodo'){
@@ -369,14 +386,14 @@ function overlayHTML(inst){
     body=`<div class="grab"></div>
       <div class="rb"><h2 class="sheet-t">Train something else</h2><button class="x-btn" data-a="close">${ic('x',2.4)}</button></div>
       <p class="sheet-sub" style="margin-bottom:10px">The session is saved under the split you pick.</p>
-      ${['push','pull','legs'].map(k=>`<button class="pick ${k===today?'sched':''}" data-a="start" data-x="${k}"><div><b>${SPLIT[k]}</b><br><span>${EX.filter(e=>e.group===k).length} exercises${k===today?' · scheduled today':''}</span></div>${ic('right')}</button>`).join('')}`;
+      ${['upper','lower'].map(k=>`<button class="pick ${k===today?'sched':''}" data-a="start" data-x="${k}"><div><b>${SPLIT[k]}</b><br><span>${EX.filter(e=>e.group===k).length} exercises${k===today?' · scheduled today':''}</span></div>${ic('right')}</button>`).join('')}`;
   }
   if(s.overlay==='addExercise'){
     const have=new Set(s.session.items.map(i=>i.id));
     const rest=EX.filter(e=>!have.has(e.id));
     body=`<div class="grab"></div>
       <div class="rb"><h2 class="sheet-t">Add exercise</h2><button class="x-btn" data-a="close">${ic('x',2.4)}</button></div>
-      ${rest.length?['push','pull','legs'].map(g=>{const l=rest.filter(e=>e.group===g);return l.length?`<div class="eyebrow grp-h">${SPLIT[g]}</div>`+l.map(e=>`<button class="ex-pick" data-a="addEx" data-x="${e.id}"><div>${e.name}<br><span>${[e.weight&&'weight',e.distance&&'distance · '+e.distance,e.feeling&&'feeling',e.unilateral&&'per side',e.failure&&'to failure'].filter(Boolean).join(' · ')||'reps · rest'}</span></div>${ic('plus',2.2)}</button>`).join(''):''}).join(''):'<p class="sheet-sub">Every exercise is already in this session.</p>'}`;
+      ${rest.length?['upper','lower'].map(g=>{const l=rest.filter(e=>e.group===g);return l.length?`<div class="eyebrow grp-h">${SPLIT[g]}</div>`+l.map(e=>`<button class="ex-pick" data-a="addEx" data-x="${e.id}"><div>${e.name}<br><span>Target ${tgtTxt(e,s.unit)}</span></div>${ic('plus',2.2)}</button>`).join(''):''}).join(''):'<p class="sheet-sub">Every exercise is already in this session.</p>'}`;
   }
   return `<div class="${inst.anim?'anim':''}"><div class="backdrop" data-a="close"></div><div class="sheet">${body}</div></div>`;
 }
@@ -442,7 +459,7 @@ const A={
   step(i,x,d){
     const s=i.state,it=cur(s);if(!it)return;d=+d;
     if(x==='reps') it.draft.reps=Math.max(0,it.draft.reps+d);
-    if(x==='weight'){ if(s.unit==='kg') it.draft.weight=Math.max(0,it.draft.weight+2.5*d); else it.draft.weight=Math.max(0,(Math.round(it.draft.weight*2.20462)+5*d)/2.20462); }
+    if(x==='weight'){ if(s.unit==='kg') it.draft.weight=Math.max(0,+(it.draft.weight+EXM[it.id].step*d).toFixed(2)); else it.draft.weight=Math.max(0,(Math.round(it.draft.weight*2.20462)+5*d)/2.20462); }
   },
   side(i,x){cur(i.state).draft.side=x},
   feel(i,x){cur(i.state).draft.feeling=+x},
