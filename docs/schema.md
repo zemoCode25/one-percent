@@ -1,0 +1,237 @@
+# Database schema
+
+The database schema as currently designed. **Nothing is implemented yet:**
+Phase 1 builds this in `src/db/schema.ts` with Drizzle and the first
+migration. When the schema changes, update this file in the same commit,
+and keep the summary in CLAUDE.md ("Data model") in step.
+
+- Postgres on Neon, accessed only through Drizzle (no raw SQL).
+- Single user: no `user_id` column anywhere.
+- 9 tables. Snake_case column names in the database.
+
+## Conventions
+
+| Thing | Choice | Why |
+| ----- | ------ | --- |
+| Primary keys | `integer`, generated always as identity | Single user, no need for UUIDs; small and ordered |
+| Timestamps | `timestamp with time zone`, default `now()` | Stored in UTC; day boundaries use `APP_TIMEZONE` (Q11) |
+| Calendar days | `date` | The streak, grid and today's plan are about local days, not instants |
+| Weights | `numeric(6,2)`, kg | Exact for 2.5 / 1 kg steps (no float drift); display unit is a preference |
+| Rest | `integer` seconds | The UI types minutes; store seconds |
+| Small ranges | `smallint` + `CHECK` | `feeling` 1–5, `intensity` 0–4 |
+| Fixed choices | Postgres enums (below) | The database rejects bad values |
+| Foreign keys | `ON DELETE CASCADE` from child to session | Deleting an empty session removes its plan rows |
+
+## Enums
+
+| Enum | Values | Used by |
+| ---- | ------ | ------- |
+| `split` | `upper`, `lower` | `exercises.group`, `workout_schedule.split`, `program_exercises.split`, `workout_sessions.split`, `daily_activity.scheduled_split` |
+| `section` | `push`, `pull` | `exercises.section` |
+| `distance_unit` | `steps`, `cm` | `exercises.distance_unit` |
+| `side` | `left`, `right` | `workout_sets.side` |
+| `session_status` | `planned`, `active`, `done` | `workout_sessions.status` |
+| `priority` | `low`, `medium`, `high` | `todos.priority` |
+| `goal_type` | `todos_completed`, `workout_sessions` | `goals.type` |
+| `goal_period` | `week`, `month` | `goals.period` |
+
+## How the workout tables fit together
+
+```
+exercises ──< program_exercises      each split's permanent list (Settings → Program)
+    │
+    ├──< session_exercises >── workout_sessions    one session's list: today's plan,
+    │                               │               with skips, order and additions
+    └──< workout_sets >─────────────┘               sets logged in a session
+
+workout_schedule   which split runs on each weekday (7 rows)
+```
+
+- **Program** (permanent): `program_exercises` holds the ordered list for each
+  split. Edited in Settings → Program. Applies to every future session.
+- **Today's plan** (today only): when the Train screen first needs today's
+  plan, a `workout_sessions` row is created with `status = 'planned'`, and
+  its `session_exercises` are copied from the program. Skipping, reordering
+  and adding change only these rows.
+- **Session**: Start sets `status = 'active'` and `started_at`. Finish sets
+  `status = 'done'` and `ended_at`. A session with no sets is deleted, not
+  kept as done.
+- **Program edits flow into today's plan** only while that plan is
+  untouched (no skips, reorders or additions yet). Otherwise today's plan
+  keeps what you chose.
+
+## Tables
+
+### `exercises`
+
+The exercise library. Seeded (16 rows). Rows are never created or deleted
+at runtime; only `target_*` and `weight_step_kg` are edited.
+
+| Column | Type | Null | Default | Notes |
+| ------ | ---- | ---- | ------- | ----- |
+| `id` | integer identity | no | | PK |
+| `name` | text | no | | e.g. "Pec Dec" |
+| `slug` | text | no | | unique; seed upserts by it |
+| `group` | `split` | no | | home split; the default program for that split |
+| `section` | `section` | yes | | Push / Pull heading on upper days; null for lower |
+| `parent_id` | integer → `exercises.id` | yes | | variants; unused in the gym seed |
+| `tracks_weight` | boolean | no | `true` | all current exercises |
+| `tracks_distance` | boolean | no | `false` | kept for calisthenics |
+| `tracks_feeling` | boolean | no | `false` | kept for calisthenics |
+| `is_unilateral` | boolean | no | `false` | kept for calisthenics |
+| `distance_unit` | `distance_unit` | yes | | only when `tracks_distance` |
+| `default_rest_seconds` | integer | no | `120` | Q2 placeholder |
+| `target_sets` | smallint | no | | e.g. 2 |
+| `target_reps` | smallint | no | | e.g. 8 |
+| `target_weight_kg` | numeric(6,2) | no | | e.g. 105.00 |
+| `weight_step_kg` | numeric(5,2) | no | `2.5` | stepper increment; Q1 placeholder |
+| `sort_order` | smallint | no | | order in the library and pickers |
+
+### `program_exercises`
+
+Each split's permanent, ordered exercise list. Seeded from `exercises.group`
+(9 upper rows, 7 lower rows). Edited in Settings → Program.
+
+| Column | Type | Null | Default | Notes |
+| ------ | ---- | ---- | ------- | ----- |
+| `id` | integer identity | no | | PK |
+| `split` | `split` | no | | |
+| `exercise_id` | integer → `exercises.id` | no | | |
+| `position` | smallint | no | | 0-based order within the split |
+
+- Unique `(split, exercise_id)`: an exercise appears once per split.
+- An exercise may be in both splits (e.g. Leg Curls added to Upper). Its
+  heading is its `section` in its home split, otherwise "Other".
+
+### `workout_schedule`
+
+Which split runs on each weekday. 7 rows, upserted by the schedule editor.
+
+| Column | Type | Null | Default | Notes |
+| ------ | ---- | ---- | ------- | ----- |
+| `day_of_week` | smallint | no | | PK; 0 = Sunday … 6 = Saturday |
+| `split` | `split` | yes | | null = rest day |
+
+Seed: Sun rest, Mon upper, Tue lower, Wed upper, Thu rest, Fri upper,
+Sat lower.
+
+### `workout_sessions`
+
+One row per day's plan or session.
+
+| Column | Type | Null | Default | Notes |
+| ------ | ---- | ---- | ------- | ----- |
+| `id` | integer identity | no | | PK |
+| `date` | date | no | | local day (Q11) the plan/session belongs to |
+| `split` | `split` | no | | |
+| `status` | `session_status` | no | `'planned'` | planned → active → done |
+| `started_at` | timestamptz | yes | | set on Start |
+| `ended_at` | timestamptz | yes | | set on Finish |
+| `notes` | text | yes | | |
+
+- Partial unique index on `(date)` where `status = 'planned'`: at most one
+  unstarted plan per day.
+- Index on `(date)` for the Train week row and Progress.
+
+### `session_exercises`
+
+The ordered exercise list for one session: today's plan before Start, the
+session's cards after.
+
+| Column | Type | Null | Default | Notes |
+| ------ | ---- | ---- | ------- | ----- |
+| `id` | integer identity | no | | PK |
+| `session_id` | integer → `workout_sessions.id` | no | | cascade delete |
+| `exercise_id` | integer → `exercises.id` | no | | |
+| `position` | smallint | no | | order shown and run |
+| `skipped` | boolean | no | `false` | skipped today only |
+| `added` | boolean | no | `false` | added today only (not from the program) |
+
+- Unique `(session_id, exercise_id)`.
+- Starting a session runs the non-skipped rows in `position` order.
+- Adding an exercise during a session also inserts a row here (`added`).
+
+### `workout_sets`
+
+One logged set.
+
+| Column | Type | Null | Default | Notes |
+| ------ | ---- | ---- | ------- | ----- |
+| `id` | integer identity | no | | PK |
+| `session_id` | integer → `workout_sessions.id` | no | | cascade delete |
+| `exercise_id` | integer → `exercises.id` | no | | |
+| `set_index` | smallint | no | | 1-based within the exercise in this session |
+| `reps` | smallint | no | | |
+| `weight_kg` | numeric(6,2) | yes | | null if the exercise doesn't track weight |
+| `rest_seconds` | integer | yes | | typed as minutes in the UI |
+| `distance` | numeric(6,1) | yes | | unit from `exercises.distance_unit` |
+| `feeling` | smallint | yes | | `CHECK` 1–5 |
+| `to_failure` | boolean | no | `false` | per-set switch |
+| `side` | `side` | yes | | only for unilateral exercises |
+| `created_at` | timestamptz | no | `now()` | |
+
+- Index on `(session_id)`.
+- Index on `(exercise_id, created_at)`: last set for pre-fill, and the
+  progression chart.
+
+### `todos`
+
+| Column | Type | Null | Default | Notes |
+| ------ | ---- | ---- | ------- | ----- |
+| `id` | integer identity | no | | PK |
+| `title` | text | no | | |
+| `notes` | text | yes | | |
+| `category` | text | yes | | free text (Work, Personal, …) |
+| `priority` | `priority` | no | `'medium'` | |
+| `due_date` | date | yes | | |
+| `completed_at` | timestamptz | yes | | null = open |
+| `created_at` | timestamptz | no | `now()` | |
+
+- Index on `(completed_at)` for the trend chart.
+
+### `goals`
+
+| Column | Type | Null | Default | Notes |
+| ------ | ---- | ---- | ------- | ----- |
+| `id` | integer identity | no | | PK |
+| `type` | `goal_type` | no | | |
+| `period` | `goal_period` | no | | |
+| `target` | smallint | no | | |
+| `active` | boolean | no | `true` | |
+
+Seed (placeholders, unconfirmed): 5 workout sessions / week (matches the
+default schedule), 35 todos / week.
+
+### `daily_activity`
+
+Denormalised rollup for the streak and contribution grid. Written by the
+same server action that completes/uncompletes a todo or closes a session;
+the grid and streak never recompute from raw rows on load.
+
+| Column | Type | Null | Default | Notes |
+| ------ | ---- | ---- | ------- | ----- |
+| `date` | date | no | | PK; local day (Q11) |
+| `todos_completed` | smallint | no | `0` | |
+| `sets_logged` | smallint | no | `0` | |
+| `session_count` | smallint | no | `0` | done sessions only |
+| `intensity` | smallint | no | `0` | `CHECK` 0–4; formula is Q10 |
+| `is_rest_day` | boolean | no | `false` | from the schedule |
+| `scheduled_split` | `split` | yes | | from the schedule |
+
+A day is active (counts for the streak) when `todos_completed > 0` or
+`session_count > 0`.
+
+## Not in the schema yet
+
+| Would add | Waiting on |
+| --------- | ---------- |
+| `settings` table (kg/lb, theme) | Q12; placeholder is a cookie |
+| `events`, `event_reminders`, `push_subscriptions`, `todos.due_time` | Q5 (Calendar tab) |
+
+## Change log
+
+- **2026-12-16:** 7 → 9 tables. Added `program_exercises` (editable split
+  programs, from Settings → Program) and `session_exercises` (today's plan:
+  skip, reorder, add before starting). `workout_sessions` gained `date` and
+  `status`; `started_at` became nullable. `exercises` is now a library;
+  `group` means home split.

@@ -394,3 +394,21 @@ textarea.soft-in{resize:none;height:76px;font-weight:500}
 .nf-a{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .nf-a button{height:40px;border-radius:12px;background:rgba(22,51,0,.06);font-weight:700;font-size:14px}
 .nf-a button.nf-pri{background:var(--green);color:#fff}
+
+/* Train · today's plan (view, reorder, skip, add before starting) */
+.plan-h{margin:40px 0 12px}
+.txt-btn{font-size:15px;font-weight:700;color:var(--green-soft);padding:6px 2px}
+.plan{padding:0 18px}
+.plan-sec{padding:16px 0 2px}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:14px 0;border-top:1px solid var(--hair);text-align:left}
+.plan>.prow:first-child,.plan-sec+.prow{border-top:0}
+.prow .nm{font-size:17px;font-weight:700;letter-spacing:-.02em}
+.prow .sub{font-size:14px;color:var(--muted);font-weight:500;margin-top:2px}
+.prow.skip .nm{color:var(--muted-2);text-decoration:line-through}
+.prow .chev-r{color:var(--muted-2);display:grid}
+.prow .chev-r svg{width:18px;height:18px}
+.prow .ctl{display:flex;gap:6px;flex:none}
+.prow .ctl button{width:34px;height:34px;border-radius:50%;border:1px solid var(--hair);background:#fff;display:grid;place-items:center}
+.prow .ctl button svg{width:14px;height:14px}
+.prow .ctl button:disabled{opacity:.35}
+.tg-val{width:auto!important;min-width:76px}

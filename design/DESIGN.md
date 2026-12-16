@@ -122,6 +122,21 @@ notifications need a stable route to open on (`/calendar?event=…`).
   opens a picker sheet.
 - States: *rest day* (display "Rest" plus a ghost "Train anyway" button) and
   *done* (ghost "Train again" button).
+- **Today's plan** (scheduled and done states, not rest): eyebrow "TODAY'S
+  PLAN" with an Edit / Done text button, then one card listing the day's
+  exercises (name + "Target 2 × 8 · 105 kg"), with Push / Pull headings on
+  upper days, "Other" for exercises from the other split's library, and
+  "Added" for today-only additions.
+  - Tap a row → **Target sheet**: Sets, Reps and Weight steppers (weight
+    steps by `weight_step_kg`). It changes the target for every future
+    session; "Save target" stays disabled until something changes.
+  - Edit mode: each row gets ↑ ↓ and skip (−) buttons. Reorder and skip are
+    today only. Skipped rows are struck through in `--muted-2` with
+    "Skipped today"; the button turns to + to restore.
+  - Dashed **Add exercise** below the card adds for today only ("· today
+    only" on the row).
+  - The lede counts what will run: "6 exercises queued · 1 skipped".
+    Start Session runs the plan in its order, without skipped rows.
 - **This week** row: tint = done, dashed = missed, deep green = today,
   "—" = rest.
 
@@ -169,6 +184,20 @@ notifications need a stable route to open on (`/calendar?event=…`).
 - Weekly Schedule: 7 rows, each an Upper/Lower/Rest segmented control.
   Today's row is tinted. "Save schedule" stays disabled until something
   changes.
+- **Program**: an Upper row and a Lower row (exercise count, "· today" on
+  today's split). Each opens the **program editor** sheet on top of
+  settings, for any split regardless of today:
+  - Title = the split, with "Edit Lower ›" / "Edit Upper ›" to switch.
+    Copy: every future day of that split uses this list; to change just
+    today, use Today's plan on Train.
+  - The same list card as Today's plan. Tap a row → Target sheet. Edit mode
+    gives ↑ ↓ and remove (×). Changes are permanent.
+  - Dashed "Add to Upper" opens the add sheet listing every exercise not
+    already in the split, grouped by home split.
+  - Sheets stack: closing the Target or add sheet returns to the program
+    editor, and closing that returns to settings.
+  - A program edit reaches today's plan only if today's plan hasn't been
+    changed by hand.
 - Preferences below: weight unit kg/lb, goal targets (steppers), theme, app
   password (set through an env var; the row only explains it).
 
@@ -255,7 +284,11 @@ notifications need a stable route to open on (`/calendar?event=…`).
 | ---------------------- | --------------------- | ----------------------------------------- |
 | Check / uncheck task   | `completeTodo` / `uncompleteTodo` | `daily_activity.todos_completed`, intensity |
 | Add task               | `createTodo`          | —                                         |
-| Start session          | `startSession`        | —                                         |
+| Open Train (first time today) | `ensureTodayPlan` | `workout_sessions` (planned) + `session_exercises` from the program |
+| Skip / reorder / add in Today's plan | `updateTodayPlan` | `session_exercises` (today only) |
+| Edit a target          | `updateExerciseTarget` | `exercises.target_*`                     |
+| Edit a program         | `updateProgram`       | `program_exercises`                       |
+| Start session          | `startSession`        | `workout_sessions.status` → active        |
 | Log / repeat set       | `logSet`              | `daily_activity.sets_logged`              |
 | Finish session         | `closeSession`        | `daily_activity.session_count`, intensity |
 | Save schedule          | `upsertSchedule`      | future `daily_activity.is_rest_day` rows  |
