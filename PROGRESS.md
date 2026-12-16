@@ -6,10 +6,12 @@ Phase 1 — Data layer (see `docs/roadmap.md`)
 
 ## Status
 
-**In progress, partly blocked.** The owner created the Neon database
-(`neondb`, through Vercel's Storage integration). Packages are installed.
-Everything else in Phase 1 needs `DATABASE_URL` locally, which isn't there
-yet: no `.env*` file exists and the Vercel CLI isn't installed.
+**In progress.** Neon database `neondb` (Vercel Storage integration) is
+reachable locally: the owner installed the Vercel CLI, linked the project
+`one-percent` and ran `vercel env pull .env.development.local`. Schema,
+client and first migration are written; **the migration has not been
+applied to the database yet** (waiting for the owner's go-ahead, since local
+and production share this one database). Work is on branch `chore/neondb`.
 
 Phase 0 — Foundation is **done**, confirmed by the owner on 2026-12-16
 (`0cc3fff`). All work is on `main` and pushed; `chore/setup` points to the
@@ -21,7 +23,17 @@ same commit.
 
 - Installed `@neondatabase/serverless` 1.2.2, `drizzle-orm` 0.45.4 and
   `server-only` (dependencies), `drizzle-kit` 0.31.11 (dev). `npm audit`
-  unchanged: only the known Serwist `semver` advisory.
+  unchanged: only the known Serwist `semver` advisory (`aeacde5`).
+- Env vars: `vercel env pull .env.development.local` (Development had to be
+  enabled for the Neon integration in Vercel first). Verified by name only:
+  `DATABASE_URL` and `DATABASE_URL_UNPOOLED` present; file is git-ignored.
+- `drizzle.config.ts`, `src/db/schema.ts` (9 tables, 8 enums, checks,
+  indexes, matching `docs/schema.md`), `src/db/index.ts` (server-only Neon
+  HTTP client), `db:*` npm scripts, and the first migration
+  `drizzle/0000_init.sql`. Verified: `tsc --noEmit` and lint clean;
+  `drizzle-kit generate` reports 9 tables with the expected column counts;
+  generated SQL reviewed against `docs/schema.md`; `drizzle-kit check`
+  passes; no connection string in `drizzle/`.
 
 ### Phase 0 — Foundation (done)
 
@@ -97,7 +109,22 @@ same commit.
   overwrite choices already made for today.
 - **`docs/schema.md` is the detailed schema; CLAUDE.md keeps a summary:**
   full types without bloating CLAUDE.md.
-- **Weights as `numeric(6,2)`:** exact for 2.5 / 1 kg steps.
+- **Weights as `numeric(6,2)`:** exact for 2.5 / 1 kg steps; read as JS
+  numbers via Drizzle's `mode: "number"`.
+- **Neon HTTP driver (`drizzle-orm/neon-http`):** recommended for
+  serverless. It has no interactive transactions, so writes that must
+  succeed together use `db.batch([...])`.
+- **Env loaded with `@next/env` in development mode:** drizzle-kit reads the
+  same `.env.development.local` Next uses, no extra dotenv setup.
+- **Migrations use `DATABASE_URL_UNPOOLED`, the app uses `DATABASE_URL`
+  (pooled):** schema changes over a direct connection, app traffic through
+  the pooler.
+- **Calendar days as `date` in string mode (`YYYY-MM-DD`):** avoids
+  timezone shifts when converting to JS `Date`.
+- **TS camelCase ↔ Postgres snake_case via `casing: "snake_case"`** in both
+  the client and drizzle-kit config.
+- **Local and production share one Neon database (for now):** simplest
+  setup; a Neon dev branch is suggested before logging real workouts.
 
 ## Files touched
 
@@ -111,6 +138,8 @@ same commit.
   `design/prototype.html`, `design/DESIGN.md`
 - `CLAUDE.md`, `docs/roadmap.md`, `docs/open-questions.md`,
   `docs/schema.md`, `PROGRESS.md`
+- `drizzle.config.ts`, `src/db/schema.ts`, `src/db/index.ts`,
+  `drizzle/0000_init.sql`, `drizzle/meta/*` (Phase 1)
 
 ## Ruled out / didn't work
 
@@ -135,9 +164,13 @@ same commit.
 - **Remaining `npm audit` advisory (moderate):** `semver` inside
   `@serwist/turbopack`, no fix available yet. Build-time only; re-check
   when Serwist updates
-- **`DATABASE_URL` not available locally yet:** the Neon database exists
-  (via Vercel), but the env vars haven't been pulled into a local `.env`
-  file
+- **Migration not applied yet:** needs the owner's go-ahead, since local
+  and production share one database
+- **`next start` locally won't see the database:** `.env.development.local`
+  is only loaded in dev; local production-mode testing will need the vars
+  in `.env.local` or `.env.production.local`
+- **`.env.local` holds only `VERCEL_OIDC_TOKEN`** from the first pull; it
+  can be deleted
 - **App name:** the code uses "onepercent"; DESIGN.md calls it "Daily"
 - **Default weekly workout goal:** the prototype uses 5 (matches the
   schedule); not confirmed for the seed
@@ -147,8 +180,6 @@ same commit.
 
 ## Next step
 
-Owner: get the database env vars into `.env.local` (never paste them into
-chat), either with the Vercel CLI (`npm i -g vercel`, `vercel link`,
-`vercel env pull .env.local`) or by copying the connection string from the
-Neon console. Then: `drizzle.config.ts` and `src/db/schema.ts` from
-`docs/schema.md`.
+With the owner's go-ahead, apply the first migration: `npm run db:migrate`,
+then confirm the 9 tables exist (e.g. `npm run db:check`, or a Drizzle
+query). Then the idempotent seed script (`npm run db:seed`).

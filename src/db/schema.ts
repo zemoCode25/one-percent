@@ -1,0 +1,193 @@
+// Database schema. The written spec is docs/schema.md: keep the two in step.
+// Column keys are camelCase here and snake_case in Postgres (casing: 'snake_case'
+// in both the Drizzle client and drizzle.config.ts).
+import { sql } from "drizzle-orm";
+import {
+  type AnyPgColumn,
+  boolean,
+  check,
+  date,
+  index,
+  integer,
+  numeric,
+  pgEnum,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+
+// ───────── Enums ─────────
+
+export const splitEnum = pgEnum("split", ["upper", "lower"]);
+export const sectionEnum = pgEnum("section", ["push", "pull"]);
+export const distanceUnitEnum = pgEnum("distance_unit", ["steps", "cm"]);
+export const sideEnum = pgEnum("side", ["left", "right"]);
+export const sessionStatusEnum = pgEnum("session_status", ["planned", "active", "done"]);
+export const priorityEnum = pgEnum("priority", ["low", "medium", "high"]);
+export const goalTypeEnum = pgEnum("goal_type", ["todos_completed", "workout_sessions"]);
+export const goalPeriodEnum = pgEnum("goal_period", ["week", "month"]);
+
+// Shared column helpers
+const id = () => integer().primaryKey().generatedAlwaysAsIdentity();
+const kg = (precision = 6) => numeric({ precision, scale: 2, mode: "number" });
+const timestamptz = () => timestamp({ withTimezone: true });
+
+// ───────── Workouts ─────────
+
+/** Exercise library. Seeded; only target_* and weight_step_kg change at runtime. */
+export const exercises = pgTable("exercises", {
+  id: id(),
+  name: text().notNull(),
+  slug: text().notNull().unique(),
+  group: splitEnum().notNull(), // home split; seeds that split's program
+  section: sectionEnum(), // Push / Pull heading on upper days
+  parentId: integer().references((): AnyPgColumn => exercises.id),
+  tracksWeight: boolean().notNull().default(true),
+  tracksDistance: boolean().notNull().default(false),
+  tracksFeeling: boolean().notNull().default(false),
+  isUnilateral: boolean().notNull().default(false),
+  distanceUnit: distanceUnitEnum(),
+  defaultRestSeconds: integer().notNull().default(120), // Q2 placeholder
+  targetSets: smallint().notNull(),
+  targetReps: smallint().notNull(),
+  targetWeightKg: kg().notNull(),
+  weightStepKg: kg(5).notNull().default(2.5), // Q1 placeholder
+  sortOrder: smallint().notNull(),
+});
+
+/** Each split's permanent, ordered list (Settings → Program). */
+export const programExercises = pgTable(
+  "program_exercises",
+  {
+    id: id(),
+    split: splitEnum().notNull(),
+    exerciseId: integer()
+      .notNull()
+      .references(() => exercises.id),
+    position: smallint().notNull(),
+  },
+  (t) => [uniqueIndex("program_exercises_split_exercise_uq").on(t.split, t.exerciseId)],
+);
+
+/** Which split runs on each weekday. 0 = Sunday … 6 = Saturday; null split = rest day. */
+export const workoutSchedule = pgTable(
+  "workout_schedule",
+  {
+    dayOfWeek: smallint().primaryKey(),
+    split: splitEnum(),
+  },
+  (t) => [check("workout_schedule_day_of_week_ck", sql`${t.dayOfWeek} between 0 and 6`)],
+);
+
+/** One row per day's plan or session: planned → active → done. */
+export const workoutSessions = pgTable(
+  "workout_sessions",
+  {
+    id: id(),
+    date: date({ mode: "string" }).notNull(), // local day (Q11)
+    split: splitEnum().notNull(),
+    status: sessionStatusEnum().notNull().default("planned"),
+    startedAt: timestamptz(),
+    endedAt: timestamptz(),
+    notes: text(),
+  },
+  (t) => [
+    // At most one unstarted plan per day.
+    uniqueIndex("workout_sessions_one_planned_per_day_uq")
+      .on(t.date)
+      .where(sql`${t.status} = 'planned'`),
+    index("workout_sessions_date_idx").on(t.date),
+  ],
+);
+
+/** A session's ordered list: today's plan before Start, the cards after. */
+export const sessionExercises = pgTable(
+  "session_exercises",
+  {
+    id: id(),
+    sessionId: integer()
+      .notNull()
+      .references(() => workoutSessions.id, { onDelete: "cascade" }),
+    exerciseId: integer()
+      .notNull()
+      .references(() => exercises.id),
+    position: smallint().notNull(),
+    skipped: boolean().notNull().default(false), // today only
+    added: boolean().notNull().default(false), // today only, not from the program
+  },
+  (t) => [uniqueIndex("session_exercises_session_exercise_uq").on(t.sessionId, t.exerciseId)],
+);
+
+/** One logged set. */
+export const workoutSets = pgTable(
+  "workout_sets",
+  {
+    id: id(),
+    sessionId: integer()
+      .notNull()
+      .references(() => workoutSessions.id, { onDelete: "cascade" }),
+    exerciseId: integer()
+      .notNull()
+      .references(() => exercises.id),
+    setIndex: smallint().notNull(), // 1-based within the exercise in this session
+    reps: smallint().notNull(),
+    weightKg: kg(),
+    restSeconds: integer(),
+    distance: numeric({ precision: 6, scale: 1, mode: "number" }),
+    feeling: smallint(),
+    toFailure: boolean().notNull().default(false),
+    side: sideEnum(),
+    createdAt: timestamptz().notNull().defaultNow(),
+  },
+  (t) => [
+    check("workout_sets_feeling_ck", sql`${t.feeling} between 1 and 5`),
+    index("workout_sets_session_idx").on(t.sessionId),
+    // Last set for pre-fill, and the progression chart.
+    index("workout_sets_exercise_created_idx").on(t.exerciseId, t.createdAt),
+  ],
+);
+
+// ───────── Todos, goals, activity ─────────
+
+export const todos = pgTable(
+  "todos",
+  {
+    id: id(),
+    title: text().notNull(),
+    notes: text(),
+    category: text(),
+    priority: priorityEnum().notNull().default("medium"),
+    dueDate: date({ mode: "string" }),
+    completedAt: timestamptz(),
+    createdAt: timestamptz().notNull().defaultNow(),
+  },
+  (t) => [index("todos_completed_at_idx").on(t.completedAt)],
+);
+
+export const goals = pgTable("goals", {
+  id: id(),
+  type: goalTypeEnum().notNull(),
+  period: goalPeriodEnum().notNull(),
+  target: smallint().notNull(),
+  active: boolean().notNull().default(true),
+});
+
+/**
+ * Rollup for the streak and grid. Written by the same server action that
+ * completes a todo or closes a session; never recomputed from raw rows on load.
+ */
+export const dailyActivity = pgTable(
+  "daily_activity",
+  {
+    date: date({ mode: "string" }).primaryKey(), // local day (Q11)
+    todosCompleted: smallint().notNull().default(0),
+    setsLogged: smallint().notNull().default(0),
+    sessionCount: smallint().notNull().default(0),
+    intensity: smallint().notNull().default(0), // formula: Q10
+    isRestDay: boolean().notNull().default(false),
+    scheduledSplit: splitEnum(),
+  },
+  (t) => [check("daily_activity_intensity_ck", sql`${t.intensity} between 0 and 4`)],
+);

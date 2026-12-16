@@ -23,11 +23,12 @@ when every box is ticked. If an item depends on an open question (Q#, see
 
 - [x] Install `drizzle-orm`, `@neondatabase/serverless`, `drizzle-kit`
       (+ `server-only`)
-- [ ] `drizzle.config.ts`; `DATABASE_URL` in `.env.local` (never committed)
-- [ ] `src/db/schema.ts`: the 9 tables, enums, constraints and indexes in
+- [x] `drizzle.config.ts`; `DATABASE_URL` in `.env.development.local`
+      (pulled with `vercel env pull`; never committed)
+- [x] `src/db/schema.ts`: the 9 tables, enums, constraints and indexes in
       `docs/schema.md`
-- [ ] `src/db/index.ts`: Neon client + Drizzle instance (server-only)
-- [ ] First migration generated and applied
+- [x] `src/db/index.ts`: Neon client + Drizzle instance (server-only)
+- [ ] First migration generated (`drizzle/0000_init.sql`) and applied
 - [ ] Seed script (`npm run db:seed`): 16 exercises, 16 program rows (from
       `exercises.group`), 7 schedule rows, default goals. Idempotent: upserts
       by `slug` / `(split, exercise_id)` / `day_of_week`, safe to re-run

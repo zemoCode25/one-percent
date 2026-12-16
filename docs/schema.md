@@ -1,9 +1,10 @@
 # Database schema
 
-The database schema as currently designed. **Nothing is implemented yet:**
-Phase 1 builds this in `src/db/schema.ts` with Drizzle and the first
-migration. When the schema changes, update this file in the same commit,
-and keep the summary in CLAUDE.md ("Data model") in step.
+The database schema. **Implemented in `src/db/schema.ts`**; the first
+migration is `drizzle/0000_init.sql` (generated, not yet applied to Neon).
+When the schema changes, update this file, `src/db/schema.ts` and a new
+migration (`npm run db:generate`) in the same commit, and keep the summary
+in CLAUDE.md ("Data model") in step.
 
 - Postgres on Neon, accessed only through Drizzle (no raw SQL).
 - Single user: no `user_id` column anywhere.
