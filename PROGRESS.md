@@ -6,7 +6,8 @@ Phase 0 — Foundation (see `docs/roadmap.md`)
 
 ## Status
 
-In progress
+In progress. All work so far is on `main` and pushed to GitHub
+(`origin/main` at `c604584`, confirmed 2026-12-16).
 
 ## Completed
 
@@ -31,7 +32,7 @@ In progress
   program addition all checked by script.
 - Schema redesigned to 9 tables and written up in `docs/schema.md`
   (design only; no code yet). CLAUDE.md, roadmap and DESIGN.md updated to
-  match.
+  match (`c604584`).
 
 ## Decisions made
 
