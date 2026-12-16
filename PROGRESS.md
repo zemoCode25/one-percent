@@ -6,14 +6,71 @@ Phase 1 — Data layer (see `docs/roadmap.md`)
 
 ## Status
 
-**Blocked:** not started. Waiting for the owner to create a Neon project and
-put `DATABASE_URL` in `.env.local`.
+**In progress, paused 2026-12-16; resume with the To-do list below.**
+Schema, client, first migration and seed script are written and committed
+on branch `chore/neondb` (pushed). **Nothing has been written to Neon
+yet.** `.env.development.local` still points at Neon `main` (pulled with
+`vercel env pull`); the owner decided to move local work to a Neon `dev`
+branch first, so migrating and seeding wait for that.
 
 Phase 0 — Foundation is **done**, confirmed by the owner on 2026-12-16
 (`0cc3fff`). All work is on `main` and pushed; `chore/setup` points to the
 same commit.
 
+## To-do (prioritised, resume here)
+
+1. **Owner: create the Neon `dev` branch** (top priority, ~2 min)
+   - Vercel → Storage → neondb → Open in Neon Console → Branches → New
+     branch: name `dev`, parent `main`.
+   - Connect → branch `dev`: pooled string → `DATABASE_URL`; pooling off →
+     `DATABASE_URL_UNPOOLED`, both in `.env.development.local`. Never paste
+     them into chat.
+   - Delete `.env.local` (only `VERCEL_OIDC_TOKEN`). From now on never
+     `vercel env pull` into `.env.development.local`.
+2. **Claude: confirm the swap without printing values.** Compare a sha256
+   of each URL's hostname (first 12 hex) with the old `main` fingerprint;
+   both must differ:
+   - old `DATABASE_URL` host-sha `d1d06b8d5548`
+   - old `DATABASE_URL_UNPOOLED` host-sha `bcd1b3df05d7`
+3. **Migrate `dev`:** `npm run db:migrate` applies `0000_init`; run it
+   again → nothing applied. Check 9 tables + 8 enums (scratchpad query) and
+   the owner sees them on `dev`, none on `main`. Tick the roadmap item;
+   commit + push + PROGRESS.md.
+4. **Seed `dev`:** `npm run db:seed` → 16 exercises, 16 program rows (9
+   upper, 7 lower), 7 schedule rows, 2 goals. Second run → 0 everywhere.
+   Edit one target in `npm run db:studio`, re-seed, value stays. Tick the
+   roadmap item; commit + push + PROGRESS.md.
+5. **Phase 1 wrap-up:** ask the owner to confirm Phase 1 done; mark the
+   roadmap and this file (next: Phase 2); fast-forward `main` to
+   `chore/neondb` and push.
+6. **Then Phase 2 (app shell).** Includes the production-only
+   `db:migrate` in the Vercel build, seeding Neon `main` once on first
+   deploy, and an optional `npm run db:status` script (lists which
+   migrations the current database has run).
+
 ## Completed
+
+### Phase 1 — Data layer (in progress)
+
+- Installed `@neondatabase/serverless` 1.2.2, `drizzle-orm` 0.45.4 and
+  `server-only` (dependencies), `drizzle-kit` 0.31.11 (dev). `npm audit`
+  unchanged: only the known Serwist `semver` advisory (`aeacde5`).
+- Env vars: `vercel env pull .env.development.local` (Development had to be
+  enabled for the Neon integration in Vercel first). Verified by name only:
+  `DATABASE_URL` and `DATABASE_URL_UNPOOLED` present; file is git-ignored.
+- `drizzle.config.ts`, `src/db/schema.ts` (9 tables, 8 enums, checks,
+  indexes, matching `docs/schema.md`), `src/db/index.ts` (server-only Neon
+  HTTP client), `db:*` npm scripts, and the first migration
+  `drizzle/0000_init.sql`. Verified: `tsc --noEmit` and lint clean;
+  `drizzle-kit generate` reports 9 tables with the expected column counts;
+  generated SQL reviewed against `docs/schema.md`; `drizzle-kit check`
+  passes; no connection string in `drizzle/` (`acf802c`).
+- Database workflow and insert-only seeding written up in `docs/schema.md`;
+  Phase 2 production-migrate item and "Later" preview-branches item added
+  to the roadmap (`ac846c1`).
+- Seed script `src/db/seed.ts` + `npm run db:seed` (`tsx` added as a dev
+  dependency). Typecheck and lint clean. **Written, not run yet**: it
+  runs against `dev` in To-do step 4.
 
 ### Phase 0 — Foundation (done)
 
@@ -89,7 +146,31 @@ same commit.
   overwrite choices already made for today.
 - **`docs/schema.md` is the detailed schema; CLAUDE.md keeps a summary:**
   full types without bloating CLAUDE.md.
-- **Weights as `numeric(6,2)`:** exact for 2.5 / 1 kg steps.
+- **Weights as `numeric(6,2)`:** exact for 2.5 / 1 kg steps; read as JS
+  numbers via Drizzle's `mode: "number"`.
+- **Neon HTTP driver (`drizzle-orm/neon-http`):** recommended for
+  serverless. It has no interactive transactions, so writes that must
+  succeed together use `db.batch([...])`.
+- **Env loaded with `@next/env` in development mode:** drizzle-kit reads the
+  same `.env.development.local` Next uses, no extra dotenv setup.
+- **Migrations use `DATABASE_URL_UNPOOLED`, the app uses `DATABASE_URL`
+  (pooled):** schema changes over a direct connection, app traffic through
+  the pooler.
+- **Calendar days as `date` in string mode (`YYYY-MM-DD`):** avoids
+  timezone shifts when converting to JS `Date`.
+- **TS camelCase ↔ Postgres snake_case via `casing: "snake_case"`** in both
+  the client and drizzle-kit config.
+- **Neon `dev` branch for the laptop, `main` = production only** (owner,
+  2026-12-16): local experiments never touch real data; `dev` can be reset
+  from `main` to test on a copy of real data.
+- **Production migrations run on production deploys only** (owner,
+  2026-12-16; wired up in Phase 2): can't ship code that expects a missing
+  column; gated on `VERCEL_ENV=production` because previews also point at
+  `main`.
+- **Seed is insert-only** (owner, 2026-12-16): never overwrites targets,
+  program or schedule edited in the app. Programs seed only into an empty
+  split so removed exercises don't return. Workflow written up in
+  `docs/schema.md` → Seeding / Database workflow.
 
 ## Files touched
 
@@ -103,10 +184,16 @@ same commit.
   `design/prototype.html`, `design/DESIGN.md`
 - `CLAUDE.md`, `docs/roadmap.md`, `docs/open-questions.md`,
   `docs/schema.md`, `PROGRESS.md`
+- `drizzle.config.ts`, `src/db/schema.ts`, `src/db/index.ts`,
+  `drizzle/0000_init.sql`, `drizzle/meta/*`, `src/db/seed.ts` (Phase 1)
 
 ## Ruled out / didn't work
 
 - `@serwist/next`: webpack plugin; fails or forces `--webpack` under Next 16.
+- Vercel/Neon quickstart steps 4–5 (`CREATE TABLE` in the Neon SQL Editor,
+  raw `sql(...)` in a server action, a `comments` demo table): break the
+  "no raw SQL, Drizzle migrations only" rule. Tables come from
+  `drizzle-kit` migrations built from `docs/schema.md`.
 - next-pwa: superseded by Serwist (CLAUDE.md).
 - Vercel deployment protection for the password: breaks the service worker
   and install prompt (CLAUDE.md).
@@ -123,8 +210,14 @@ same commit.
 - **Remaining `npm audit` advisory (moderate):** `semver` inside
   `@serwist/turbopack`, no fix available yet. Build-time only; re-check
   when Serwist updates
-- **Neon not set up yet:** Phase 1 needs a Neon project and `DATABASE_URL`
-  in `.env.local`
+- **Waiting on the owner:** create the Neon `dev` branch and put its
+  pooled/direct URLs into `.env.development.local`. Then migrate and seed
+  `dev`. `main` stays empty until the first deploy (Phase 2)
+- **`next start` locally won't see the database:** `.env.development.local`
+  is only loaded in dev; local production-mode testing will need the vars
+  in `.env.local` or `.env.production.local`
+- **`.env.local` holds only `VERCEL_OIDC_TOKEN`** from the first pull; it
+  can be deleted
 - **App name:** the code uses "onepercent"; DESIGN.md calls it "Daily"
 - **Default weekly workout goal:** the prototype uses 5 (matches the
   schedule); not confirmed for the seed
@@ -134,7 +227,6 @@ same commit.
 
 ## Next step
 
-Owner: create a Neon project (free plan) and add its connection string to
-`.env.local` as `DATABASE_URL=...` (never paste it into chat). Then start
-Phase 1 by installing `drizzle-orm`, `@neondatabase/serverless` and
-`drizzle-kit`, building the schema from `docs/schema.md`.
+To-do step 1: the owner creates the Neon `dev` branch and swaps its URLs
+into `.env.development.local`. Everything after that is listed in
+To-do above.
