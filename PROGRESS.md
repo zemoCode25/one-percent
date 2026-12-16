@@ -123,8 +123,17 @@ same commit.
   timezone shifts when converting to JS `Date`.
 - **TS camelCase ↔ Postgres snake_case via `casing: "snake_case"`** in both
   the client and drizzle-kit config.
-- **Local and production share one Neon database (for now):** simplest
-  setup; a Neon dev branch is suggested before logging real workouts.
+- **Neon `dev` branch for the laptop, `main` = production only** (owner,
+  2026-12-16): local experiments never touch real data; `dev` can be reset
+  from `main` to test on a copy of real data.
+- **Production migrations run on production deploys only** (owner,
+  2026-12-16; wired up in Phase 2): can't ship code that expects a missing
+  column; gated on `VERCEL_ENV=production` because previews also point at
+  `main`.
+- **Seed is insert-only** (owner, 2026-12-16): never overwrites targets,
+  program or schedule edited in the app. Programs seed only into an empty
+  split so removed exercises don't return. Workflow written up in
+  `docs/schema.md` → Seeding / Database workflow.
 
 ## Files touched
 
@@ -164,8 +173,9 @@ same commit.
 - **Remaining `npm audit` advisory (moderate):** `semver` inside
   `@serwist/turbopack`, no fix available yet. Build-time only; re-check
   when Serwist updates
-- **Migration not applied yet:** needs the owner's go-ahead, since local
-  and production share one database
+- **Waiting on the owner:** create the Neon `dev` branch and put its
+  pooled/direct URLs into `.env.development.local`. Then migrate and seed
+  `dev`. `main` stays empty until the first deploy (Phase 2)
 - **`next start` locally won't see the database:** `.env.development.local`
   is only loaded in dev; local production-mode testing will need the vars
   in `.env.local` or `.env.production.local`
@@ -180,6 +190,7 @@ same commit.
 
 ## Next step
 
-With the owner's go-ahead, apply the first migration: `npm run db:migrate`,
-then confirm the 9 tables exist (e.g. `npm run db:check`, or a Drizzle
-query). Then the idempotent seed script (`npm run db:seed`).
+Owner creates the Neon `dev` branch and swaps its URLs into
+`.env.development.local`. Then `npm run db:migrate` on `dev` (verify 9
+tables, re-run is a no-op), then `npm run db:seed` (already written in
+`src/db/seed.ts`, uncommitted until verified).
