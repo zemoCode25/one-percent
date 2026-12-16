@@ -6,8 +6,8 @@ Phase 0 — Foundation (see `docs/roadmap.md`)
 
 ## Status
 
-In progress. All work so far is on `main` and pushed to GitHub
-(`origin/main` at `c604584`, confirmed 2026-12-16).
+In progress: finishing the last Phase 0 items, one commit each, on
+`chore/setup` (fast-forwarded to `main` at `ccafe6c` first).
 
 ## Completed
 
@@ -33,6 +33,12 @@ In progress. All work so far is on `main` and pushed to GitHub
 - Schema redesigned to 9 tables and written up in `docs/schema.md`
   (design only; no code yet). CLAUDE.md, roadmap and DESIGN.md updated to
   match (`c604584`).
+- **Next upgraded 16.3.5 → 16.5.1** (with `eslint-config-next`), plus a
+  non-breaking `npm audit fix`. Verified 2026-12-16: `tsc --noEmit` clean,
+  lint clean in `src/`, `npm run build` passes (service worker bundled, 21
+  precache entries), production server returns 200 for `/`, the manifest,
+  `/serwist/sw.js` and icons. `npm audit --omit=dev`: the critical Next
+  and high `sharp` / `source-map-js` advisories are gone.
 
 ## Decisions made
 
@@ -100,8 +106,9 @@ In progress. All work so far is on `main` and pushed to GitHub
 ## Open questions / blockers
 
 - Q1–Q7, Q9–Q12 in `docs/open-questions.md`
-- **Next 16.3.5 has a critical `npm audit` advisory** (fixed in 16.5.1);
-  must be upgraded before the first deploy
+- **Remaining `npm audit` advisory (moderate):** `semver` inside
+  `@serwist/turbopack`, no fix available yet. Build-time only; re-check
+  when Serwist updates
 - **Neon not set up yet:** Phase 1 needs a Neon project and `DATABASE_URL`
   in `.env.local`
 - **App name:** the code uses "onepercent"; DESIGN.md calls it "Daily"
@@ -113,5 +120,4 @@ In progress. All work so far is on `main` and pushed to GitHub
 
 ## Next step
 
-Upgrade Next to 16.5.1 (`npm i next@16.5.1 eslint-config-next@16.5.1`),
-then re-run `npx tsc --noEmit`, `npm run build` and `npm audit`.
+Add `.claude/settings.local.json` to `.gitignore`.
