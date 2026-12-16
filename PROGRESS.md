@@ -38,7 +38,10 @@ In progress: finishing the last Phase 0 items, one commit each, on
   lint clean in `src/`, `npm run build` passes (service worker bundled, 21
   precache entries), production server returns 200 for `/`, the manifest,
   `/serwist/sw.js` and icons. `npm audit --omit=dev`: the critical Next
-  and high `sharp` / `source-map-js` advisories are gone.
+  and high `sharp` / `source-map-js` advisories are gone (`be4b7f8`).
+- `.claude/settings.local.json` added to `.gitignore`. Verified with
+  `git check-ignore`: the local file is ignored, the shared
+  `.claude/settings.json` is not.
 
 ## Decisions made
 
@@ -120,4 +123,4 @@ In progress: finishing the last Phase 0 items, one commit each, on
 
 ## Next step
 
-Add `.claude/settings.local.json` to `.gitignore`.
+Delete the unused Create Next App SVGs in `public/` (Q9, approved).

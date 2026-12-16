@@ -16,7 +16,7 @@ when every box is ticked. If an item depends on an open question (Q#, see
       placeholder icons, iOS metadata, service worker off in dev (`9a73040`)
 - [x] Upgrade Next past 16.4.4 (16.3.5 has a critical advisory in
       `npm audit`), then re-run `npm run build` (16.5.1)
-- [ ] Add `.claude/settings.local.json` to `.gitignore`
+- [x] Add `.claude/settings.local.json` to `.gitignore`
 - [ ] Delete starter SVGs in `public/` (Q9)
 
 ### Phase 1 — Data layer
