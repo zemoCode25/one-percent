@@ -46,7 +46,11 @@ const EX=[
 ].map(e=>({weight:true,step:2.5,section:null,...e}));
 const EXM=Object.fromEntries(EX.map(e=>[e.id,e]));
 const SPLIT={upper:'Upper',lower:'Lower'};
-const SECTION={push:'Push',pull:'Pull',added:'Added'};
+const SECTION={push:'Push',pull:'Pull',other:'Other',added:'Added'};
+const defaultProgram=()=>Object.fromEntries(Object.keys({upper:1,lower:1}).map(k=>[k,EX.filter(e=>e.group===k).map(e=>e.id)]));
+// Heading for an exercise in a split's list: its Push/Pull section, "Other" if it comes
+// from the other split's library, "Added" if it was added for today only.
+const secOf=(id,split,todayAdded)=>todayAdded?'added':EXM[id].group!==split?'other':EXM[id].section;
 const REST_MIN=2; // default_rest_seconds placeholder: 120 s
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const TODAY=5; // Saturday 6 September
@@ -74,8 +78,17 @@ function buildSet(ex,d){
   if(d.failure) s.failure=true;
   return s;
 }
-function makeSession(split,elapsed=0,preset={},open=null){
-  const items=EX.filter(e=>e.group===split).map(e=>{
+// Today's plan: the split's exercises, reordered / skipped / added for today only.
+function planFor(s){
+  const sp=s.schedule[TODAY]; if(!sp) return null;
+  if(!s.plan||s.plan.split!==sp) s.plan={split:sp,ids:[...s.program[sp]],skipped:[],added:[],edit:false,dirty:false};
+  return s.plan;
+}
+const planActive=p=>p.ids.filter(id=>!p.skipped.includes(id));
+
+function makeSession(split,elapsed=0,preset={},open=null,ids=null){
+  const list=(ids||defaultProgram()[split]).map(id=>EXM[id]);
+  const items=list.map(e=>{
     const sets=(preset[e.id]||[]).map(x=>buildSet(e,{...draftFrom(e),...x}));
     return {id:e.id,sets,draft:draftFrom(e,sets.at(-1))};
   });
@@ -113,6 +126,7 @@ function initState(key){
       {id:uid(),title:'Call Mum',cat:'Personal',pri:'Low',done:false},
     ],
     schedule:[...DEFAULT_SCHEDULE],
+    program:defaultProgram(),          // program_exercises: each split's permanent list + order
     doneDays:[0,1,2,4],
     sessionDone:!!c.sessionDone,
     session:c.session?c.session():null,
@@ -152,7 +166,7 @@ function todayScreen(inst){
   if(!split){ring='on';title='Rest day';sub='Counts as complete for your streak'}
   else if(s.session){ring='live';title=`${SPLIT[s.session.split]} day`;sub=`In progress · <span class="js-timer">${fmtTime(Date.now()-s.session.startedAt)}</span>`}
   else if(s.sessionDone){ring='on';title=`${SPLIT[split]} day`;sub='Done · logged today'}
-  else {ring='';title=`${SPLIT[split]} day`;sub=`Scheduled · ${EX.filter(e=>e.group===split).length} exercises`}
+  else {ring='';title=`${SPLIT[split]} day`;sub=`Scheduled · ${planActive(planFor(s)).length} exercises`}
   const dots=DAYS.map((d,i)=>`<i class="${i<TODAY||(i===TODAY&&active)?'':'off'}"></i>`).join('')+DAYS.map(d=>`<span>${d[0]}</span>`).join('');
   return `<div class="pad" style="padding-top:14px">
     <button class="eyebrow" data-a="calJump" data-x="0" title="Open calendar">Saturday 6 September</button>
@@ -183,22 +197,49 @@ function weekChips(s){
     return `<div><div class="d">${d[0]}</div><div class="w ${cls}">${txt}</div></div>`;
   }).join('');
 }
+// One list for both Today's plan (mode 'plan': skip = today only) and the
+// program editor in Settings (mode 'program': remove = permanent).
+function exListHTML(u,{ids,split,edit,mode,skipped=[],added=[]}){
+  let last=null; const pre=mode==='plan'?'plan':'prog';
+  if(!ids.length) return `<div class="card plan"><div class="prow"><div class="sub">No exercises. Add one below.</div></div></div>`;
+  return `<div class="card plan">${ids.map((id,i)=>{
+    const ex=EXM[id], sk=skipped.includes(id), ad=added.includes(id);
+    const sec=secOf(id,split,ad);
+    const head=sec&&sec!==last?`<div class="eyebrow plan-sec">${SECTION[sec]}</div>`:''; last=sec;
+    const sub=sk?'Skipped today':`Target ${tgtTxt(ex,u)}${ad?' · today only':''}`;
+    const body=`<div><div class="nm">${ex.name}</div><div class="sub">${sub}</div></div>`;
+    if(!edit) return `${head}<button class="prow ${sk?'skip':''}" data-a="tgOpen" data-x="${id}">${body}<span class="chev-r">${ic('right',2.2)}</span></button>`;
+    const third=mode==='plan'
+      ?`<button data-a="planSkip" data-x="${id}" aria-label="${sk?'Restore':'Skip today'}">${ic(sk?'plus':'minus',2.4)}</button>`
+      :`<button data-a="progRemove" data-x="${id}" aria-label="Remove from program">${ic('x',2.4)}</button>`;
+    return `${head}<div class="prow ${sk?'skip':''}">${body}<span class="ctl">
+      <button data-a="${pre}Move" data-x="${id}" data-d="-1" ${i===0?'disabled':''} aria-label="Move up">${ic('up',2.4)}</button>
+      <button data-a="${pre}Move" data-x="${id}" data-d="1" ${i===ids.length-1?'disabled':''} aria-label="Move down">${ic('down',2.4)}</button>
+      ${third}</span></div>`;
+  }).join('')}</div>`;
+}
+function planHTML(inst,p){
+  return `<div class="rb plan-h"><span class="eyebrow">Today's plan</span><button class="txt-btn" data-a="planEdit">${p.edit?'Done':'Edit'}</button></div>
+    ${exListHTML(inst.state.unit,{...p,mode:'plan'})}
+    <button class="add-ex" data-a="open" data-x="addExercise">${ic('plus',2.2)}Add exercise</button>`;
+}
 function trainScreen(inst){
-  const s=inst.state, split=s.schedule[TODAY];
+  const s=inst.state, split=s.schedule[TODAY], p=planFor(s);
   const scheduled=s.schedule.slice(0,TODAY+1).filter(Boolean).length;
   const done=s.doneDays.filter(i=>i<=TODAY&&s.schedule[i]).length;
+  const mins=n=>`${n} minute${n===1?'':'s'}`;
   let hero;
   if(!split){
     hero=`<div class="display">Rest</div><p class="lede">Rest day. It counts toward your streak. Finish a task to keep the day active.</p>
       <button class="btn ghost block" style="margin-top:36px" data-a="open" data-x="trainElse">Train anyway</button>`;
   } else if(s.sessionDone){
-    hero=`<div class="display">${SPLIT[split]}</div><p class="lede">Done for today. ${s.lastDuration} minutes logged. Rest well.</p>
-      <button class="btn ghost block" style="margin-top:36px" data-a="start" data-x="${split}">Train again</button>`;
+    hero=`<div class="display">${SPLIT[split]}</div><p class="lede">Done for today. ${mins(s.lastDuration)} logged. Rest well.</p>
+      <button class="btn ghost block" style="margin-top:36px" data-a="start" data-x="${split}">Train again</button>${planHTML(inst,p)}`;
   } else {
-    const n=EX.filter(e=>e.group===split).length;
-    hero=`<div class="display">${SPLIT[split]}</div><p class="lede">${n} exercises queued. Last session ran ${s.lastDuration} minutes.</p>
-      <button class="btn primary block" style="margin-top:36px" data-a="start" data-x="${split}">Start Session</button>
-      <button class="link" data-a="open" data-x="trainElse">Train something else instead</button>`;
+    const n=planActive(p).length, sk=p.skipped.length;
+    hero=`<div class="display">${SPLIT[split]}</div><p class="lede">${n} exercise${n===1?'':'s'} queued${sk?` · ${sk} skipped`:''}. Last session ran ${mins(s.lastDuration)}.</p>
+      <button class="btn primary block" style="margin-top:36px" data-a="start" data-x="${split}" ${n?'':'disabled'}>Start Session</button>
+      <button class="link" data-a="open" data-x="trainElse">Train something else instead</button>${planHTML(inst,p)}`;
   }
   return `<div class="pad" style="padding-top:14px">
     <div class="rb"><h1 class="title">Train</h1><button class="icon-btn" data-a="open" data-x="settings" aria-label="Settings">${ic('gear',1.8)}</button></div>
@@ -243,7 +284,7 @@ function sessionScreen(inst){
   const cards=se.items.map(item=>{
     const ex=EXM[item.id], open=se.open===item.id, n=item.sets.length;
     // Upper sessions group under Push / Pull; exercises added from the other split go under "Added".
-    const sec=ex.group!==se.split?'added':ex.section;
+    const sec=secOf(item.id,se.split,!s.program[se.split].includes(item.id));
     const head=sec&&sec!==lastSec?`<div class="eyebrow grp-h">${SECTION[sec]}</div>`:'';
     lastSec=sec;
     return `${head}<div class="ex ${open?'open':''}">
@@ -353,6 +394,9 @@ function overlayHTML(inst){
       <p class="sheet-sub" style="margin-bottom:18px">Set the split for each day. Rest counts as complete.</p>
       ${rows}
       <button class="btn primary block" style="margin-top:22px" data-a="saveSched" ${changed?'':'disabled'}>${changed?'Save schedule':'Schedule saved'}</button>
+      <h2 class="sheet-t" style="margin-top:36px">Program</h2>
+      <p class="sheet-sub" style="margin-bottom:8px">The exercises each split runs. Changes apply to every future session.</p>
+      ${['upper','lower'].map(k=>{const l=s.program[k], n=l.length;return `<button class="pick" data-a="pushOv" data-x="program" data-d="${k}"><div><b>${SPLIT[k]}</b><br><span>${n} exercise${n===1?'':'s'}${s.schedule[TODAY]===k?' · today':''}</span></div>${ic('right')}</button>`}).join('')}
       <div class="prefs">
         <div><div class="pref-l"><b>Weight unit</b><span>Stored in kg</span></div><div class="seg sm">${['kg','lb'].map(u=>`<button class="${s.unit===u?'on':''}" data-a="unit" data-x="${u}">${u}</button>`).join('')}</div></div>
         <div><div class="pref-l"><b>Goals</b><span>Weekly targets</span></div>
@@ -386,13 +430,35 @@ function overlayHTML(inst){
     body=`<div class="grab"></div>
       <div class="rb"><h2 class="sheet-t">Train something else</h2><button class="x-btn" data-a="close">${ic('x',2.4)}</button></div>
       <p class="sheet-sub" style="margin-bottom:10px">The session is saved under the split you pick.</p>
-      ${['upper','lower'].map(k=>`<button class="pick ${k===today?'sched':''}" data-a="start" data-x="${k}"><div><b>${SPLIT[k]}</b><br><span>${EX.filter(e=>e.group===k).length} exercises${k===today?' · scheduled today':''}</span></div>${ic('right')}</button>`).join('')}`;
+      ${['upper','lower'].map(k=>`<button class="pick ${k===today?'sched':''}" data-a="start" data-x="${k}"><div><b>${SPLIT[k]}</b><br><span>${s.program[k].length} exercises${k===today?' · scheduled today':''}</span></div>${ic('right')}</button>`).join('')}`;
+  }
+  if(s.overlay==='target'){
+    const t=s.tg, ex=EXM[t.id], o=ex.target, changed=t.sets!==o.sets||t.reps!==o.reps||t.kg!==o.kg;
+    const row=(label,k,val,cls='')=>`<div class="goal-row"><span>${label}</span><div class="mini-step"><button data-a="tg" data-x="${k}" data-d="-1" aria-label="Less">${ic('minus',2.4)}</button><b class="${cls}">${val}</b><button data-a="tg" data-x="${k}" data-d="1" aria-label="More">${ic('plus',2.4)}</button></div></div>`;
+    body=`<div class="grab"></div>
+      <div class="rb"><span class="eyebrow">Target</span><button class="x-btn" data-a="close" aria-label="Close">${ic('x',2.4)}</button></div>
+      <h2 class="sheet-t" style="margin-top:10px">${ex.name}</h2>
+      <p class="sheet-sub" style="margin-bottom:10px">Changes the target for every future session. Weight steps by ${fmtW(ex.step,'kg')}.</p>
+      ${row('Sets','sets',t.sets)}${row('Reps','reps',t.reps)}${row('Weight','kg',fmtW(t.kg,s.unit),'tg-val')}
+      <button class="btn primary block" style="margin-top:22px" data-a="tgSave" ${changed?'':'disabled'}>${changed?'Save target':'Target saved'}</button>`;
+  }
+  if(s.overlay==='program'){
+    const k=s.progSplit, l=s.program[k], other=k==='upper'?'lower':'upper';
+    body=`<div class="grab"></div>
+      <div class="rb"><span class="eyebrow">Program</span><button class="x-btn" data-a="close" aria-label="Back">${ic('x',2.4)}</button></div>
+      <div class="rb" style="margin-top:10px;align-items:flex-end"><h2 class="sheet-t">${SPLIT[k]}</h2><button class="txt-btn" data-a="progSplit" data-x="${other}">Edit ${SPLIT[other]} ${ic('right',2.2).replace('class="ic"','class="ic" style="width:14px;height:14px;vertical-align:-2px"')}</button></div>
+      <p class="sheet-sub">Every future ${SPLIT[k]} day uses this list. To change just today, use Today's plan on Train.</p>
+      <div class="rb plan-h" style="margin-top:22px"><span class="eyebrow">${l.length} exercise${l.length===1?'':'s'}</span><button class="txt-btn" data-a="progEdit">${s.progEdit?'Done':'Edit'}</button></div>
+      ${exListHTML(s.unit,{ids:l,split:k,edit:s.progEdit,mode:'program'})}
+      <button class="add-ex" data-a="pushOv" data-x="addExercise" data-d="program">${ic('plus',2.2)}Add to ${SPLIT[k]}</button>`;
   }
   if(s.overlay==='addExercise'){
-    const have=new Set(s.session.items.map(i=>i.id));
+    const forProg=s.addFor==='program';
+    const have=new Set(forProg?s.program[s.progSplit]:s.session?s.session.items.map(i=>i.id):(s.plan?s.plan.ids:[]));
     const rest=EX.filter(e=>!have.has(e.id));
     body=`<div class="grab"></div>
-      <div class="rb"><h2 class="sheet-t">Add exercise</h2><button class="x-btn" data-a="close">${ic('x',2.4)}</button></div>
+      <div class="rb"><h2 class="sheet-t">${forProg?`Add to ${SPLIT[s.progSplit]}`:'Add exercise'}</h2><button class="x-btn" data-a="close">${ic('x',2.4)}</button></div>
+      <p class="sheet-sub" style="margin-bottom:6px">${forProg?`Added to every future ${SPLIT[s.progSplit]} day.`:s.session?'Added to this session.':'Added for today only.'}</p>
       ${rest.length?['upper','lower'].map(g=>{const l=rest.filter(e=>e.group===g);return l.length?`<div class="eyebrow grp-h">${SPLIT[g]}</div>`+l.map(e=>`<button class="ex-pick" data-a="addEx" data-x="${e.id}"><div>${e.name}<br><span>Target ${tgtTxt(e,s.unit)}</span></div>${ic('plus',2.2)}</button>`).join(''):''}).join(''):'<p class="sheet-sub">Every exercise is already in this session.</p>'}`;
   }
   return `<div class="${inst.anim?'anim':''}"><div class="backdrop" data-a="close"></div><div class="sheet">${body}</div></div>`;
@@ -445,8 +511,15 @@ function toast(inst,msg,code){
 
 const A={
   tab(i,x){const s=i.state;s.screen=x;s.overlay=null;i.keepScroll=false;if(x==='calendar')i.calAnchor=true},
-  open(i,x){openOverlay(i.state,x);i.anim=true},
-  close(i){i.state.overlay=null},
+  open(i,x){const s=i.state;s.backs=[];s.addFor=null;openOverlay(s,x);i.anim=true},
+  // Open a sheet on top of the current one; close returns to it.
+  pushOv(i,x,d){
+    const s=i.state;(s.backs||(s.backs=[])).push(s.overlay);
+    if(x==='program'){s.progSplit=d;s.progEdit=false}
+    if(x==='addExercise') s.addFor=d||null;
+    s.overlay=x;i.anim=true;
+  },
+  close(i){const s=i.state;const b=(s.backs||[]).pop();s.overlay=b||null;if(!b){s.backs=[];s.addFor=null}else if(b!=='addExercise')s.addFor=null},
   toast(i,x){const [m,c]=x.split('|');toast(i,m,c)},
   toggleTodo(i,x){
     const s=i.state,t=s.todos.find(t=>t.id==x),before=streakOf(s);
@@ -454,7 +527,11 @@ const A={
     i.flash=streakOf(s)>before?'streak':'tasks';
     toast(i,t.done?'Task completed':'Task reopened',`${t.done?'completeTodo':'uncompleteTodo'}() → daily_activity.todos_completed ${t.done?'+1':'−1'}`);
   },
-  start(i,x){const s=i.state;s.session=makeSession(x,0,{},EX.find(e=>e.group===x).id);s.screen='train';s.overlay=null;i.keepScroll=false;toast(i,`${SPLIT[x]} session started`,'startSession() → workout_sessions')},
+  start(i,x){
+    const s=i.state, p=s.plan&&s.plan.split===x?s.plan:null, ids=p?planActive(p):[...s.program[x]];
+    if(p) p.edit=false;
+    if(!ids.length){toast(i,`${SPLIT[x]} has no exercises`,'Add some in Settings → Program');return}
+    s.session=makeSession(x,0,{},ids[0],ids);s.screen='train';s.overlay=null;i.keepScroll=false;toast(i,`${SPLIT[x]} session started`,'startSession() → workout_sessions')},
   toggleEx(i,x){const se=i.state.session;se.open=se.open===x?null:x},
   step(i,x,d){
     const s=i.state,it=cur(s);if(!it)return;d=+d;
@@ -486,7 +563,40 @@ const A={
     i.keepScroll=false;
     toast(i,n?`Session saved · ${n} sets · ${s.lastDuration} min`:'Empty session discarded',n?'closeSession() → daily_activity.session_count +1':'');
   },
-  addEx(i,x){const se=i.state.session,ex=EXM[x];se.items.push({id:x,sets:[],draft:draftFrom(ex)});se.open=x;i.state.overlay=null},
+  addEx(i,x){
+    const s=i.state,se=s.session,ex=EXM[x];
+    if(s.addFor==='program'){
+      const k=s.progSplit;s.program[k].push(x);progChanged(s,k);A.close(i);
+      toast(i,`${ex.name} added to ${SPLIT[k]}`,'program_exercises (every future session)');return;
+    }
+    A.close(i);
+    if(se){se.items.push({id:x,sets:[],draft:draftFrom(ex)});se.open=x;return}
+    const p=s.plan;p.ids.push(x);p.added.push(x);p.dirty=true;
+    toast(i,`${ex.name} added for today`,'session_exercises (today only)');
+  },
+  planEdit(i){const p=i.state.plan;p.edit=!p.edit},
+  planMove(i,x,d){const p=i.state.plan,a=p.ids,k=a.indexOf(x),j=k+ +d;if(j<0||j>=a.length)return;[a[k],a[j]]=[a[j],a[k]];p.dirty=true},
+  planSkip(i,x){
+    const p=i.state.plan,was=p.skipped.includes(x);
+    p.skipped=was?p.skipped.filter(y=>y!==x):[...p.skipped,x];p.dirty=true;
+    toast(i,was?`${EXM[x].name} back in today's plan`:`${EXM[x].name} skipped today`,'session_exercises.skipped (today only)');
+  },
+  progSplit(i,x){const s=i.state;s.progSplit=x;s.progEdit=false},
+  progEdit(i){const s=i.state;s.progEdit=!s.progEdit},
+  progMove(i,x,d){const s=i.state,k=s.progSplit,a=s.program[k],p=a.indexOf(x),j=p+ +d;if(j<0||j>=a.length)return;[a[p],a[j]]=[a[j],a[p]];progChanged(s,k)},
+  progRemove(i,x){
+    const s=i.state,k=s.progSplit;s.program[k]=s.program[k].filter(y=>y!==x);progChanged(s,k);
+    toast(i,`${EXM[x].name} removed from ${SPLIT[k]}`,'program_exercises (every future session)');
+  },
+  tgOpen(i,x){const s=i.state;if(s.overlay)(s.backs||(s.backs=[])).push(s.overlay);s.tg={id:x,...EXM[x].target};s.overlay='target';i.anim=true},
+  tg(i,x,d){const t=i.state.tg;d=+d;if(x==='kg')t.kg=Math.max(0,+(t.kg+EXM[t.id].step*d).toFixed(2));else t[x]=Math.max(1,t[x]+d)},
+  tgSave(i){
+    const s=i.state,t=s.tg,ex=EXM[t.id];
+    ex.target={sets:t.sets,reps:t.reps,kg:t.kg};
+    (s.targets||(s.targets={}))[t.id]=ex.target;
+    A.close(i);
+    toast(i,`${ex.name} target saved`,'updateExerciseTarget() → exercises.target_*');
+  },
   sched(i,x,d){i.state.draft[+x]=d==='rest'?null:d},
   saveSched(i){const s=i.state;s.schedule=[...s.draft];s.overlay=null;toast(i,'Schedule saved','upsertSchedule() → workout_schedule (7 rows)')},
   unit(i,x){i.state.unit=x;toast(i,`Showing weights in ${x}`,'settings.unit (kg stays canonical)')},
@@ -506,11 +616,15 @@ const A={
 };
 Object.assign(A,CAL_ACTIONS);
 const cur=s=>s.session&&s.session.items.find(it=>it.id===s.session.open);
+// A program edit flows into today's plan unless today's plan was already changed by hand.
+function progChanged(s,k){if(s.plan&&s.plan.split===k&&!s.plan.dirty)s.plan=null}
 
 function mount(el){
   const key=el.dataset.frame;
   const restored=window.restoreAppState&&window.restoreAppState(key);
   const inst={el,key,state:restored||initState(key),keepScroll:false,calAnchor:true};
+  if(!inst.state.program) inst.state.program=defaultProgram(); // states saved before programs existed
+  if(inst.state.targets) for(const [id,t] of Object.entries(inst.state.targets)) if(EXM[id]) EXM[id].target=t; // saved target edits
   INST.push(inst);
   if(!restored&&FRAMES[key]&&FRAMES[key].boot) FRAMES[key].boot(inst);
   el.addEventListener('click',e=>{

@@ -23,12 +23,13 @@ when every box is ticked. If an item depends on an open question (Q#, see
 
 - [ ] Install `drizzle-orm`, `@neondatabase/serverless`, `drizzle-kit`
 - [ ] `drizzle.config.ts`; `DATABASE_URL` in `.env.local` (never committed)
-- [ ] `src/db/schema.ts`: the 7 tables in "Data model", with enums for
-      group/section/split/side
+- [ ] `src/db/schema.ts`: the 9 tables, enums, constraints and indexes in
+      `docs/schema.md`
 - [ ] `src/db/index.ts`: Neon client + Drizzle instance (server-only)
 - [ ] First migration generated and applied
-- [ ] Seed script (`npm run db:seed`): 16 exercises, 7 schedule rows, default
-      goals. Idempotent: upserts by `slug` / `day_of_week`, safe to re-run
+- [ ] Seed script (`npm run db:seed`): 16 exercises, 16 program rows (from
+      `exercises.group`), 7 schedule rows, default goals. Idempotent: upserts
+      by `slug` / `(split, exercise_id)` / `day_of_week`, safe to re-run
 
 **Done when:** a fresh Neon database can be migrated and seeded with two
 commands, and re-running the seed changes nothing.
@@ -80,6 +81,9 @@ once, and the grid reads only from `daily_activity`.
 - [ ] Weekly schedule editor (Upper / Lower / Rest per day); `upsertSchedule`
       also updates `is_rest_day` / `scheduled_split` on future
       `daily_activity` rows
+- [ ] Program editor (Settings → Program): each split's list in
+      `program_exercises`; reorder, remove, add, for any split regardless of
+      today
 - [ ] Per-exercise target and weight-step editing
 - [ ] Goal targets, kg/lb, theme (where preferences live: Q12)
 
@@ -90,8 +94,12 @@ upcoming days.
 
 - [ ] Train screen: today's split, Start Session, "train something else",
       rest-day and done states, this-week row
-- [ ] `startSession`, `logSet`, `closeSession`; an empty session is deleted,
-      not counted
+- [ ] Today's plan on Train: a `planned` session with `session_exercises`
+      copied from the program; skip, reorder and add (today only); tap a
+      row to edit its target
+- [ ] `startSession`, `logSet`, `closeSession`; Start runs the plan's
+      non-skipped exercises in order; an empty session is deleted, not
+      counted
 - [ ] Active session: deep-green header, exercise cards under Push / Pull
       headings on upper days, one card open at a time
 - [ ] Set logger: pre-fill from last set or target, reps + weight steppers

@@ -22,7 +22,16 @@ In progress
   prototype render headless with the new data.
 - Context system: roadmap moved to `docs/roadmap.md`, open questions to
   `docs/open-questions.md`, this file created, session protocol added to
-  CLAUDE.md (not committed yet)
+  CLAUDE.md (`dcd5993`)
+- Prototype: **Today's plan** on Train (view the day's exercises; skip,
+  reorder, add for today only; tap to edit a target) and a **Program**
+  editor in the gear settings (edit either split's permanent list on any
+  day). Verified headless: rendered all states; sheet stacking, program
+  edits leaving today's plan alone, and an Upper session picking up a
+  program addition all checked by script.
+- Schema redesigned to 9 tables and written up in `docs/schema.md`
+  (design only; no code yet). CLAUDE.md, roadmap and DESIGN.md updated to
+  match.
 
 ## Decisions made
 
@@ -48,6 +57,20 @@ In progress
 - **Placeholder app icon** (deep green, lime check): no real icon yet.
 - **One roadmap file (`docs/roadmap.md`):** phases are short; the owner
   chose a single file.
+- **Two layers for what a session runs:** the program (`program_exercises`,
+  permanent, Settings → Program) and today's plan (`session_exercises`,
+  today only, Train screen). The owner wants to change today without
+  touching the program, and the program on any day.
+- **Today's plan is a `planned` `workout_sessions` row:** skips, order and
+  additions need storing before a session starts; reusing the sessions table
+  avoids a separate plans table.
+- **Editing a target from Today's plan is permanent:** targets belong to the
+  exercise, not the day.
+- **Program edits reach today's plan only if it is untouched:** never
+  overwrite choices already made for today.
+- **`docs/schema.md` is the detailed schema; CLAUDE.md keeps a summary:**
+  full types without bloating CLAUDE.md.
+- **Weights as `numeric(6,2)`:** exact for 2.5 / 1 kg steps.
 
 ## Files touched
 
@@ -55,9 +78,10 @@ In progress
 - `src/app/layout.tsx`, `src/app/manifest.ts`, `src/app/sw.ts`,
   `src/app/serwist/[path]/route.ts`
 - `public/icons/*`
-- `design/app.js`, `design/canvas.html`, `design/prototype.html`,
-  `design/DESIGN.md`
-- `CLAUDE.md`, `docs/roadmap.md`, `docs/open-questions.md`, `PROGRESS.md`
+- `design/app.js`, `design/app.css`, `design/canvas.html`,
+  `design/prototype.html`, `design/DESIGN.md`
+- `CLAUDE.md`, `docs/roadmap.md`, `docs/open-questions.md`,
+  `docs/schema.md`, `PROGRESS.md`
 
 ## Ruled out / didn't work
 
@@ -67,6 +91,10 @@ In progress
   and install prompt (CLAUDE.md).
 - Caching pages aggressively in the service worker: the app would show a
   stale streak and todo list.
+- Program editing only from Today's plan: you couldn't change Upper on a
+  Lower day. Moved permanent edits to Settings → Program.
+- A fixed exercise list per split via `exercises.group` alone: can't
+  reorder, remove or share an exercise between splits.
 
 ## Open questions / blockers
 
@@ -78,6 +106,9 @@ In progress
 - **App name:** the code uses "onepercent"; DESIGN.md calls it "Daily"
 - **Default weekly workout goal:** the prototype uses 5 (matches the
   schedule); not confirmed for the seed
+- **Moving an exercise across a section** (e.g. Lat Pulldown above Incline
+  Curls) makes headings read Push, Pull, Push. Accepted for now; drag
+  between headings was left out to keep it simple
 
 ## Next step
 

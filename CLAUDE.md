@@ -9,7 +9,8 @@ than re-deriving intent.
 - **Start of every session:** read `PROGRESS.md`, then only the current
   phase's section of `docs/roadmap.md`. Don't read other phases unless the
   work needs them. When an item mentions a Q#, check
-  `docs/open-questions.md` and use its placeholder.
+  `docs/open-questions.md` and use its placeholder. Read `docs/schema.md`
+  when the work touches the database.
 - **One phase at a time.** Verify with real output (typecheck, build, tests,
   or running the app) before marking anything complete.
 - **End of a phase, or when the user says "wrap up":** update `PROGRESS.md`
@@ -51,20 +52,31 @@ tracker (machine and cable exercises). Mobile-first. Built for one user — the 
 - **Rest days are explicit data**, driven by the weekly schedule, so the grid
   renders them as neutral cells rather than gaps that read as failure.
 
-## Data model (7 tables, Drizzle)
+## Data model (9 tables, Drizzle)
 
-No `user_id` on any table (see above).
+No `user_id` on any table (see above). Full column types, constraints,
+indexes and enums are in `docs/schema.md`; keep it and this summary in step.
 
-- **`exercises`** — seed data, 16 rows. Rows are never added or removed at
-  runtime; only the target and weight-step fields are edited.
+- **`exercises`** — the exercise library, seed data, 16 rows. Rows are never
+  added or removed at runtime; only the target and weight-step fields are
+  edited. `group` is the exercise's home split.
   `id, name, slug, group ('upper'|'lower'), section ('push'|'pull'|null),
 parent_id, tracks_weight, tracks_distance, tracks_feeling, is_unilateral,
 distance_unit ('steps'|'cm'|null), default_rest_seconds, target_sets,
 target_reps, target_weight_kg, weight_step_kg, sort_order`
+- **`program_exercises`** — each split's permanent, ordered exercise list,
+  edited in Settings → Program. Seeded from `exercises.group`.
+  `id, split, exercise_id, position` — unique `(split, exercise_id)`.
 - **`workout_schedule`** — 7 rows, upserted.
   `day_of_week (0-6, 0 = Sunday), split ('upper'|'lower'|null)` — null means
   rest day.
-- **`workout_sessions`** — `id, split, started_at, ended_at, notes`
+- **`workout_sessions`** — one per day's plan or session.
+  `id, date, split, status ('planned'|'active'|'done'), started_at, ended_at,
+notes`. Today's plan is a `planned` row; Start makes it `active`, Finish
+  `done`. An empty session is deleted.
+- **`session_exercises`** — a session's ordered list, copied from the
+  program; skips, reorders and additions here are today only.
+  `id, session_id, exercise_id, position, skipped, added`
 - **`workout_sets`** — `id, session_id, exercise_id, set_index, reps,
 weight_kg, rest_seconds, distance, feeling (1-5), to_failure,
 side ('left'|'right'|null), created_at`
@@ -84,6 +96,9 @@ Every exercise is a machine or cable movement: `tracks_weight` true, and the
 weight logged is the number the stack shows. Each has an editable target
 (sets × reps · kg). Targets are written at runtime through a server action
 when the user progresses.
+
+These tables are the seed for each split's **program** (`program_exercises`),
+which can then be edited in Settings → Program.
 
 **Upper**: 9 exercises, the same on every upper day. The session shows
 them under Push and Pull headings (`section`).
@@ -139,8 +154,13 @@ Bottom tab bar, 3 tabs: **Today**, **Train**, **Progress**.
   (reads as complete on rest days). Floating add button opens the Add Todo
   bottom sheet.
 - **Train** — opens on today's scheduled split with a Start button; "train
-  something else" is a secondary link. Gear icon (top-right) opens the settings
-  sheet holding the weekly schedule, kg/lb, goal targets, password/theme.
+  something else" is a secondary link. Below it, **Today's plan** lists the
+  day's exercises with their targets: tap a row to edit the target
+  (permanent); Edit mode reorders and skips (today only); "Add exercise" adds
+  for today only. Start runs the plan as edited. Gear icon (top-right) opens
+  the settings sheet holding the weekly schedule, the **Program** editor
+  (each split's permanent list: reorder, remove, add, edit targets, for
+  any split regardless of today), kg/lb, goal targets, password/theme.
   Active session = dark `#163300` header + scrollable exercise cards, each
   expanding into the set logger.
 - **Progress** — contribution grid (7×~52, white→lime intensity), completion
