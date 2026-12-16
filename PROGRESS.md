@@ -2,16 +2,20 @@
 
 ## Current phase
 
-Phase 0 — Foundation (see `docs/roadmap.md`)
+Phase 1 — Data layer (see `docs/roadmap.md`)
 
 ## Status
 
-All Phase 0 items are ticked; **waiting for the owner to confirm Phase 0
-is done** (the session protocol requires it). Work is on `chore/setup`,
-pushed; it was fast-forwarded to `main` at `ccafe6c` first, so merging it
-into `main` is a fast-forward.
+**Blocked:** not started. Waiting for the owner to create a Neon project and
+put `DATABASE_URL` in `.env.local`.
+
+Phase 0 — Foundation is **done**, confirmed by the owner on 2026-12-16
+(`0cc3fff`). All work is on `main` and pushed; `chore/setup` points to the
+same commit.
 
 ## Completed
+
+### Phase 0 — Foundation (done)
 
 - Create Next App scaffold; starter page cleaned out (`516ff91`)
 - Bare-bones PWA: Serwist via `@serwist/turbopack`, manifest, placeholder
@@ -130,6 +134,7 @@ into `main` is a fast-forward.
 
 ## Next step
 
-Owner confirms Phase 0 is done. Then Phase 1 starts once a Neon project
-exists and `DATABASE_URL` is in `.env.local` (owner does this; never paste
-the connection string into chat).
+Owner: create a Neon project (free plan) and add its connection string to
+`.env.local` as `DATABASE_URL=...` (never paste it into chat). Then start
+Phase 1 by installing `drizzle-orm`, `@neondatabase/serverless` and
+`drizzle-kit`, building the schema from `docs/schema.md`.

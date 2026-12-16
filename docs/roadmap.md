@@ -9,7 +9,7 @@ finished phases. A phase is done when its **Done when** line is true, not
 when every box is ticked. If an item depends on an open question (Q#, see
 `docs/open-questions.md`), use the placeholder or skip it; don't guess.
 
-### Phase 0 — Foundation ✅ mostly done
+### Phase 0 — Foundation ✅ done (`0cc3fff`, confirmed 2026-12-16)
 
 - [x] Create Next App scaffold, starter page cleaned out
 - [x] Bare-bones PWA: Serwist via `@serwist/turbopack`, `app/manifest.ts`,
