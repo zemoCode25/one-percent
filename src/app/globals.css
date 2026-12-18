@@ -184,6 +184,7 @@
   --spacing-card: 22px;
   --spacing-primary: 62px;
   --spacing-logger: 58px;
+  --spacing-tabbar: 70px; /* tab bar above the safe area; 100px with it on iPhone */
 }
 
 @layer base {
