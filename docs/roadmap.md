@@ -19,7 +19,7 @@ when every box is ticked. If an item depends on an open question (Q#, see
 - [x] Add `.claude/settings.local.json` to `.gitignore`
 - [x] Delete starter SVGs in `public/` (Q9)
 
-### Phase 1 — Data layer
+### Phase 1 — Data layer ✅ done (`523dd08`, confirmed 2026-12-18)
 
 - [x] Install `drizzle-orm`, `@neondatabase/serverless`, `drizzle-kit`
       (+ `server-only`)
@@ -28,8 +28,9 @@ when every box is ticked. If an item depends on an open question (Q#, see
 - [x] `src/db/schema.ts`: the 9 tables, enums, constraints and indexes in
       `docs/schema.md`
 - [x] `src/db/index.ts`: Neon client + Drizzle instance (server-only)
-- [ ] First migration generated (`drizzle/0000_init.sql`) and applied
-- [ ] Seed script (`npm run db:seed`): 16 exercises, 16 program rows (from
+- [x] First migration generated (`drizzle/0000_init.sql`) and applied to
+      the Neon `dev` branch (`main` gets it on the first production deploy)
+- [x] Seed script (`npm run db:seed`): 16 exercises, 16 program rows (from
       `exercises.group`), 7 schedule rows, default goals. Insert-only: adds
       what's missing, never overwrites in-app edits; a re-run inserts
       nothing (see `docs/schema.md` → Seeding)
@@ -49,9 +50,11 @@ commands, and re-running the seed changes nothing.
       `/manifest.webmanifest`, `/serwist/*`, `/icons/*` and the login page
 - [ ] Offline fallback page wired into `sw.ts`
 - [ ] Production migrations on deploy: the Vercel build runs `db:migrate`
-      only when `VERCEL_ENV=production`, then `next build`. Preview
-      deployments point at `main` too, so an unconditional migrate would
-      apply unmerged schema to production. Seed `main` once on first deploy
+      only when `VERCEL_ENV=production`, then `next build`. Check which
+      database previews use: the Neon console says each Vercel preview gets
+      its own branch; if any preview uses `main`, an unconditional migrate
+      would apply unmerged schema to production. Seed `main` once on first
+      deploy
 - [ ] First Vercel deploy with env vars; install on iPhone over HTTPS
 
 **Done when:** the deployed app asks for the password, installs to the
