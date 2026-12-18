@@ -13,7 +13,7 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   applicationName: "onepercent",
-  title: "onepercent",
+  title: { default: "onepercent", template: "%s · onepercent" },
   description: "Todos, streaks and workouts.",
   appleWebApp: {
     capable: true,
