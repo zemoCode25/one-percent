@@ -6,12 +6,10 @@ Phase 1 — Data layer (see `docs/roadmap.md`)
 
 ## Status
 
-**In progress, paused 2026-12-16; resume with the To-do list below.**
-Schema, client, first migration and seed script are written and committed
-on branch `chore/neondb` (pushed). **Nothing has been written to Neon
-yet.** `.env.development.local` still points at Neon `main` (pulled with
-`vercel env pull`); the owner decided to move local work to a Neon `dev`
-branch first, so migrating and seeding wait for that.
+**In progress.** The Neon `dev` branch exists (created 2026-12-18, parent
+`main`, auto-delete never) and `.env.development.local` points at it.
+`0000_init` is applied to `dev`; Neon `main` is still empty. Seeding
+`dev` is next. Work is on branch `chore/neondb` (pushed).
 
 Phase 0 — Foundation is **done**, confirmed by the owner on 2026-12-16
 (`0cc3fff`). All work is on `main` and pushed; `chore/setup` points to the
@@ -19,7 +17,7 @@ same commit.
 
 ## To-do (prioritised, resume here)
 
-1. **Owner: create the Neon `dev` branch** (top priority, ~2 min)
+1. ~~**Owner: create the Neon `dev` branch**~~ done 2026-12-18
    - Vercel → Storage → neondb → Open in Neon Console → Branches → New
      branch: name `dev`, parent `main`.
    - Connect → branch `dev`: pooled string → `DATABASE_URL`; pooling off →
@@ -27,12 +25,13 @@ same commit.
      them into chat.
    - Delete `.env.local` (only `VERCEL_OIDC_TOKEN`). From now on never
      `vercel env pull` into `.env.development.local`.
-2. **Claude: confirm the swap without printing values.** Compare a sha256
+2. ~~**Claude: confirm the swap without printing values.**~~ done: both
+   URLs moved to a new host, pooled/direct on the same endpoint. Compare a sha256
    of each URL's hostname (first 12 hex) with the old `main` fingerprint;
    both must differ:
    - old `DATABASE_URL` host-sha `d1d06b8d5548`
    - old `DATABASE_URL_UNPOOLED` host-sha `bcd1b3df05d7`
-3. **Migrate `dev`:** `npm run db:migrate` applies `0000_init`; run it
+3. ~~**Migrate `dev`:**~~ done 2026-12-18 (see Completed). `npm run db:migrate` applies `0000_init`; run it
    again → nothing applied. Check 9 tables + 8 enums (scratchpad query) and
    the owner sees them on `dev`, none on `main`. Tick the roadmap item;
    commit + push + PROGRESS.md.
@@ -68,6 +67,17 @@ same commit.
 - Database workflow and insert-only seeding written up in `docs/schema.md`;
   Phase 2 production-migrate item and "Later" preview-branches item added
   to the roadmap (`ac846c1`).
+- **Neon `dev` branch** created by the owner (parent `main`, auto-delete
+  never); `.env.development.local` swapped to it, `.env.local` deleted.
+  Verified by hostname fingerprint: both URLs changed, pooled and direct
+  on the same endpoint. The other Vercel-pulled vars in that file
+  (`PG*`, `POSTGRES_*`, `NEON_*`, `AWS_*`) still point at `main` or
+  unused services; the code reads only `DATABASE_URL` and
+  `DATABASE_URL_UNPOOLED`.
+- **`0000_init` applied to `dev`** (2026-12-18). Verified with a
+  read-only query: `dev` was empty before; after, 9 tables and 8 enums,
+  all tables empty, 1 row in `drizzle.__drizzle_migrations`. A second
+  `db:migrate` applied nothing (still 1 row).
 - Seed script `src/db/seed.ts` + `npm run db:seed` (`tsx` added as a dev
   dependency). Typecheck and lint clean. **Written, not run yet**: it
   runs against `dev` in To-do step 4.
@@ -210,14 +220,15 @@ same commit.
 - **Remaining `npm audit` advisory (moderate):** `semver` inside
   `@serwist/turbopack`, no fix available yet. Build-time only; re-check
   when Serwist updates
-- **Waiting on the owner:** create the Neon `dev` branch and put its
-  pooled/direct URLs into `.env.development.local`. Then migrate and seed
-  `dev`. `main` stays empty until the first deploy (Phase 2)
+- **Neon `main` is still empty** until the first production deploy
+  (Phase 2), which migrates it and seeds it once
+- **Vercel preview deployments get their own Neon branch automatically**
+  (the Neon console says so, seen 2026-12-18). The docs assumed previews
+  point at `main`; verify in Phase 2 and correct `docs/schema.md` /
+  roadmap. The production-only migrate gate stays as a safeguard
 - **`next start` locally won't see the database:** `.env.development.local`
   is only loaded in dev; local production-mode testing will need the vars
   in `.env.local` or `.env.production.local`
-- **`.env.local` holds only `VERCEL_OIDC_TOKEN`** from the first pull; it
-  can be deleted
 - **App name:** the code uses "onepercent"; DESIGN.md calls it "Daily"
 - **Default weekly workout goal:** the prototype uses 5 (matches the
   schedule); not confirmed for the seed
@@ -227,6 +238,4 @@ same commit.
 
 ## Next step
 
-To-do step 1: the owner creates the Neon `dev` branch and swaps its URLs
-into `.env.development.local`. Everything after that is listed in
-To-do above.
+To-do step 4: `npm run db:seed` on `dev` and verify (see To-do above).

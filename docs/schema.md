@@ -1,7 +1,8 @@
 # Database schema
 
 The database schema. **Implemented in `src/db/schema.ts`**; the first
-migration is `drizzle/0000_init.sql` (generated, not yet applied to Neon).
+migration is `drizzle/0000_init.sql` (applied to the Neon `dev` branch
+2026-12-18; `main` gets it on the first production deploy).
 When the schema changes, update this file, `src/db/schema.ts` and a new
 migration (`npm run db:generate`) in the same commit, and keep the summary
 in CLAUDE.md ("Data model") in step.
