@@ -42,7 +42,9 @@ tracker (machine and cable exercises). Mobile-first. Built for one user — the 
   user identity through the app. If auth is ever needed it's one migration
   away. Access is gated by a password check in `src/proxy.ts` (Next 16's
   name for middleware) against an env var — not Vercel deployment protection (which interferes with the service
-  worker and install prompt).
+  worker and install prompt). The env var is `APP_PASSWORD` (see
+  `.env.example`); every Server Action that touches data also calls
+  `requireAuth()` from `src/lib/session.ts`.
 - **Manual rest entry.** Rest between sets is a typed number (minutes), not a
   live timer. Keep the set-logging screen minimal.
 - **Streak belongs to the day, not the module.** A day counts as active if the

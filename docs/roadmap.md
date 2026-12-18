@@ -45,7 +45,7 @@ commands, and re-running the seed changes nothing.
       type scale from DESIGN.md §3
 - [x] Bottom tab bar with safe-area padding; route stubs `/`, `/train`,
       `/progress` (tab count: Q6)
-- [ ] Password gate in `src/proxy.ts` (Next 16 renamed `middleware.ts`) +
+- [x] Password gate in `src/proxy.ts` (Next 16 renamed `middleware.ts`) +
       a login page setting an httpOnly cookie. Must let through
       `/manifest.webmanifest`, `/serwist/*`, `/icons/*` and the login page
 - [ ] Offline fallback page wired into `sw.ts`
