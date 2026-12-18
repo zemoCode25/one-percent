@@ -6,7 +6,8 @@ Phase 2 — App shell (see `docs/roadmap.md`)
 
 ## Status
 
-**In progress** on branch `feat/app-shell`. Phase 1 — Data layer is
+**In progress** on branch `feat/app-shell`, with sub-branches per task
+(`feat/app-shell-tabs`, `feat/app-shell-gate`) merged back into it. Phase 1 — Data layer is
 **done**, confirmed by the owner on 2026-12-18 (`523dd08`), and merged to
 `main`.
 
@@ -58,7 +59,13 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   compiles with the right size/line-height/tracking/weight; `tsc`, lint,
   `next build` pass; `next start`: `<html>` carries the font class,
   `--font-jakarta` resolves to "Plus Jakarta Sans", `--font-sans` uses
-  it, and the woff2 files are served (200, `font/woff2`).
+  it, and the woff2 files are served (200, `font/woff2`). (`d48dc9e`)
+- **Route stubs** (2026-12-18, `feat/app-shell-tabs`). `/` Today, `/train`,
+  `/progress` in a `(tabs)` route group (so `/login` can sit outside the
+  tab bar), sharing a `Screen` frame: top safe-area inset, 24px gutter,
+  `text-title` heading. Page titles use a template ("Train · onepercent").
+  Verified: `next build` lists the three routes; `next start` serves each
+  with 200, the right `<title>` and `<h1>`; `tsc` and lint pass.
 
 ### Phase 1 — Data layer (done, confirmed 2026-12-18)
 
@@ -202,7 +209,9 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 ## Files touched
 
 - Phase 2: `components.json`, `src/app/globals.css`, `src/lib/utils.ts`,
-  `src/components/ui/button.tsx`, `src/app/layout.tsx`, `package.json`,
+  `src/components/ui/button.tsx`, `src/app/layout.tsx`,
+  `src/app/(tabs)/{page,train/page,progress/page}.tsx`,
+  `src/components/screen.tsx`, `package.json`,
   `package-lock.json`
 
 - `next.config.ts`, `tsconfig.json` (adds `webworker` lib), `package.json`,
@@ -287,6 +296,5 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 
 ## Next step
 
-Phase 2, third item: bottom tab bar with safe-area padding and route stubs
-`/`, `/train`, `/progress` (tab count is Q6: 3 tabs per CLAUDE.md unless
-the owner decides otherwise).
+Bottom tab bar (3 tabs per CLAUDE.md, Q6) with safe-area padding, in
+`src/app/(tabs)/layout.tsx`; then the password gate.
