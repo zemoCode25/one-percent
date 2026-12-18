@@ -19,7 +19,7 @@ when every box is ticked. If an item depends on an open question (Q#, see
 - [x] Add `.claude/settings.local.json` to `.gitignore`
 - [x] Delete starter SVGs in `public/` (Q9)
 
-### Phase 1 — Data layer
+### Phase 1 — Data layer ✅ done (`523dd08`, confirmed 2026-12-18)
 
 - [x] Install `drizzle-orm`, `@neondatabase/serverless`, `drizzle-kit`
       (+ `server-only`)
