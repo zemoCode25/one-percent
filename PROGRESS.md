@@ -105,7 +105,19 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   decided. `src/lib/utils.ts` now builds `cn` with `createCn` extending
   the `text`, `spacing` and `radius` theme scales; `button.tsx` and
   `input.tsx` import it. Verified: 7 merge cases pass; screenshot shows
-  the button at 18px bold; build, `tsc`, lint pass.
+  the button at 18px bold; build, `tsc`, lint pass. (`567a8d5`)
+- **Password gate on** (2026-12-18). `src/proxy.ts` redirects any request
+  without a valid `op_session` cookie to `/login?next=<path>`; the matcher
+  leaves out `_next/static`, `_next/image`, `favicon.ico`,
+  `manifest.webmanifest`, `serwist/`, `icons/` and `/login`. `.env.example`
+  lists `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `APP_PASSWORD`
+  (`.gitignore` now lets it through). Verified against `next start`: 19
+  checks pass. Signed out, `/`, `/train`, `/progress?x=1`, `/loginx` and
+  unknown paths 307 to `/login` with the right `next`; `/login`, the
+  manifest, `/serwist/sw.js`, icons, favicon and CSS stay 200; signing in
+  through the form gives a cookie that opens all three tabs; tampered and
+  malformed cookies are redirected. With `APP_PASSWORD` unset, pages
+  redirect to `/login`, which still renders (fails closed).
 
 ### Phase 1 — Data layer (done, confirmed 2026-12-18)
 
@@ -254,7 +266,8 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   `src/app/(tabs)/layout.tsx`, `src/components/screen.tsx`,
   `src/components/tab-bar.tsx`, `src/lib/session-token.ts`,
   `src/lib/session.ts`, `src/app/login/{page,login-form,actions,safe-next}`,
-  `src/components/ui/input.tsx`, `package.json`,
+  `src/components/ui/input.tsx`, `src/proxy.ts`, `.env.example`,
+  `.gitignore`, `package.json`,
   `package-lock.json`
 
 - `next.config.ts`, `tsconfig.json` (adds `webworker` lib), `package.json`,
@@ -325,6 +338,11 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 
 ## Open questions / blockers
 
+- **Owner: set `APP_PASSWORD`** (pick a strong one). Add
+  `APP_PASSWORD="…"` to `.env.development.local` for `npm run dev`, and in
+  Vercel → Settings → Environment Variables for Production and Preview.
+  Until then the app shows only the sign-in page, and signing in fails
+  with "APP_PASSWORD is missing"
 - Q1–Q7, Q10–Q12 in `docs/open-questions.md`
 - **Remaining `npm audit` advisory (moderate):** `semver` inside
   `@serwist/turbopack`, no fix available yet. Build-time only; re-check
@@ -354,5 +372,5 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 
 ## Next step
 
-Password gate: `src/proxy.ts` plus a `/login` page that sets an httpOnly
-cookie (sub-branch `feat/app-shell-gate`).
+Owner sets `APP_PASSWORD` (see blockers). Then the next Phase 2 item:
+offline fallback page wired into `sw.ts`.
