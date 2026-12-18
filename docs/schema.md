@@ -1,12 +1,16 @@
 # Database schema
 
 The database schema. **Implemented in `src/db/schema.ts`**; the first
-migration is `drizzle/0000_init.sql` (generated, not yet applied to Neon).
+migration is `drizzle/0000_init.sql` (applied to the Neon `dev` branch
+2026-12-18; `main` gets it on the first production deploy).
 When the schema changes, update this file, `src/db/schema.ts` and a new
 migration (`npm run db:generate`) in the same commit, and keep the summary
 in CLAUDE.md ("Data model") in step.
 
 - Postgres on Neon, accessed only through Drizzle (no raw SQL).
+- Our tables live in the `public` schema. Neon also created a `neon_auth`
+  schema (9 tables, from the Neon Auth feature the Vercel integration
+  turns on). It is not ours: unused, not in our migrations, leave it alone.
 - Single user: no `user_id` column anywhere.
 - 9 tables. Snake_case column names in the database.
 
