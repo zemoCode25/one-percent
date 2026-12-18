@@ -63,8 +63,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-sans);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
@@ -127,6 +126,57 @@
   --radius-card: 20px;
   --radius-streak: 22px;
   --radius-sheet: 32px;
+
+  /*
+   * Type scale: design/DESIGN.md §3, one utility per role (size, line
+   * height, tracking, weight). Ranges in DESIGN.md use their midpoint;
+   * override weight with font-* where a row needs 600 vs 700. Eyebrow also
+   * needs `uppercase`; Meta usually `text-muted-foreground`. Numbers that
+   * change add `tabular-nums`.
+   */
+  --text-display: 104px; /* "Upper" on Train */
+  --text-display--line-height: 0.9;
+  --text-display--letter-spacing: -0.06em;
+  --text-display--font-weight: 800;
+  --text-hero: 78px; /* streak "12", in lime on deep green */
+  --text-hero--line-height: 0.9;
+  --text-hero--letter-spacing: -0.06em;
+  --text-hero--font-weight: 800;
+  --text-session: 56px; /* session header title, white */
+  --text-session--line-height: 0.95;
+  --text-session--letter-spacing: -0.055em;
+  --text-session--font-weight: 800;
+  --text-stat: 50px; /* big stat, 46–54: "84%", best set */
+  --text-stat--line-height: 1;
+  --text-stat--letter-spacing: -0.05em;
+  --text-stat--font-weight: 800;
+  --text-title: 40px; /* screen title: Today / Train / Progress */
+  --text-title--line-height: 1.05;
+  --text-title--letter-spacing: -0.045em;
+  --text-title--font-weight: 800;
+  --text-task: 32px; /* task input: "What needs doing?" */
+  --text-task--line-height: 1.1;
+  --text-task--letter-spacing: -0.04em;
+  --text-task--font-weight: 800;
+  --text-sheet: 28px; /* sheet title: Weekly Schedule */
+  --text-sheet--line-height: 1.1;
+  --text-sheet--letter-spacing: -0.04em;
+  --text-sheet--font-weight: 800;
+  --text-section: 22px; /* section: Tasks */
+  --text-section--line-height: 1.2;
+  --text-section--letter-spacing: -0.03em;
+  --text-section--font-weight: 800;
+  --text-row: 18px; /* row title, 17–19 / 600–700: todo, exercise name */
+  --text-row--line-height: 1.3;
+  --text-row--letter-spacing: -0.02em;
+  --text-row--font-weight: 650;
+  --text-meta: 14.5px; /* meta, 14–15 / 500: "Scheduled · 5 exercises" */
+  --text-meta--line-height: 1.4;
+  --text-meta--font-weight: 500;
+  --text-eyebrow: 12px; /* eyebrow, caps: SATURDAY 6 SEPTEMBER */
+  --text-eyebrow--line-height: 1.3;
+  --text-eyebrow--letter-spacing: 0.09em;
+  --text-eyebrow--font-weight: 700;
 
   /* DESIGN.md spacing: px-gutter, gap-cards, p-card, h-primary, h-logger */
   --spacing-gutter: 24px;

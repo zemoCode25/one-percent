@@ -41,7 +41,7 @@ commands, and re-running the seed changes nothing.
 ### Phase 2 — App shell
 
 - [x] `shadcn` init; tokens from `design/DESIGN.md` §2 in `globals.css`
-- [ ] Plus Jakarta Sans via `next/font/google` mapped to `--font-sans`;
+- [x] Plus Jakarta Sans via `next/font/google` mapped to `--font-sans`;
       type scale from DESIGN.md §3
 - [ ] Bottom tab bar with safe-area padding; route stubs `/`, `/train`,
       `/progress` (tab count: Q6)
