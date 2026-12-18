@@ -6,8 +6,12 @@ Phase 2 — App shell (see `docs/roadmap.md`)
 
 ## Status
 
-**In progress** on branch `feat/app-shell`, with sub-branches per task
-(`feat/app-shell-tabs`, `feat/app-shell-gate`) merged back into it. Phase 1 — Data layer is
+**In progress.** Work happens on `feat/app-shell`, with a sub-branch per
+task (`feat/app-shell-tabs`, `feat/app-shell-gate`) merged back into it.
+After a review (code, build, 32 gate/login checks) the owner had it
+fast-forwarded into `main` on 2026-12-18: done so far are tokens, font,
+route stubs, tab bar and the password gate. Still open in Phase 2: the
+offline page and the first Vercel deploy. Phase 1 — Data layer is
 **done**, confirmed by the owner on 2026-12-18 (`523dd08`), and merged to
 `main`.
 
