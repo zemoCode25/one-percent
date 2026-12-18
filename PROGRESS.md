@@ -75,6 +75,17 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   layout pads content clear of it. Verified: build, `tsc`, lint pass;
   served HTML marks only the current tab; screenshots of all three tabs in
   390px frames show the bar, labels and active state as designed.
+  (`24259ab`, merged into `feat/app-shell`)
+- **Session code for the password gate** (2026-12-18,
+  `feat/app-shell-gate`). `src/lib/session-token.ts`: stateless token
+  `<expiry>.<HMAC-SHA256(APP_PASSWORD, payload)>`, 180-day expiry,
+  constant-time compare; Web Crypto only, so the proxy can use it.
+  `src/lib/session.ts` (server-only): `checkPassword`, `isAuthenticated`,
+  `requireAuth` (for Server Actions), `startSession` (httpOnly,
+  SameSite=Lax, Secure in production). Verified: 13 scripted checks pass
+  (fresh, near-expiry, expired, wrong secret, extended expiry, tampered
+  signature, missing/garbage/extra-segment tokens, compare helper); `tsc`
+  and lint pass.
 
 ### Phase 1 — Data layer (done, confirmed 2026-12-18)
 
@@ -221,7 +232,8 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   `src/components/ui/button.tsx`, `src/app/layout.tsx`,
   `src/app/(tabs)/{page,train/page,progress/page}.tsx`,
   `src/app/(tabs)/layout.tsx`, `src/components/screen.tsx`,
-  `src/components/tab-bar.tsx`, `package.json`,
+  `src/components/tab-bar.tsx`, `src/lib/session-token.ts`,
+  `src/lib/session.ts`, `package.json`,
   `package-lock.json`
 
 - `next.config.ts`, `tsconfig.json` (adds `webworker` lib), `package.json`,
@@ -259,6 +271,13 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   for the current tab; lime is reserved for state.
 - **Tab screens in a `(tabs)` route group:** `/login` sits outside it, so
   it gets no tab bar, without a second root layout.
+- **Password gate session: signed stateless cookie, one env var.** The
+  cookie is `<expiry>.<HMAC>` keyed by `APP_PASSWORD`: no session table,
+  no extra secret to manage, and changing the password signs every
+  device out. The password is never stored in the cookie. Unset
+  `APP_PASSWORD` fails closed (nobody can sign in).
+- **`requireAuth()` in Server Actions as well as the proxy:** Next 16's
+  docs warn a proxy matcher can miss Server Function POSTs.
 - **Light theme only:** shadcn's `.dark` block removed; dark theme is a
   roadmap "Later" item.
 
