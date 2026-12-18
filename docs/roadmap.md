@@ -30,7 +30,7 @@ when every box is ticked. If an item depends on an open question (Q#, see
 - [x] `src/db/index.ts`: Neon client + Drizzle instance (server-only)
 - [x] First migration generated (`drizzle/0000_init.sql`) and applied to
       the Neon `dev` branch (`main` gets it on the first production deploy)
-- [ ] Seed script (`npm run db:seed`): 16 exercises, 16 program rows (from
+- [x] Seed script (`npm run db:seed`): 16 exercises, 16 program rows (from
       `exercises.group`), 7 schedule rows, default goals. Insert-only: adds
       what's missing, never overwrites in-app edits; a re-run inserts
       nothing (see `docs/schema.md` → Seeding)

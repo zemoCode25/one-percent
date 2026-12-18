@@ -8,8 +8,9 @@ Phase 1 — Data layer (see `docs/roadmap.md`)
 
 **In progress.** The Neon `dev` branch exists (created 2026-12-18, parent
 `main`, auto-delete never) and `.env.development.local` points at it.
-`0000_init` is applied to `dev`; Neon `main` is still empty. Seeding
-`dev` is next. Work is on branch `chore/neondb` (pushed).
+`0000_init` is applied to `dev` and `dev` is seeded; Neon `main` is
+still empty. **All Phase 1 items are done; waiting for the owner to confirm
+the phase.** Work is on branch `chore/neondb` (pushed).
 
 Phase 0 — Foundation is **done**, confirmed by the owner on 2026-12-16
 (`0cc3fff`). All work is on `main` and pushed; `chore/setup` points to the
@@ -35,7 +36,7 @@ same commit.
    again → nothing applied. Check 9 tables + 8 enums (scratchpad query) and
    the owner sees them on `dev`, none on `main`. Tick the roadmap item;
    commit + push + PROGRESS.md.
-4. **Seed `dev`:** `npm run db:seed` → 16 exercises, 16 program rows (9
+4. ~~**Seed `dev`:**~~ done 2026-12-18 (see Completed). `npm run db:seed` → 16 exercises, 16 program rows (9
    upper, 7 lower), 7 schedule rows, 2 goals. Second run → 0 everywhere.
    Edit one target in `npm run db:studio`, re-seed, value stays. Tick the
    roadmap item; commit + push + PROGRESS.md.
@@ -79,8 +80,14 @@ same commit.
   all tables empty, 1 row in `drizzle.__drizzle_migrations`. A second
   `db:migrate` applied nothing (still 1 row).
 - Seed script `src/db/seed.ts` + `npm run db:seed` (`tsx` added as a dev
-  dependency). Typecheck and lint clean. **Written, not run yet**: it
-  runs against `dev` in To-do step 4.
+  dependency). Typecheck and lint clean (`be28995`).
+- **`dev` seeded** (2026-12-18). First run: 16 exercises, 9 upper + 7
+  lower program rows, 7 schedule rows, 2 goals. Second run: 0 everywhere.
+  Values checked against the CLAUDE.md seed tables (targets, sections,
+  0-based program order, Mon Upper … Sun rest, goals 5 and 35; step 2.5,
+  rest 120 s). Edit-survival check: raised Pec Dec's target and removed
+  Ab Crunches from the upper program, re-seeded: 0 inserted, both edits
+  kept. Then restored to the seed values.
 
 ### Phase 0 — Foundation (done)
 
@@ -238,4 +245,5 @@ same commit.
 
 ## Next step
 
-To-do step 4: `npm run db:seed` on `dev` and verify (see To-do above).
+To-do step 5: the owner confirms Phase 1 is done; then mark it in the
+roadmap and here, fast-forward `main` to `chore/neondb` and push.
