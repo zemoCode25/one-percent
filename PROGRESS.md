@@ -66,6 +66,15 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   `text-title` heading. Page titles use a template ("Train · onepercent").
   Verified: `next build` lists the three routes; `next start` serves each
   with 200, the right `<title>` and `<h1>`; `tsc` and lint pass.
+  (`99261c1`)
+- **Bottom tab bar** (2026-12-18, `feat/app-shell-tabs`). Today · Train ·
+  Progress (3 tabs per CLAUDE.md; Calendar waits on Q5/Q6), Lucide icons,
+  fixed to the bottom: white, hairline top border, 70px bar plus
+  `env(safe-area-inset-bottom)` (100px on iPhone, per DESIGN.md). Active
+  tab deep green with `aria-current="page"`, others `muted-2`. The tabs
+  layout pads content clear of it. Verified: build, `tsc`, lint pass;
+  served HTML marks only the current tab; screenshots of all three tabs in
+  390px frames show the bar, labels and active state as designed.
 
 ### Phase 1 — Data layer (done, confirmed 2026-12-18)
 
@@ -211,7 +220,8 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 - Phase 2: `components.json`, `src/app/globals.css`, `src/lib/utils.ts`,
   `src/components/ui/button.tsx`, `src/app/layout.tsx`,
   `src/app/(tabs)/{page,train/page,progress/page}.tsx`,
-  `src/components/screen.tsx`, `package.json`,
+  `src/app/(tabs)/layout.tsx`, `src/components/screen.tsx`,
+  `src/components/tab-bar.tsx`, `package.json`,
   `package-lock.json`
 
 - `next.config.ts`, `tsconfig.json` (adds `webworker` lib), `package.json`,
@@ -245,6 +255,10 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   "Task input" is `text-task`, because `text-input` would clash with the
   `input` colour token. No mono font (DESIGN.md has none); Tailwind's
   default stack stays.
+- **Active tab is deep green, not lime:** DESIGN.md's tab bar uses green
+  for the current tab; lime is reserved for state.
+- **Tab screens in a `(tabs)` route group:** `/login` sits outside it, so
+  it gets no tab bar, without a second root layout.
 - **Light theme only:** shadcn's `.dark` block removed; dark theme is a
   roadmap "Later" item.
 
@@ -296,5 +310,5 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 
 ## Next step
 
-Bottom tab bar (3 tabs per CLAUDE.md, Q6) with safe-area padding, in
-`src/app/(tabs)/layout.tsx`; then the password gate.
+Password gate: `src/proxy.ts` plus a `/login` page that sets an httpOnly
+cookie (sub-branch `feat/app-shell-gate`).
