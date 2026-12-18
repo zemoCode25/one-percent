@@ -234,8 +234,15 @@ same commit.
   point at `main`; verify in Phase 2 and correct `docs/schema.md` /
   roadmap. The production-only migrate gate stays as a safeguard
 - **`next start` locally won't see the database:** `.env.development.local`
-  is only loaded in dev; local production-mode testing will need the vars
-  in `.env.local` or `.env.production.local`
+  is only loaded in dev; local production-mode testing will need the `dev`
+  branch URLs in `.env.production.local` (never `main`'s)
+- **`.env.development.local` still has ~24 Vercel-pulled vars for `main`**
+  (`POSTGRES_URL`, `PGHOST`, …) and unused services. Our code reads only
+  `DATABASE_URL`/`DATABASE_URL_UNPOOLED` (`dev`). Recommended: owner trims
+  the file to those two lines so nothing local can reach `main`
+- **`neon_auth` schema** (9 tables) exists on `main` and `dev`, from Neon
+  Auth enabled by the Vercel integration. Not ours, unused; noted in
+  `docs/schema.md`
 - **App name:** the code uses "onepercent"; DESIGN.md calls it "Daily"
 - **Default weekly workout goal:** the prototype uses 5 (matches the
   schedule); not confirmed for the seed

@@ -8,6 +8,9 @@ migration (`npm run db:generate`) in the same commit, and keep the summary
 in CLAUDE.md ("Data model") in step.
 
 - Postgres on Neon, accessed only through Drizzle (no raw SQL).
+- Our tables live in the `public` schema. Neon also created a `neon_auth`
+  schema (9 tables, from the Neon Auth feature the Vercel integration
+  turns on). It is not ours: unused, not in our migrations, leave it alone.
 - Single user: no `user_id` column anywhere.
 - 9 tables. Snake_case column names in the database.
 

@@ -209,5 +209,7 @@ animations. iOS safe-area padding on the tab bar.
   `src/db/schema.ts` (never hand-write SQL)
 - `npm run db:migrate`: apply pending migrations to the database in
   `.env.development.local` (uses `DATABASE_URL_UNPOOLED`)
+- `npm run db:seed`: insert-only seed (exercises, programs, schedule,
+  goals); never overwrites in-app edits, safe to re-run
 - `npm run db:check` / `npm run db:studio`: migration consistency check /
   browse the data

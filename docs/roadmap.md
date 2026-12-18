@@ -50,9 +50,11 @@ commands, and re-running the seed changes nothing.
       `/manifest.webmanifest`, `/serwist/*`, `/icons/*` and the login page
 - [ ] Offline fallback page wired into `sw.ts`
 - [ ] Production migrations on deploy: the Vercel build runs `db:migrate`
-      only when `VERCEL_ENV=production`, then `next build`. Preview
-      deployments point at `main` too, so an unconditional migrate would
-      apply unmerged schema to production. Seed `main` once on first deploy
+      only when `VERCEL_ENV=production`, then `next build`. Check which
+      database previews use: the Neon console says each Vercel preview gets
+      its own branch; if any preview uses `main`, an unconditional migrate
+      would apply unmerged schema to production. Seed `main` once on first
+      deploy
 - [ ] First Vercel deploy with env vars; install on iPhone over HTTPS
 
 **Done when:** the deployed app asks for the password, installs to the
