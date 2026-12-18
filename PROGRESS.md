@@ -47,7 +47,18 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   `@tailwindcss/postcss` against a sample of every new class (all
   generate, e.g. `.rounded-card { border-radius: 20px }`); `tsc`, lint
   and `next build` pass; `npm audit` unchanged (only the Serwist
-  `semver` advisory).
+  `semver` advisory). (`c36f8bb`)
+- **Plus Jakarta Sans + DESIGN.md §3 type scale** (2026-12-18). Font via
+  `next/font/google` (variable font, self-hosted, `--font-jakarta` on
+  `<html>`) mapped to `--font-sans`; Geist removed. One utility per type
+  role: `text-display` 104, `text-hero` 78, `text-session` 56,
+  `text-stat` 50, `text-title` 40, `text-task` 32, `text-sheet` 28,
+  `text-section` 22, `text-row` 18, `text-meta` 14.5, `text-eyebrow` 12,
+  each with DESIGN.md's tracking and weight. Verified: every utility
+  compiles with the right size/line-height/tracking/weight; `tsc`, lint,
+  `next build` pass; `next start`: `<html>` carries the font class,
+  `--font-jakarta` resolves to "Plus Jakarta Sans", `--font-sans` uses
+  it, and the woff2 files are served (200, `font/woff2`).
 
 ### Phase 1 — Data layer (done, confirmed 2026-12-18)
 
@@ -191,7 +202,8 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 ## Files touched
 
 - Phase 2: `components.json`, `src/app/globals.css`, `src/lib/utils.ts`,
-  `src/components/ui/button.tsx`, `package.json`, `package-lock.json`
+  `src/components/ui/button.tsx`, `src/app/layout.tsx`, `package.json`,
+  `package-lock.json`
 
 - `next.config.ts`, `tsconfig.json` (adds `webworker` lib), `package.json`,
   `package-lock.json`, `.gitignore`
@@ -217,6 +229,13 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   (shadcn uses "muted" for the surface), `border`/`input` = hairline,
   `accent` = lime tint, `ring` = green-soft. Destructive keeps shadcn's
   red (DESIGN.md has none).
+- **Type scale as named Tailwind text utilities** (`text-display` …
+  `text-eyebrow`), each setting size, line height, tracking and weight:
+  one class per DESIGN.md role. Ranges use the midpoint (Big stat 50,
+  Row 18 / 650, Meta 14.5); override with `font-*` where needed.
+  "Task input" is `text-task`, because `text-input` would clash with the
+  `input` colour token. No mono font (DESIGN.md has none); Tailwind's
+  default stack stays.
 - **Light theme only:** shadcn's `.dark` block removed; dark theme is a
   roadmap "Later" item.
 
@@ -268,5 +287,6 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 
 ## Next step
 
-Phase 2, second item: Plus Jakarta Sans via `next/font/google` mapped to
-`--font-sans`, and the DESIGN.md §3 type scale.
+Phase 2, third item: bottom tab bar with safe-area padding and route stubs
+`/`, `/train`, `/progress` (tab count is Q6: 3 tabs per CLAUDE.md unless
+the owner decides otherwise).
