@@ -97,7 +97,15 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   off-site `next` becomes `/`, wrong password shows the error and sets no
   cookie, right password 303s to `/train` with `op_session` (HttpOnly,
   SameSite=Lax, Path=/, Max-Age 180 days, Secure), signed-in `/login`
-  redirects to `next`.
+  redirects to `next`. (`6c5b152`)
+- **`cn` taught our design tokens** (2026-12-18). Found from a login
+  screenshot: "Sign in" rendered at shadcn's 14px, not `text-row`. `cn`
+  didn't know `text-row` is a font size, `h-primary` a height or
+  `rounded-card` a radius, so shadcn's defaults survived and CSS order
+  decided. `src/lib/utils.ts` now builds `cn` with `createCn` extending
+  the `text`, `spacing` and `radius` theme scales; `button.tsx` and
+  `input.tsx` import it. Verified: 7 merge cases pass; screenshot shows
+  the button at 18px bold; build, `tsc`, lint pass.
 
 ### Phase 1 — Data layer (done, confirmed 2026-12-18)
 
@@ -291,6 +299,10 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   `APP_PASSWORD` fails closed (nobody can sign in).
 - **`requireAuth()` in Server Actions as well as the proxy:** Next 16's
   docs warn a proxy matcher can miss Server Function POSTs.
+- **`cn` extended with our token names** (`src/lib/utils.ts`). Keep its
+  lists in step with `globals.css`. Gotcha: `shadcn add` generates
+  `import { cn } from "cn"`; switch each new component to
+  `@/lib/utils`.
 - **Light theme only:** shadcn's `.dark` block removed; dark theme is a
   roadmap "Later" item.
 
