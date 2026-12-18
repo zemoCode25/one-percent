@@ -1,8 +1,63 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
+/* No dark theme yet (roadmap "Later"); shadcn's dark: variants stay inert. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design tokens: design/DESIGN.md §2. Raw brand values live here once;
+ * everything else refers to them. Lime marks state only (active, done,
+ * primary fill, selected); deep green is all primary text and dark
+ * surfaces; lime text only ever sits on deep green.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --lime: #80e142;
+  --lime-tint: #eaf7dd;
+  --lime-line: #cfeab6;
+  --green: #163300;
+  --green-soft: #3e5a2a;
+  --bg: #fafbf5;
+  --white: #ffffff;
+  --hair: #e6e8df;
+  --field: #f3f4ef;
+  --chip: #f1f2ec;
+  --muted-text: #8c9088; /* DESIGN.md --muted */
+  --muted-2: #b3b6ae;
+  --i0: #ecede6;
+  --i1: #ddf3cb;
+  --i2: #bce89a;
+  --i3: #9de06c;
+  --i4: #80e142;
+  --backdrop: rgba(22, 51, 0, 0.34);
+
+  /* shadcn semantic tokens, mapped onto the brand */
+  --background: var(--bg);
+  --foreground: var(--green);
+  --card: var(--white);
+  --card-foreground: var(--green);
+  --popover: var(--white);
+  --popover-foreground: var(--green);
+  --primary: var(--lime); /* primary fill: deep green text on lime */
+  --primary-foreground: var(--green);
+  --secondary: var(--field);
+  --secondary-foreground: var(--green);
+  --muted: var(--field); /* shadcn: muted = surface, muted-foreground = text */
+  --muted-foreground: var(--muted-text);
+  --accent: var(--lime-tint);
+  --accent-foreground: var(--green);
+  --destructive: oklch(0.577 0.245 27.325); /* not in DESIGN.md; shadcn default */
+  --border: var(--hair);
+  --input: var(--hair);
+  --ring: var(--green-soft);
+  --chart-1: var(--lime);
+  --chart-2: var(--green);
+  --chart-3: var(--i3);
+  --chart-4: var(--i2);
+  --chart-5: var(--muted-text);
+
+  /* Radius: field 16 is the base; card/streak/sheet have their own tokens */
+  --radius: 1rem;
 }
 
 @theme inline {
@@ -10,17 +65,85 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  /* Brand colours as utilities: bg-lime, text-green, border-hair, bg-i3 … */
+  --color-lime: var(--lime);
+  --color-lime-tint: var(--lime-tint);
+  --color-lime-line: var(--lime-line);
+  --color-green: var(--green);
+  --color-green-soft: var(--green-soft);
+  --color-hair: var(--hair);
+  --color-field: var(--field);
+  --color-chip: var(--chip);
+  --color-muted-2: var(--muted-2);
+  --color-i0: var(--i0);
+  --color-i1: var(--i1);
+  --color-i2: var(--i2);
+  --color-i3: var(--i3);
+  --color-i4: var(--i4);
+  --color-backdrop: var(--backdrop);
+  /* Calendar event tints (Q5): low-saturation so they never compete with lime */
+  --color-event-sage: #e3ebd9;
+  --color-event-stone: #ecebe4;
+  --color-event-sand: #f2ead8;
+  --color-event-mist: #e1e8ea;
+  --color-event-sage-bar: #a9c28f;
+  --color-event-stone-bar: #c4c1b2;
+  --color-event-sand-bar: #d9c497;
+  --color-event-mist-bar: #a3bcc3;
+
+  /* shadcn's radius scale, derived from --radius (16px) */
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  /* DESIGN.md radii by name: rounded-field / -card / -streak / -sheet */
+  --radius-field: 16px;
+  --radius-card: 20px;
+  --radius-streak: 22px;
+  --radius-sheet: 32px;
+
+  /* DESIGN.md spacing: px-gutter, gap-cards, p-card, h-primary, h-logger */
+  --spacing-gutter: 24px;
+  --spacing-cards: 14px;
+  --spacing-card: 22px;
+  --spacing-primary: 62px;
+  --spacing-logger: 58px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
 }

@@ -6,8 +6,9 @@ Phase 2 — App shell (see `docs/roadmap.md`)
 
 ## Status
 
-**Not started.** Phase 1 — Data layer is **done**, confirmed by the owner
-on 2026-12-18 (`523dd08`). All work is on `main` and pushed.
+**In progress** on branch `feat/app-shell`. Phase 1 — Data layer is
+**done**, confirmed by the owner on 2026-12-18 (`523dd08`), and merged to
+`main`.
 
 - Neon `dev` branch (laptop, `.env.development.local`): migrated with
   `0000_init` and seeded.
@@ -31,6 +32,22 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   `DATABASE_*` lines (see blockers below).
 
 ## Completed
+
+### Phase 2 — App shell (in progress)
+
+- **shadcn initialised and DESIGN.md §2 tokens in `globals.css`**
+  (2026-12-18). `shadcn@4.24.1 init`: Radix base, Nova preset (Lucide
+  icons), CSS variables; added `components.json`, `src/lib/utils.ts`,
+  `src/components/ui/button.tsx`. Tokens: brand values once in `:root`
+  (`--lime`, `--green`, `--hair`, `--i0`–`--i4` …), shadcn's semantic
+  tokens mapped onto them, brand utilities (`bg-lime`, `text-green`,
+  `border-hair`, `bg-i3`, event tints), named radii (`rounded-field/
+  card/streak/sheet`) and spacing (`px-gutter`, `gap-cards`, `p-card`,
+  `h-primary`, `h-logger`). Verified: compiled `globals.css` with
+  `@tailwindcss/postcss` against a sample of every new class (all
+  generate, e.g. `.rounded-card { border-radius: 20px }`); `tsc`, lint
+  and `next build` pass; `npm audit` unchanged (only the Serwist
+  `semver` advisory).
 
 ### Phase 1 — Data layer (done, confirmed 2026-12-18)
 
@@ -173,6 +190,9 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 
 ## Files touched
 
+- Phase 2: `components.json`, `src/app/globals.css`, `src/lib/utils.ts`,
+  `src/components/ui/button.tsx`, `package.json`, `package-lock.json`
+
 - `next.config.ts`, `tsconfig.json` (adds `webworker` lib), `package.json`,
   `package-lock.json`, `.gitignore`
 - `public/` (starter SVGs removed; only `icons/` remains)
@@ -185,6 +205,20 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   `docs/schema.md`, `PROGRESS.md`
 - `drizzle.config.ts`, `src/db/schema.ts`, `src/db/index.ts`,
   `drizzle/0000_init.sql`, `drizzle/meta/*`, `src/db/seed.ts` (Phase 1)
+
+- **shadcn: Radix base, Nova preset:** DESIGN.md §4 maps sheets to
+  `Drawer` (vaul, built on Radix); Nova brings Lucide icons. The CLI's
+  default font (Geist) is replaced by Plus Jakarta Sans.
+- **`cn` package instead of `clsx` + `tailwind-merge`:** what
+  shadcn 4.x installs; maintained by shadcn (`shadcn-ui/cn`), checked.
+- **Tokens: brand values once, shadcn's names mapped onto them:**
+  `primary` = lime with deep green text (contrast rule), `muted` =
+  field surface and `muted-foreground` = DESIGN.md's `--muted` text
+  (shadcn uses "muted" for the surface), `border`/`input` = hairline,
+  `accent` = lime tint, `ring` = green-soft. Destructive keeps shadcn's
+  red (DESIGN.md has none).
+- **Light theme only:** shadcn's `.dark` block removed; dark theme is a
+  roadmap "Later" item.
 
 ## Ruled out / didn't work
 
@@ -234,5 +268,5 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 
 ## Next step
 
-Start Phase 2 on a new branch: the first roadmap item, `shadcn` init with
-the tokens from `design/DESIGN.md` §2 in `globals.css`.
+Phase 2, second item: Plus Jakarta Sans via `next/font/google` mapped to
+`--font-sans`, and the DESIGN.md §3 type scale.
