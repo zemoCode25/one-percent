@@ -85,7 +85,19 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   SameSite=Lax, Secure in production). Verified: 13 scripted checks pass
   (fresh, near-expiry, expired, wrong secret, extended expiry, tampered
   signature, missing/garbage/extra-segment tokens, compare helper); `tsc`
-  and lint pass.
+  and lint pass. (`2fdb019`)
+- **Login page** (2026-12-18, `feat/app-shell-gate`). `/login` outside the
+  tab group: title, password field (shadcn `Input`, field style), lime
+  Sign in button, error line. Server Action `login` checks the password,
+  pauses 800 ms on a wrong one, sets the session cookie and redirects to
+  `next`, which `safeNext` limits to same-site paths. Already signed in →
+  straight to `next`. Verified: 11 `safeNext` cases pass; against
+  `next start` with a throwaway `APP_PASSWORD`, 13 checks pass by
+  submitting the form as a no-JS browser: page renders without tab bar,
+  off-site `next` becomes `/`, wrong password shows the error and sets no
+  cookie, right password 303s to `/train` with `op_session` (HttpOnly,
+  SameSite=Lax, Path=/, Max-Age 180 days, Secure), signed-in `/login`
+  redirects to `next`.
 
 ### Phase 1 — Data layer (done, confirmed 2026-12-18)
 
@@ -233,7 +245,8 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   `src/app/(tabs)/{page,train/page,progress/page}.tsx`,
   `src/app/(tabs)/layout.tsx`, `src/components/screen.tsx`,
   `src/components/tab-bar.tsx`, `src/lib/session-token.ts`,
-  `src/lib/session.ts`, `package.json`,
+  `src/lib/session.ts`, `src/app/login/{page,login-form,actions,safe-next}`,
+  `src/components/ui/input.tsx`, `package.json`,
   `package-lock.json`
 
 - `next.config.ts`, `tsconfig.json` (adds `webworker` lib), `package.json`,
