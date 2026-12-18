@@ -2,55 +2,37 @@
 
 ## Current phase
 
-Phase 1 — Data layer (see `docs/roadmap.md`)
+Phase 2 — App shell (see `docs/roadmap.md`)
 
 ## Status
 
-**In progress.** The Neon `dev` branch exists (created 2026-12-18, parent
-`main`, auto-delete never) and `.env.development.local` points at it.
-`0000_init` is applied to `dev` and `dev` is seeded; Neon `main` is
-still empty. **All Phase 1 items are done; waiting for the owner to confirm
-the phase.** Work is on branch `chore/neondb` (pushed).
+**Not started.** Phase 1 — Data layer is **done**, confirmed by the owner
+on 2026-12-18 (`523dd08`). All work is on `main` and pushed.
 
-Phase 0 — Foundation is **done**, confirmed by the owner on 2026-12-16
-(`0cc3fff`). All work is on `main` and pushed; `chore/setup` points to the
-same commit.
+- Neon `dev` branch (laptop, `.env.development.local`): migrated with
+  `0000_init` and seeded.
+- Neon `main` (production): still empty. The first production deploy in
+  Phase 2 migrates it and seeds it once.
 
-## To-do (prioritised, resume here)
+Phase 0 — Foundation is **done** (`0cc3fff`, confirmed 2026-12-16).
 
-1. ~~**Owner: create the Neon `dev` branch**~~ done 2026-12-18
-   - Vercel → Storage → neondb → Open in Neon Console → Branches → New
-     branch: name `dev`, parent `main`.
-   - Connect → branch `dev`: pooled string → `DATABASE_URL`; pooling off →
-     `DATABASE_URL_UNPOOLED`, both in `.env.development.local`. Never paste
-     them into chat.
-   - Delete `.env.local` (only `VERCEL_OIDC_TOKEN`). From now on never
-     `vercel env pull` into `.env.development.local`.
-2. ~~**Claude: confirm the swap without printing values.**~~ done: both
-   URLs moved to a new host, pooled/direct on the same endpoint. Compare a sha256
-   of each URL's hostname (first 12 hex) with the old `main` fingerprint;
-   both must differ:
-   - old `DATABASE_URL` host-sha `d1d06b8d5548`
-   - old `DATABASE_URL_UNPOOLED` host-sha `bcd1b3df05d7`
-3. ~~**Migrate `dev`:**~~ done 2026-12-18 (see Completed). `npm run db:migrate` applies `0000_init`; run it
-   again → nothing applied. Check 9 tables + 8 enums (scratchpad query) and
-   the owner sees them on `dev`, none on `main`. Tick the roadmap item;
-   commit + push + PROGRESS.md.
-4. ~~**Seed `dev`:**~~ done 2026-12-18 (see Completed). `npm run db:seed` → 16 exercises, 16 program rows (9
-   upper, 7 lower), 7 schedule rows, 2 goals. Second run → 0 everywhere.
-   Edit one target in `npm run db:studio`, re-seed, value stays. Tick the
-   roadmap item; commit + push + PROGRESS.md.
-5. **Phase 1 wrap-up:** ask the owner to confirm Phase 1 done; mark the
-   roadmap and this file (next: Phase 2); fast-forward `main` to
-   `chore/neondb` and push.
-6. **Then Phase 2 (app shell).** Includes the production-only
-   `db:migrate` in the Vercel build, seeding Neon `main` once on first
-   deploy, and an optional `npm run db:status` script (lists which
-   migrations the current database has run).
+## To-do carried into Phase 2
+
+On top of the Phase 2 items in `docs/roadmap.md`:
+
+- **Check which Neon branch Vercel previews use.** The Neon console says
+  each preview gets its own branch. Correct `docs/schema.md` → Database
+  workflow and the roadmap to match.
+- **Production-only `db:migrate` in the Vercel build** (already a roadmap
+  item), then **seed Neon `main` once** on the first deploy.
+- **Optional `npm run db:status`:** lists which migrations the current
+  database has run.
+- **Owner, optional:** trim `.env.development.local` to the two
+  `DATABASE_*` lines (see blockers below).
 
 ## Completed
 
-### Phase 1 — Data layer (in progress)
+### Phase 1 — Data layer (done, confirmed 2026-12-18)
 
 - Installed `@neondatabase/serverless` 1.2.2, `drizzle-orm` 0.45.4 and
   `server-only` (dependencies), `drizzle-kit` 0.31.11 (dev). `npm audit`
@@ -252,5 +234,5 @@ same commit.
 
 ## Next step
 
-To-do step 5: the owner confirms Phase 1 is done; then mark it in the
-roadmap and here, fast-forward `main` to `chore/neondb` and push.
+Start Phase 2 on a new branch: the first roadmap item, `shadcn` init with
+the tokens from `design/DESIGN.md` §2 in `globals.css`.
