@@ -96,7 +96,7 @@ once, and the grid reads only from `daily_activity`.
 - [x] Program editor (Settings → Program): each split's list in
       `program_exercises`; reorder, remove, add, for any split regardless of
       today
-- [ ] Per-exercise target and weight-step editing
+- [x] Per-exercise target and weight-step editing
 - [ ] Goal targets, kg/lb, theme (where preferences live: Q12)
 
 **Done when:** changing the schedule changes what Train and Today show for

@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { CloseButton } from "./close-button";
 import { AddExerciseView, ProgramEditor } from "./program-editor";
 import { upsertSchedule } from "./settings-actions";
+import { TargetView } from "./target-view";
 
 export type SettingsData = {
   todayDow: number;
@@ -29,11 +30,16 @@ export type SettingsData = {
 };
 
 /** The sheet's views stack: closing the top one returns to the one below. */
-type View = { kind: "settings" } | { kind: "program"; split: Split } | { kind: "add"; split: Split };
+type View =
+  | { kind: "settings" }
+  | { kind: "program"; split: Split }
+  | { kind: "add"; split: Split }
+  | { kind: "target"; id: number };
 
 // The settings sheet behind Train's gear (DESIGN.md "06 · Settings sheet").
 // One Drawer whose content is a stack of views (settings → program editor →
-// add exercise); the ✕ pops a view, swiping down closes the whole sheet.
+// add exercise or target); the ✕ pops a view, swiping down closes the whole
+// sheet.
 export function SettingsSheet({ data }: { data: SettingsData }) {
   const [open, setOpen] = useState(false);
   const [stack, setStack] = useState<View[]>([{ kind: "settings" }]);
@@ -110,6 +116,7 @@ export function SettingsSheet({ data }: { data: SettingsData }) {
               onBack={pop}
               onSwitch={(split) => setStack((s) => [...s.slice(0, -1), { kind: "program", split }])}
               onAdd={() => push({ kind: "add", split: view.split })}
+              onTarget={(id) => push({ kind: "target", id })}
             />
           )}
 
@@ -122,10 +129,20 @@ export function SettingsSheet({ data }: { data: SettingsData }) {
               onBack={pop}
             />
           )}
+
+          {view.kind === "target" && byId.has(view.id) && (
+            <TargetExercise exercise={byId.get(view.id)!} unit={data.unit} onBack={pop} />
+          )}
         </div>
       </DrawerContent>
     </Drawer>
   );
+}
+
+/** Keyed on the saved target so the draft resets once a save lands. */
+function TargetExercise({ exercise, unit, onBack }: { exercise: ExerciseInfo; unit: WeightUnit; onBack: () => void }) {
+  const key = [exercise.id, exercise.targetSets, exercise.targetReps, exercise.targetWeightKg, exercise.weightStepKg].join();
+  return <TargetView key={key} exercise={exercise} unit={unit} onBack={onBack} />;
 }
 
 const OPTIONS: (Split | null)[] = ["upper", "lower", null];
