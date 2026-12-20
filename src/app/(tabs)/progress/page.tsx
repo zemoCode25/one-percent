@@ -1,14 +1,21 @@
 import type { Metadata } from "next";
 import { Screen } from "@/components/screen";
+import { getActivity } from "@/lib/activity-reads";
+import { buildGrid } from "@/lib/grid";
+import { requireAuth } from "@/lib/session";
+import { ActivityGrid } from "./activity-grid";
 
 export const metadata: Metadata = { title: "Progress" };
 
-// Progress: contribution grid, trend, goals and exercise charts. Built in
-// Phases 4 and 7; this is the route stub for the app shell.
-export default function ProgressPage() {
+// Progress: the activity grid (Phase 4). The trend, goals and exercise
+// charts arrive in Phase 7.
+export default async function ProgressPage() {
+  await requireAuth();
+  const activity = await getActivity();
+  const grid = buildGrid(activity.rows, activity.today, activity.restDaysOfWeek);
   return (
     <Screen title="Progress">
-      <p className="text-meta text-muted-foreground">Charts arrive in Phase 7.</p>
+      <ActivityGrid grid={grid} />
     </Screen>
   );
 }
