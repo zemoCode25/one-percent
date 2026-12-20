@@ -1,10 +1,12 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import type { TodayTodo } from "@/lib/todos";
 import { cn } from "@/lib/utils";
-import { completeTodo, uncompleteTodo } from "./todo-actions";
+import { completeTodo, uncompleteTodo, type TodoResult } from "./todo-actions";
+
+const OFFLINE = "No connection. The change wasn't saved.";
 
 // Today's tasks (DESIGN.md §5 "01 · Today"): a "Tasks" header with an
 // "n of m" count that ticks when it changes, and one row per todo with a
@@ -12,10 +14,11 @@ import { completeTodo, uncompleteTodo } from "./todo-actions";
 // muted-2; high priority shows a small deep-green dot.
 //
 // Checking is optimistic: the row flips at once and the server action runs
-// in a transition. If the action fails, React drops the optimistic state and
-// the row returns to what the server last rendered.
+// in a transition. If the save fails, the optimistic state is dropped when
+// the transition ends (the row flips back) and a short message explains why.
 export function TaskList({ todos }: { todos: TodayTodo[] }) {
   const [, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
   const [items, setDone] = useOptimistic(todos, (state, change: { id: number; done: boolean }) =>
     state.map((t) => (t.id === change.id ? { ...t, done: change.done } : t)),
   );
@@ -24,7 +27,15 @@ export function TaskList({ todos }: { todos: TodayTodo[] }) {
   function toggle(todo: TodayTodo) {
     startTransition(async () => {
       setDone({ id: todo.id, done: !todo.done });
-      await (todo.done ? uncompleteTodo(todo.id) : completeTodo(todo.id));
+      let result: TodoResult;
+      try {
+        result = await (todo.done ? uncompleteTodo(todo.id) : completeTodo(todo.id));
+      } catch {
+        // The request never reached the server (offline): don't let it reach
+        // the error boundary; the row flips back when the transition ends.
+        result = { ok: false, error: OFFLINE };
+      }
+      setError(result.ok ? null : result.error);
     });
   }
 
@@ -43,6 +54,12 @@ export function TaskList({ todos }: { todos: TodayTodo[] }) {
           </span>
         )}
       </div>
+
+      {error && (
+        <p role="alert" className="mb-3 text-meta text-destructive">
+          {error}
+        </p>
+      )}
 
       {items.length === 0 ? (
         <p className="rounded-[18px] border-[1.5px] border-dashed border-[#D7D9D0] p-7 text-center text-meta text-muted-foreground">

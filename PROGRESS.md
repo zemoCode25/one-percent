@@ -91,6 +91,17 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
   done-today shown, yesterday's done hidden; oldest first; counts 1 of 4
   → 2 of 4; one priority dot; optimistic flip; complete, uncomplete and
   reload all persist in the database).
+- **Failure handling for todos** (2026-12-20). The actions return
+  `{ ok, error }` instead of throwing on a database error (logged
+  server-side; "Couldn't save. Check your connection and try again.").
+  The task list also catches a request that never reaches the server
+  (offline): the row flips back and "No connection. The change wasn't
+  saved." shows. `src/app/(tabs)/error.tsx` catches a screen that can't
+  load (database unreachable) with "Couldn't load this" and Try again,
+  keeping the tab bar. Found when the network dropped mid-test: the
+  insert error reached the error boundary. Verified in Chrome: offline
+  toggle (no error screen, row reverts, message) and a server with an
+  unreachable database (error screen, tab bar kept).
 
 ### Phase 2 — App shell (in progress)
 
