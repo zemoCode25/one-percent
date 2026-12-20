@@ -149,6 +149,13 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   `dev` branch → migrate no-op, seed skipped, exit 0; full
   `build:vercel` as a preview build passes. On Vercel, a preview build
   (Node 24, Ready) logged the `main` fingerprints and skipped. (`53976f5`)
+- **`APP_PASSWORD` set and guarded** (2026-12-20). A random 32-character
+  value is set in Vercel (Production, Preview; Secret) and in
+  `.env.development.local` (the owner reads it there; never printed).
+  `scripts/predeploy.ts` now fails a production build if `APP_PASSWORD` is
+  missing, since the gate fails closed and the deploy would be unusable.
+  Verified: production without it → exit 1; preview → skips; production
+  against `dev` → migrate no-op, seed skipped, exit 0.
 - **Security headers + noindex** (2026-12-20). `next.config.ts`:
   `poweredByHeader: false`; on every path `X-Content-Type-Options:
   nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy:

@@ -47,6 +47,13 @@ if (env !== "production") {
   process.exit(0);
 }
 
+// Fail fast: without APP_PASSWORD the gate in src/proxy.ts locks everyone out
+// (it fails closed), so a deploy would ship an app nobody can sign in to.
+if (!process.env.APP_PASSWORD) {
+  console.error("[predeploy] production build without APP_PASSWORD; set it in Vercel → Settings → Environment Variables");
+  process.exit(1);
+}
+
 if (!process.env.DATABASE_URL_UNPOOLED && !process.env.DATABASE_URL) {
   console.error("[predeploy] production build without DATABASE_URL(_UNPOOLED); refusing to continue");
   process.exit(1);
