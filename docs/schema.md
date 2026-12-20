@@ -281,7 +281,7 @@ would overwrite the dev URLs with production's).
 
 | Would add | Waiting on |
 | --------- | ---------- |
-| `settings` table (kg/lb, theme) | Q12; placeholder is a cookie |
+| `settings` table (kg/lb, theme) | Q12; kg/lb lives in the `op_unit` cookie (`src/lib/prefs.ts`) |
 | `events`, `event_reminders`, `push_subscriptions`, `todos.due_time` | Q5 (Calendar tab) |
 
 ## Change log

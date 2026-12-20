@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Screen } from "@/components/screen";
+import { getWeightUnit } from "@/lib/prefs";
 import { requireAuth } from "@/lib/session";
 import { SPLIT_LABEL } from "@/lib/training";
 import { getTrainingSetup } from "@/lib/training-reads";
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Train" };
 // and the session itself arrive in Phase 6. The gear opens the settings sheet.
 export default async function TrainPage() {
   await requireAuth();
-  const setup = await getTrainingSetup();
+  const [setup, unit] = await Promise.all([getTrainingSetup(), getWeightUnit()]);
   const split = setup.schedule[setup.todayDow];
   const count = split ? setup.programs[split].length : 0;
 
@@ -26,7 +27,8 @@ export default async function TrainPage() {
             schedule: setup.schedule,
             programs: setup.programs,
             exercises: setup.exercises,
-            unit: "kg",
+            goals: setup.goals,
+            unit,
           }}
         />
       }

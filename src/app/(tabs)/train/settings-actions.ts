@@ -8,10 +8,11 @@
 import { and, eq, gte, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
-import { dailyActivity, exercises, programExercises, workoutSchedule } from "@/db/schema";
+import { dailyActivity, exercises, goals, programExercises, workoutSchedule } from "@/db/schema";
 import { appTimeZone, localDate } from "@/lib/day";
+import { setWeightUnitCookie } from "@/lib/prefs";
 import { requireAuth } from "@/lib/session";
-import { parseProgram, parseSchedule, parseTarget } from "@/lib/training";
+import { parseGoals, parseProgram, parseSchedule, parseTarget } from "@/lib/training";
 
 export type SettingsResult = { ok: true } | { ok: false; error: string };
 
@@ -101,4 +102,29 @@ export async function updateExerciseTarget(input: unknown): Promise<SettingsResu
     found = rows.length > 0;
   });
   return result.ok && !found ? { ok: false, error: "Unknown exercise." } : result;
+}
+
+/** Weekly targets for workouts and tasks (the goal bars on Progress, Phase 7). */
+export async function updateGoals(input: unknown): Promise<SettingsResult> {
+  await requireAuth();
+  const parsed = parseGoals(input);
+  if (!parsed) return { ok: false, error: "Those goals aren't valid." };
+  const db = getDb();
+  const weekly = (type: "workout_sessions" | "todos_completed", target: number) =>
+    db
+      .update(goals)
+      .set({ target })
+      .where(and(eq(goals.type, type), eq(goals.period, "week"), eq(goals.active, true)));
+  return write("goals", () =>
+    db.batch([weekly("workout_sessions", parsed.workouts), weekly("todos_completed", parsed.todos)]),
+  );
+}
+
+/** kg or lb for display; weights stay in kg in the database (Q12: cookie). */
+export async function setWeightUnit(unit: unknown): Promise<SettingsResult> {
+  await requireAuth();
+  if (unit !== "kg" && unit !== "lb") return { ok: false, error: "Unknown unit." };
+  await setWeightUnitCookie(unit);
+  revalidatePath("/train");
+  return { ok: true };
 }
