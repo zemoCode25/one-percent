@@ -62,7 +62,7 @@ commands, and re-running the seed changes nothing.
 Home Screen and opens standalone with the tab bar clear of the home
 indicator.
 
-### Phase 3 — Todos
+### Phase 3 — Todos ✅ done (`15ebeb2`, confirmed 2026-12-20 on the owner's Android phone)
 
 - [x] Today screen: task list, "n of m" count, done rows struck through
 - [x] Add Todo sheet (`Drawer`): title, category, priority, due date, notes
