@@ -71,6 +71,26 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
   then `revalidatePath("/")`. 13 validation checks pass; the actions are
   exercised end to end with the UI in the next step. Phase 4 adds the
   `daily_activity` write to complete / uncomplete in the same `db.batch`.
+- **Lazy DB client** (2026-12-20, `2d03d7b`). `src/db/index.ts` exports
+  `getDb()`, which creates the client on first use. Before, it threw at
+  import when `DATABASE_URL` was unset, so `next build` failed as soon as
+  a page read the database (Next imports routes to collect page data).
+  Build now passes with no database variables.
+- **Today screen: task list** (2026-12-20, `feat/todos-ui`).
+  `src/app/(tabs)/page.tsx` (dynamic; calls `requireAuth()`, then
+  `getTodayTodos()`): eyebrow date in `APP_TIMEZONE` ("Sunday 20
+  December"), "Today", then `task-list.tsx` (client): "Tasks" header with
+  an "n of m" count that ticks on change (`animate-tick`, off for reduced
+  motion), rows with a round check, title, high-priority dot and category
+  tag, done rows struck through in muted-2, dashed empty state. Checking
+  is optimistic (`useOptimistic` + transition) and calls
+  `completeTodo`/`uncompleteTodo`. Each row is a `button role=checkbox`
+  with `aria-checked` (a whole-row target; a nested shadcn `Checkbox`
+  would be a button inside a button). Verified at 390px against the
+  `dev` branch with seeded test todos: 11 checks (eyebrow date; open +
+  done-today shown, yesterday's done hidden; oldest first; counts 1 of 4
+  → 2 of 4; one priority dot; optimistic flip; complete, uncomplete and
+  reload all persist in the database).
 
 ### Phase 2 — App shell (in progress)
 
