@@ -2,16 +2,16 @@
 
 ## Current phase
 
-Phase 2 — App shell (see `docs/roadmap.md`): only the iPhone install is
-left. **Phase 3 — Todos started early** (owner, 2026-12-20) on
-`feat/todos`, while the iPhone test waits. All three Phase 3 items are
-built and verified (`c1a4883`), merged to `main` and **live** since
-2026-12-20 (`e8f9bf2`). Not marked done until the owner has tried it on
-the phone.
+Phase 2 — App shell (see `docs/roadmap.md`): only the install check is
+left (owner tested the live app on an **Android** phone on 2026-12-20; the
+roadmap item names iPhone). **Phase 3 — Todos is done**, confirmed by the
+owner on 2026-12-20 on that Android phone (add, check, delete work; tasks
+are saved to Neon `main`). Next: Phase 4.
 
-> **⏰ Reminder for the owner (from 2026-12-20): do the iPhone install test**
-> (see Next step), then confirm Phase 2 done. Raise this at the start of
-> the next session.
+> **⏰ Reminder for the owner (from 2026-12-20): confirm the install check**
+> (Add to Home Screen, opens full-screen, tab bar clear of the bottom edge)
+> on Android, or on an iPhone if you have one, then confirm Phase 2 done.
+> Raise this at the start of the next session.
 
 ## Status
 
@@ -47,7 +47,7 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 
 ## Completed
 
-### Phase 3 — Todos (in progress, started 2026-12-20)
+### Phase 3 — Todos (done, confirmed 2026-12-20)
 
 Work on `feat/todos`, one sub-branch per step merged back into it.
 
@@ -530,17 +530,15 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
 
 ## Next step
 
-1. **Owner: iPhone install test (reminder, carried from 2026-12-20).**
+1. **Owner: install check (reminder, carried from 2026-12-20).** On
+   Android: Chrome → ⋮ → Add to Home screen / Install app. On iPhone:
    Safari → https://one-percent-cyan.vercel.app → sign in (password:
    `APP_PASSWORD` in `.env.development.local`) → Share → Add to Home
    Screen; open it from the Home Screen and check it runs full-screen with
    the tab bar clear of the home indicator. Then confirm Phase 2 done.
-2. **Owner: try the Today screen on the phone** (live since `e8f9bf2`):
-   add, check, uncheck, press-and-hold to delete (the Phase 3 "Done
-   when"), then confirm Phase 3 done. Production smoke test on
-   2026-12-20 passed: page renders, add / check (survives reload) /
-   delete, gate 19/19; the smoke-test todo was deleted again.
-3. Then Phase 4 (daily activity, streak, grid): `daily_activity` writes in
+2. ~~Try the Today screen on the phone~~ **Done:** Phase 3 confirmed by
+   the owner on Android, 2026-12-20.
+3. Phase 4 (daily activity, streak, grid): `daily_activity` writes in
    `completeTodo` / `uncompleteTodo` via `db.batch`.
 
 The Neon `dev` branch holds test todos from today's checks; clear them
