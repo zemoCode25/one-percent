@@ -7,6 +7,11 @@
 // inserts 0 rows everywhere. The flip side: changing a value here does not
 // change a row that already exists.
 //
+// `--if-empty` (used by the production deploy, scripts/predeploy.ts): do
+// nothing unless the exercise library is empty, i.e. seed a fresh database
+// exactly once. Without it, a split whose program the owner emptied on
+// purpose would be re-seeded on every deploy.
+//
 // Uses its own client rather than src/db/index.ts, whose `server-only` import
 // throws outside Next.
 import { loadEnvConfig } from "@next/env";
@@ -66,6 +71,15 @@ const GOALS: (typeof goals.$inferInsert)[] = [
 ];
 
 async function main() {
+  if (process.argv.includes("--if-empty")) {
+    const [{ n }] = await db.select({ n: count() }).from(exercises);
+    if (n > 0) {
+      console.log(`seed skipped (--if-empty): ${n} exercises already present`);
+      return;
+    }
+    console.log("seed (--if-empty): empty database, seeding");
+  }
+
   // Exercises: by slug. Rows are never deleted at runtime, so re-adding a
   // missing slug can't resurrect something the owner removed.
   const ex = await db
