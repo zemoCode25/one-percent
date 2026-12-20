@@ -64,6 +64,22 @@ Work on `feat/activity`, one sub-branch per step.
   sessions) match `intensityFor()`, direct writes refused; `db:check`
   clean and `db:generate` finds no changes. Production gets it on the
   next deploy.
+- **daily_activity written with every todo change** (2026-12-20,
+  `feat/activity-writes`). `src/lib/activity-writes.ts`:
+  `recountTodosForDay(date, tz)` is an upsert whose `todos_completed` is a
+  subquery counting todos completed in that local day; a new row takes
+  `is_rest_day` / `scheduled_split` from `workout_schedule`, an existing
+  row keeps its own. `completeTodo` batches it with the update (one
+  transaction, statements in order, so the count sees the write);
+  `uncompleteTodo` and `deleteTodo` first read the todo's completion day
+  and recount that day, so an un-check or delete fixes the right day.
+  Recounting instead of ±1 means double taps or no-op updates can't drift
+  the count. `src/lib/day.ts` gains `addDays()` and `dayOfWeek()`.
+  Verified in Chrome against `dev`: 8 checks (no row before; first
+  complete creates it with 2 — both today's done todos — and intensity 2;
+  rest day and split copied from the schedule; 3; uncheck → 2; delete a
+  done todo → 1; delete an open one → unchanged; last uncheck → 0, row
+  kept); date helpers 14/14.
 
 ### Phase 3 — Todos (done, confirmed 2026-12-20)
 

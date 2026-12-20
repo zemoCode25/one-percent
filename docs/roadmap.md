@@ -76,8 +76,8 @@ phone, and they survive a reload.
 
 - [x] Day boundaries in a single fixed timezone (Q11): `src/lib/day.ts`,
       `APP_TIMEZONE` (done early, 2026-12-20, during Phase 3)
-- [ ] `completeTodo` / `uncompleteTodo` update `daily_activity` in the same
-      action (and transaction)
+- [x] `completeTodo` / `uncompleteTodo` update `daily_activity` in the same
+      action (and transaction); `deleteTodo` too
 - [x] Intensity 0–4 formula (Q10): generated column, `0001_intensity_generated`
 - [ ] Streak: consecutive active days ending today (or yesterday, if today
       isn't active yet). Rest days with no activity don't break it

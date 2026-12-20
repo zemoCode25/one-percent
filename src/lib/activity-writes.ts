@@ -1,0 +1,47 @@
+// Writes to daily_activity, the rollup the streak and grid read from
+// (CLAUDE.md: written by the same action that changes todos or sessions,
+// never recomputed on load). Server-only.
+import "server-only";
+import { sql } from "drizzle-orm";
+import { getDb } from "@/db";
+import { dailyActivity, todos, workoutSchedule } from "@/db/schema";
+import { addDays, dayOfWeek, startOfLocalDay } from "./day";
+
+/**
+ * An upsert that sets a day's todos_completed to the number of todos whose
+ * completed_at falls on that local day. Put it in the same db.batch as the
+ * todo write it follows: the batch is one transaction and statements run in
+ * order, so the count already sees the write.
+ *
+ * Recounting (rather than +1 / −1) keeps the rollup correct whatever
+ * happened: a double tap, a completion that matched no row, a deleted todo.
+ *
+ * A new row takes is_rest_day / scheduled_split from the weekly schedule;
+ * an existing row keeps its own (Phase 5's schedule editor owns those).
+ * intensity is a generated column, so Postgres updates it.
+ */
+export function recountTodosForDay(date: string, timeZone: string) {
+  const from = startOfLocalDay(date, timeZone).toISOString();
+  const to = startOfLocalDay(addDays(date, 1), timeZone).toISOString();
+  const dow = dayOfWeek(date);
+
+  return getDb()
+    .insert(dailyActivity)
+    .values({
+      date,
+      todosCompleted: sql`(
+        select count(*)::smallint from ${todos}
+        where ${todos.completedAt} >= ${from}::timestamptz
+          and ${todos.completedAt} < ${to}::timestamptz
+      )`,
+      scheduledSplit: sql`(select ${workoutSchedule.split} from ${workoutSchedule} where ${workoutSchedule.dayOfWeek} = ${dow})`,
+      isRestDay: sql`not exists (
+        select 1 from ${workoutSchedule}
+        where ${workoutSchedule.dayOfWeek} = ${dow} and ${workoutSchedule.split} is not null
+      )`,
+    })
+    .onConflictDoUpdate({
+      target: dailyActivity.date,
+      set: { todosCompleted: sql`excluded.todos_completed` },
+    });
+}
