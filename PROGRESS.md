@@ -720,6 +720,9 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    "Done when" on the phone (Train → gear → set today to Rest → Save:
    Train shows "Rest", Today "Rest day"; set it back), then confirm
    Phase 5 done.
+5. **Phase 3 follow-up — Edit a task** (added to the roadmap by the owner
+   on 2026-12-21): "Edit" in the task sheet + `updateTodo`. Build it once
+   Phase 5 is confirmed, before Phase 6.
 
 The Neon `dev` branch holds test todos from today's checks; clear them
 any time.
