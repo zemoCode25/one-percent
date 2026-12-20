@@ -6,7 +6,10 @@ Phase 2 — App shell (see `docs/roadmap.md`): only the install check is
 left (owner tested the live app on an **Android** phone on 2026-12-20; the
 roadmap item names iPhone). **Phase 3 — Todos is done**, confirmed by the
 owner on 2026-12-20 on that Android phone (add, check, delete work; tasks
-are saved to Neon `main`). Next: Phase 4.
+are saved to Neon `main`). **Phase 4 — Daily activity, streak, grid is
+done**, confirmed by the owner on 2026-12-21 on the same Android phone
+(streak ticks once on the first todo, Progress shades today). Next:
+Phase 5 — Schedule and settings.
 
 > **⏰ Reminder for the owner (from 2026-12-20): confirm the install check**
 > (Add to Home Screen, opens full-screen, tab bar clear of the bottom edge)
@@ -47,7 +50,7 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 
 ## Completed
 
-### Phase 4 — Daily activity, streak, grid (in progress, started 2026-12-20)
+### Phase 4 — Daily activity, streak, grid (done, confirmed 2026-12-21)
 
 Work on `feat/activity`, one sub-branch per step.
 
@@ -609,7 +612,8 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    the tab bar clear of the home indicator. Then confirm Phase 2 done.
 2. ~~Try the Today screen on the phone~~ **Done:** Phase 3 confirmed by
    the owner on Android, 2026-12-20.
-3. **Owner: Phase 4 check on the phone.** Deployed 2026-12-21 (`main` at
+3. ~~Owner: Phase 4 check on the phone~~ **Done:** confirmed by the
+   owner on Android, 2026-12-21. Deployed 2026-12-21 (`main` at
    `ab7db22`; production build ran `0001_intensity_generated`, seed
    skipped; read-only check: 2 migrations, `intensity` generated with its
    CHECK; Today shows the streak card, Progress the grid, gate still
@@ -617,6 +621,8 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    a second doesn't; Progress shades today. Then confirm Phase 4 done.
    Production had 2 open todos and none completed, so no backfill was
    needed.
+4. **Phase 5 — Schedule and settings** (see `docs/roadmap.md`), on a new
+   `feat/settings` branch with one sub-branch per step.
 
 The Neon `dev` branch holds test todos from today's checks; clear them
 any time.
