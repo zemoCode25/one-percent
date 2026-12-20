@@ -36,7 +36,9 @@ reused. Settled on 2026-12-16: Q8 (update the design files: done) and Q9
 10. **Intensity formula.** `daily_activity.intensity` is 0–4, but nothing
     defines how todos and sets map to it. *Placeholder: 0 = nothing;
     1 = 1 todo; 2 = 2–3 todos; 3 = 4+ todos or a session; 4 = a session
-    plus 2+ todos.*
+    plus 2+ todos.* Implemented as a generated column
+    (`daily_activity.intensity`); changing the formula is a migration plus
+    `intensityFor()` in `src/lib/activity.ts`.
 11. **Timezone.** Which timezone decides where a day starts and ends for the
     streak and grid? Server time on Vercel is UTC, which would split late
     evenings into the next day. *Placeholder: an `APP_TIMEZONE` env var
