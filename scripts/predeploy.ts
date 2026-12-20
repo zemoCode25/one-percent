@@ -1,0 +1,57 @@
+// Runs on Vercel before `next build` (vercel.json → `npm run build:vercel`).
+//
+// Production only: apply pending Drizzle migrations to the production
+// database, then seed it if (and only if) it is empty. Preview builds skip
+// both: previews share production's DATABASE_URL (one value for Preview and
+// Production in the Neon integration), so migrating a preview would apply
+// unmerged schema to production. If migrations fail, the build fails and the
+// previous deployment stays live.
+//
+// It logs a short fingerprint of each database host (sha256, 12 hex chars;
+// never the URL) so build logs show which database a build talked to.
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import path from "node:path";
+
+const env = process.env.VERCEL_ENV ?? "local";
+
+function fingerprint(name: string): string {
+  const value = process.env[name];
+  if (!value) return "unset";
+  try {
+    return createHash("sha256").update(new URL(value).hostname).digest("hex").slice(0, 12);
+  } catch {
+    return "invalid-url";
+  }
+}
+
+// Run a locally installed CLI with this Node binary: no shell, no npx lookup.
+function run(label: string, bin: string, args: string[]): void {
+  console.log(`[predeploy] $ ${label} ${args.join(" ")}`);
+  const result = spawnSync(process.execPath, [path.join("node_modules", bin), ...args], {
+    stdio: "inherit",
+  });
+  if (result.status !== 0) {
+    console.error(`[predeploy] failed (exit ${result.status ?? "signal"}): ${label} ${args.join(" ")}`);
+    process.exit(result.status ?? 1);
+  }
+}
+
+console.log(
+  `[predeploy] VERCEL_ENV=${env} · db host fingerprints: ` +
+    `DATABASE_URL=${fingerprint("DATABASE_URL")} DATABASE_URL_UNPOOLED=${fingerprint("DATABASE_URL_UNPOOLED")}`,
+);
+
+if (env !== "production") {
+  console.log("[predeploy] not a production build: skipping migrations and seed");
+  process.exit(0);
+}
+
+if (!process.env.DATABASE_URL_UNPOOLED && !process.env.DATABASE_URL) {
+  console.error("[predeploy] production build without DATABASE_URL(_UNPOOLED); refusing to continue");
+  process.exit(1);
+}
+
+run("drizzle-kit", "drizzle-kit/bin.cjs", ["migrate"]);
+run("tsx", "tsx/dist/cli.mjs", ["src/db/seed.ts", "--if-empty"]);
+console.log("[predeploy] database ready");
