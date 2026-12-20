@@ -6,19 +6,19 @@ Phase 2 — App shell (see `docs/roadmap.md`)
 
 ## Status
 
-**In progress.** Work happens on `feat/app-shell`, with a sub-branch per
-task (`feat/app-shell-tabs`, `feat/app-shell-gate`) merged back into it.
-After a review (code, build, 32 gate/login checks) the owner had it
-fast-forwarded into `main` on 2026-12-18: done so far are tokens, font,
-route stubs, tab bar and the password gate. Still open in Phase 2: the
-offline page and the first Vercel deploy. Phase 1 — Data layer is
+**In progress, one item left: installing on the owner's iPhone.**
+Everything else in Phase 2 is on `main` and live at
+https://one-percent-cyan.vercel.app (first deploy from `main` at
+`ba79ce8` on 2026-12-20, via `feat/offline-fallback` →
+`feat/deploy-pipeline`). Not marked done until the owner confirms. Phase 1 — Data layer is
 **done**, confirmed by the owner on 2026-12-18 (`523dd08`), and merged to
 `main`.
 
 - Neon `dev` branch (laptop, `.env.development.local`): migrated with
   `0000_init` and seeded.
-- Neon `main` (production): still empty. The first production deploy in
-  Phase 2 migrates it and seeds it once.
+- Neon `main` (production): migrated and seeded by the first production
+  deploy on 2026-12-20 (9 tables, 1 migration, 16 exercises, 16 program
+  rows, 7 schedule days, 2 goals; checked read-only).
 
 Phase 0 — Foundation is **done** (`0cc3fff`, confirmed 2026-12-16).
 
@@ -29,8 +29,8 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 - ~~Check which Neon branch Vercel previews use~~ **Done 2026-12-20:
   previews use production's `main`** (preview build fingerprints equal
   `main`'s). `docs/schema.md` and the roadmap corrected.
-- **Production-only `db:migrate` in the Vercel build** (already a roadmap
-  item), then **seed Neon `main` once** on the first deploy.
+- ~~Production-only `db:migrate` in the Vercel build, then seed Neon
+  `main` once~~ **Done 2026-12-20** (see Completed).
 - **Optional `npm run db:status`:** lists which migrations the current
   database has run.
 - **Owner, optional:** trim `.env.development.local` to the two
@@ -149,6 +149,15 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   `dev` branch → migrate no-op, seed skipped, exit 0; full
   `build:vercel` as a preview build passes. On Vercel, a preview build
   (Node 24, Ready) logged the `main` fingerprints and skipped. (`53976f5`)
+- **First production deploy** (2026-12-20, `ba79ce8`, 45 s, Node 24).
+  Build log: predeploy saw production's host fingerprints
+  (`d1d06b8d5548` / `bcd1b3df05d7`), applied `0000_init`, then "seed
+  (--if-empty): empty database, seeding" inserted 16 / 9 / 7 / 7 / 2.
+  Neon `main` checked read-only afterwards: 9 public tables, 1 recorded
+  migration, the seed rows. Live site: `/login`, `/~offline`,
+  `/serwist/sw.js`, manifest and icons 200; every security header present
+  and HSTS from Vercel; gate 19/19 and login 13/13 against production with
+  the real password (signing in works).
 - **`APP_PASSWORD` set and guarded** (2026-12-20). A random 32-character
   value is set in Vercel (Production, Preview; Secret) and in
   `.env.development.local` (the owner reads it there; never printed).
@@ -397,11 +406,9 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 
 ## Open questions / blockers
 
-- **Owner: set `APP_PASSWORD`** (pick a strong one). Add
-  `APP_PASSWORD="…"` to `.env.development.local` for `npm run dev`, and in
-  Vercel → Settings → Environment Variables for Production and Preview.
-  Until then the app shows only the sign-in page, and signing in fails
-  with "APP_PASSWORD is missing"
+- **The app password** is in `.env.development.local` (`APP_PASSWORD`)
+  and in Vercel (Production, Preview). To change it, change both and
+  redeploy; changing it signs out every device
 - Q1–Q7, Q10–Q12 in `docs/open-questions.md`
 - **Remaining `npm audit` advisory (moderate):** `semver` inside
   `@serwist/turbopack`, no fix available yet. Build-time only; re-check
@@ -427,5 +434,7 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 
 ## Next step
 
-Owner sets `APP_PASSWORD` (see blockers). Then the next Phase 2 item:
-offline fallback page wired into `sw.ts`.
+Owner installs the app on the iPhone: Safari → https://one-percent-cyan.vercel.app
+→ sign in → Share → Add to Home Screen; open it from the Home Screen and
+check it runs full-screen with the tab bar clear of the home indicator.
+Then confirm Phase 2 done. Next after that: Phase 3 (Todos).

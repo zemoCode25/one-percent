@@ -49,12 +49,14 @@ commands, and re-running the seed changes nothing.
       a login page setting an httpOnly cookie. Must let through
       `/manifest.webmanifest`, `/serwist/*`, `/icons/*` and the login page
 - [x] Offline fallback page wired into `sw.ts`
-- [ ] Production migrations on deploy: the Vercel build runs `db:migrate`
+- [x] Production migrations on deploy: the Vercel build runs `db:migrate`
       only when `VERCEL_ENV=production`, then `next build`. Previews use
       `main` too (checked 2026-12-20 by host fingerprint), so an
       unconditional migrate would apply unmerged schema to production.
-      Seed `main` once on first deploy
+      Seed `main` once on first deploy (done 2026-12-20, `ba79ce8`)
 - [ ] First Vercel deploy with env vars; install on iPhone over HTTPS
+      (deploy + env vars done 2026-12-20, `ba79ce8`; iPhone install left
+      for the owner)
 
 **Done when:** the deployed app asks for the password, installs to the
 Home Screen and opens standalone with the tab bar clear of the home
