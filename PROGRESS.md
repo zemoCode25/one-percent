@@ -131,7 +131,12 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   signed in, service worker activated and controlling, `/~offline` in the
   precache; then **stopped the server**: an unvisited page showed the
   offline page with Try again, and a visited page (`/`) came from the
-  runtime cache. Build, `tsc`, lint pass.
+  runtime cache. Build, `tsc`, lint pass. (`9c2a1cf`)
+- **Seed `--if-empty` mode** (2026-12-20, `feat/deploy-pipeline`): does
+  nothing unless `exercises` is empty, so the production deploy seeds a
+  fresh database once and never re-seeds a program the owner emptied.
+  Verified against `dev`: `--if-empty` skips (16 exercises present); plain
+  seed still inserts 0.
 
 ### Phase 1 — Data layer (done, confirmed 2026-12-18)
 
