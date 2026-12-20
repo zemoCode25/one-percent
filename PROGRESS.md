@@ -609,9 +609,14 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    the tab bar clear of the home indicator. Then confirm Phase 2 done.
 2. ~~Try the Today screen on the phone~~ **Done:** Phase 3 confirmed by
    the owner on Android, 2026-12-20.
-3. Phase 4: merge `feat/activity` to `main` and deploy (applies
-   migration `0001` to production), then the owner checks the "Done
-   when" on the phone: the first todo of the day ticks the streak up once.
+3. **Owner: Phase 4 check on the phone.** Deployed 2026-12-21 (`main` at
+   `ab7db22`; production build ran `0001_intensity_generated`, seed
+   skipped; read-only check: 2 migrations, `intensity` generated with its
+   CHECK; Today shows the streak card, Progress the grid, gate still
+   redirects). Check: the first todo of the day ticks the streak up once,
+   a second doesn't; Progress shades today. Then confirm Phase 4 done.
+   Production had 2 open todos and none completed, so no backfill was
+   needed.
 
 The Neon `dev` branch holds test todos from today's checks; clear them
 any time.
