@@ -711,9 +711,15 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    Production had 2 open todos and none completed, so no backfill was
    needed.
 4. **Phase 5 — Schedule and settings** (in progress on `feat/settings`):
-   every item is built; next, merge `feat/settings` to `main`, deploy,
-   then the owner checks the "Done when": changing the schedule changes
-   what Train and Today show.
+   every item is built and **deployed 2026-12-21** (`main` at `fe3f9ac`;
+   the production build had nothing to migrate and skipped the seed; live
+   check: Today shows "Upper day", Train has the gear, Progress the grid,
+   signed-out `/train` redirects). Before deploying: tsc, eslint,
+   `db:check`, `db:generate` (no changes), build, 66 unit tests, and the
+   streak (7/7) and grid (8/8) browser tests re-run. **Owner:** check the
+   "Done when" on the phone (Train → gear → set today to Rest → Save:
+   Train shows "Rest", Today "Rest day"; set it back), then confirm
+   Phase 5 done.
 
 The Neon `dev` branch holds test todos from today's checks; clear them
 any time.
