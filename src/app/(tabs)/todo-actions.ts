@@ -8,7 +8,7 @@
 // the same db.batch (CLAUDE.md: never recompute the streak on load).
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { todos } from "@/db/schema";
 import { requireAuth } from "@/lib/session";
 import { parseTodoId, parseTodoInput } from "@/lib/todo-input";
@@ -20,7 +20,7 @@ export async function createTodo(_prev: CreateTodoState, form: FormData): Promis
   await requireAuth();
   const parsed = parseTodoInput(form);
   if (!parsed.ok) return { ok: false, error: parsed.error };
-  await db.insert(todos).values(parsed.value);
+  await getDb().insert(todos).values(parsed.value);
   revalidatePath("/");
   // `at` changes on every success so the sheet can tell one add from the next.
   return { ok: true, at: Date.now() };
@@ -31,7 +31,7 @@ export async function completeTodo(id: number): Promise<void> {
   const todoId = parseTodoId(id);
   if (todoId === null) return;
   // Only open todos: completing twice keeps the first completion time.
-  await db
+  await getDb()
     .update(todos)
     .set({ completedAt: new Date() })
     .where(and(eq(todos.id, todoId), isNull(todos.completedAt)));
@@ -42,7 +42,7 @@ export async function uncompleteTodo(id: number): Promise<void> {
   await requireAuth();
   const todoId = parseTodoId(id);
   if (todoId === null) return;
-  await db
+  await getDb()
     .update(todos)
     .set({ completedAt: null })
     .where(and(eq(todos.id, todoId), isNotNull(todos.completedAt)));
@@ -53,6 +53,6 @@ export async function deleteTodo(id: number): Promise<void> {
   await requireAuth();
   const todoId = parseTodoId(id);
   if (todoId === null) return;
-  await db.delete(todos).where(eq(todos.id, todoId));
+  await getDb().delete(todos).where(eq(todos.id, todoId));
   revalidatePath("/");
 }
