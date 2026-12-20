@@ -73,3 +73,15 @@ export function formatEyebrowDate(timeZone: string, at: Date = new Date()): stri
     month: "long",
   }).format(at);
 }
+
+/** The calendar date `days` after a YYYY-MM-DD date (negative for before). */
+export function addDays(date: string, days: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+/** Day of week of a YYYY-MM-DD date, 0 = Sunday … 6 = Saturday (matches workout_schedule). */
+export function dayOfWeek(date: string): number {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
