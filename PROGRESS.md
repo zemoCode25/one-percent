@@ -8,8 +8,8 @@ roadmap item names iPhone). **Phase 3 — Todos is done**, confirmed by the
 owner on 2026-12-20 on that Android phone (add, check, delete work; tasks
 are saved to Neon `main`). **Phase 4 — Daily activity, streak, grid is
 done**, confirmed by the owner on 2026-12-21 on the same Android phone
-(streak ticks once on the first todo, Progress shades today). Next:
-Phase 5 — Schedule and settings.
+(streak ticks once on the first todo, Progress shades today). **Phase 5 —
+Schedule and settings is in progress** (started 2026-12-21, `feat/settings`).
 
 > **⏰ Reminder for the owner (from 2026-12-20): confirm the install check**
 > (Add to Home Screen, opens full-screen, tab bar clear of the bottom edge)
@@ -49,6 +49,27 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   `DATABASE_*` lines (see blockers below).
 
 ## Completed
+
+### Phase 5 — Schedule and settings (in progress, started 2026-12-21)
+
+Work on `feat/settings`, one sub-branch per step.
+
+- **Training reads, Train's split and Today's split card** (2026-12-21,
+  `feat/settings-reads`). `src/lib/training.ts` (pure, shared by server
+  and client): split labels, Monday-first week order, kg/lb display
+  (`formatWeight`, lb is display only), `formatTarget`, Push/Pull/Other
+  headings, and input validation for the Phase 5 Server Actions
+  (`parseSchedule`, `parseProgram`, `parseTarget` with weight steps
+  0.5/1/1.25/2/2.5/5, `parseGoals`). `src/lib/training-reads.ts`
+  (server-only): `getTrainingSetup()` reads the schedule, every exercise,
+  both programs and the weekly goals in one `db.batch`. Train now shows
+  "TODAY" and the split as a display word (or "Rest") with the program
+  size; Start Session and Today's plan stay in Phase 6. Today gains the
+  split card (empty ring + "Upper day · Scheduled · 9 exercises", or a
+  lime check + "Rest day"), linking to Train. `Screen` takes an optional
+  `action` beside the title (for Train's gear). Checked: 13 helper tests;
+  Chrome against `dev` on a Monday shows "Upper day · 9 exercises" on
+  Today and "Upper" on Train.
 
 ### Phase 4 — Daily activity, streak, grid (done, confirmed 2026-12-21)
 
@@ -621,8 +642,9 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    a second doesn't; Progress shades today. Then confirm Phase 4 done.
    Production had 2 open todos and none completed, so no backfill was
    needed.
-4. **Phase 5 — Schedule and settings** (see `docs/roadmap.md`), on a new
-   `feat/settings` branch with one sub-branch per step.
+4. **Phase 5 — Schedule and settings** (in progress on `feat/settings`):
+   next, the settings sheet from Train's gear with the weekly schedule
+   editor (`upsertSchedule`).
 
 The Neon `dev` branch holds test todos from today's checks; clear them
 any time.
