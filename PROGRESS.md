@@ -91,6 +91,17 @@ Work on `feat/activity`, one sub-branch per step.
   `getActivity()` reads the last 371 days of `daily_activity` and the
   schedule in one `db.batch`. 12 streak checks pass. Limit: a streak
   longer than 371 days would be capped (revisit if that ever happens).
+- **Streak card on Today** (2026-12-21, `feat/activity-streak`).
+  `src/app/(tabs)/streak-card.tsx`: deep green card with the streak in
+  lime hero type, a live dot (filled once today counts, outlined until
+  then), "day streak", and the Mon–Sun dots. It pulses once, via the Web
+  Animations API, only when the number goes up (skipped with reduced
+  motion); the screen reader label says whether today counts yet. The
+  Today page reads `getActivity()` alongside the todos and passes
+  `computeStreak()` / `weekDots()` into it. Verified in Chrome against
+  `dev` with 6 days of seeded history on a Monday: 7/7 (shows 4 before
+  today counts; first todo → 5 and today's dot lit; one pulse; second
+  todo leaves it at 5, no pulse; unchecking both → back to 4).
 
 ### Phase 3 — Todos (done, confirmed 2026-12-20)
 
@@ -583,8 +594,9 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    the tab bar clear of the home indicator. Then confirm Phase 2 done.
 2. ~~Try the Today screen on the phone~~ **Done:** Phase 3 confirmed by
    the owner on Android, 2026-12-20.
-3. Phase 4 (daily activity, streak, grid): `daily_activity` writes in
-   `completeTodo` / `uncompleteTodo` via `db.batch`.
+3. Phase 4: the contribution grid on Progress (reads only
+   `daily_activity`), then merge `feat/activity` to `main` and deploy
+   (applies migration `0001` to production).
 
 The Neon `dev` branch holds test todos from today's checks; clear them
 any time.

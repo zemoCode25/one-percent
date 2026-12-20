@@ -79,10 +79,10 @@ phone, and they survive a reload.
 - [x] `completeTodo` / `uncompleteTodo` update `daily_activity` in the same
       action (and transaction); `deleteTodo` too
 - [x] Intensity 0–4 formula (Q10): generated column, `0001_intensity_generated`
-- [ ] Streak: consecutive active days ending today (or yesterday, if today
+- [x] Streak: consecutive active days ending today (or yesterday, if today
       isn't active yet). Rest days with no activity don't break it
-- [ ] Streak card on Today; contribution grid on Progress (7 × 52, rest days
-      outlined, today outlined in deep green)
+- [ ] Streak card on Today (done: `streak-card.tsx`); contribution grid on
+      Progress (7 × 52, rest days outlined, today outlined in deep green)
 
 **Done when:** completing the first todo of the day ticks the streak up
 once, and the grid reads only from `daily_activity`.
