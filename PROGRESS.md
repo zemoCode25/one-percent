@@ -102,6 +102,21 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
   insert error reached the error boundary. Verified in Chrome: offline
   toggle (no error screen, row reverts, message) and a server with an
   unreachable database (error screen, tab bar kept).
+- **Add Todo sheet + FAB** (2026-12-20). shadcn `Drawer` (vaul 1.1.2)
+  restyled in `src/components/ui/drawer.tsx`: green-tinted backdrop, white
+  sheet with 32px top corners, 44 × 5 grab handle, up to 88% height.
+  `src/app/(tabs)/add-todo-sheet.tsx`: lime FAB above the tab bar opens
+  "NEW TASK" with close; big borderless title input (auto-focused, Enter
+  submits); category chips Work / Personal / Health / Admin plus a dashed
+  "+" for a custom category (free text, shown as a selected chip);
+  Low / Medium / High segmented control with a white thumb; "Add due
+  date" and "Add notes" expand inline; "Add Task" disabled until the
+  title has text. Posts through `createTodo` with `useActionState`;
+  closes and resets on success; shows the error and keeps the text on
+  failure or offline. Verified in Chrome at 390px against `dev`: 12
+  checks (open, focus, disabled/enabled, every field saved, sheet closes,
+  row appears, reopened sheet is empty, custom category + Enter submits)
+  plus offline add (sheet stays open with the text and a message).
 
 ### Phase 2 — App shell (in progress)
 
