@@ -5,8 +5,9 @@
 Phase 2 — App shell (see `docs/roadmap.md`): only the iPhone install is
 left. **Phase 3 — Todos started early** (owner, 2026-12-20) on
 `feat/todos`, while the iPhone test waits. All three Phase 3 items are
-built and verified locally (`c1a4883`); not merged to `main` yet, and not
-marked done until the owner has tried it on the phone.
+built and verified (`c1a4883`), merged to `main` and **live** since
+2026-12-20 (`e8f9bf2`). Not marked done until the owner has tried it on
+the phone.
 
 > **⏰ Reminder for the owner (from 2026-12-20): do the iPhone install test**
 > (see Next step), then confirm Phase 2 done. Raise this at the start of
@@ -534,10 +535,11 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    `APP_PASSWORD` in `.env.development.local`) → Share → Add to Home
    Screen; open it from the Home Screen and check it runs full-screen with
    the tab bar clear of the home indicator. Then confirm Phase 2 done.
-2. **Merge `feat/todos` into `main`** (fast-forward) once the owner
-   agrees, so the Today screen deploys; then try add / check / uncheck /
-   hold-to-delete on the phone (the Phase 3 "Done when") and confirm
-   Phase 3 done.
+2. **Owner: try the Today screen on the phone** (live since `e8f9bf2`):
+   add, check, uncheck, press-and-hold to delete (the Phase 3 "Done
+   when"), then confirm Phase 3 done. Production smoke test on
+   2026-12-20 passed: page renders, add / check (survives reload) /
+   delete, gate 19/19; the smoke-test todo was deleted again.
 3. Then Phase 4 (daily activity, streak, grid): `daily_activity` writes in
    `completeTodo` / `uncompleteTodo` via `db.batch`.
 
