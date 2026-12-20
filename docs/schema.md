@@ -219,7 +219,7 @@ the grid and streak never recompute from raw rows on load.
 | `todos_completed` | smallint | no | `0` | |
 | `sets_logged` | smallint | no | `0` | |
 | `session_count` | smallint | no | `0` | done sessions only |
-| `intensity` | smallint | no | `0` | `CHECK` 0–4; formula is Q10 |
+| `intensity` | smallint | no | generated | `GENERATED ALWAYS AS (…) STORED` from `todos_completed` and `session_count` (Q10 placeholder: 0 nothing · 1 one todo · 2 two–three · 3 four+ or a session · 4 a session + two+ todos); `CHECK` 0–4. Never written by the app; mirrored by `intensityFor()` in `src/lib/activity.ts` |
 | `is_rest_day` | boolean | no | `false` | from the schedule |
 | `scheduled_split` | `split` | yes | | from the schedule |
 
@@ -285,6 +285,11 @@ would overwrite the dev URLs with production's).
 | `events`, `event_reminders`, `push_subscriptions`, `todos.due_time` | Q5 (Calendar tab) |
 
 ## Change log
+
+- **2026-12-20:** `daily_activity.intensity` became a generated column
+  (migration `0001_intensity_generated`: drop + re-add, then the CHECK
+  restored, since dropping the column dropped it). Safe because the table
+  was empty everywhere.
 
 - **2026-12-16:** 7 → 9 tables. Added `program_exercises` (editable split
   programs, from Settings → Program) and `session_exercises` (today's plan:

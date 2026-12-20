@@ -185,7 +185,20 @@ export const dailyActivity = pgTable(
     todosCompleted: smallint().notNull().default(0),
     setsLogged: smallint().notNull().default(0),
     sessionCount: smallint().notNull().default(0),
-    intensity: smallint().notNull().default(0), // formula: Q10
+    // Derived by Postgres from the counts (formula: Q10 placeholder), so it can
+    // never disagree with them. Keep in step with intensityFor() in
+    // src/lib/activity.ts and docs/schema.md.
+    intensity: smallint()
+      .notNull()
+      .generatedAlwaysAs(
+        sql`case
+          when session_count > 0 and todos_completed >= 2 then 4
+          when session_count > 0 or todos_completed >= 4 then 3
+          when todos_completed >= 2 then 2
+          when todos_completed >= 1 then 1
+          else 0
+        end`,
+      ),
     isRestDay: boolean().notNull().default(false),
     scheduledSplit: splitEnum(),
   },

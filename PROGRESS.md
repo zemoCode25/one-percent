@@ -47,6 +47,24 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 
 ## Completed
 
+### Phase 4 — Daily activity, streak, grid (in progress, started 2026-12-20)
+
+Work on `feat/activity`, one sub-branch per step.
+
+- **Intensity as a generated column (Q10 placeholder)** (2026-12-20,
+  `feat/activity-intensity`). `daily_activity.intensity` is now
+  `GENERATED ALWAYS AS (case … end) STORED` from `todos_completed` and
+  `session_count`, so it can't disagree with them and no action has to
+  compute it. Migration `0001_intensity_generated` drops and re-adds the
+  column (the table is empty everywhere) and restores the 0–4 CHECK,
+  which drizzle-kit didn't re-create after the drop (edited before it was
+  applied anywhere). `src/lib/activity.ts`: `intensityFor()` mirrors the
+  SQL; `isActiveDay()`. Applied to `dev`; checked: 2 migrations recorded,
+  column generated, CHECK present, all 21 combinations (0–6 todos × 0–2
+  sessions) match `intensityFor()`, direct writes refused; `db:check`
+  clean and `db:generate` finds no changes. Production gets it on the
+  next deploy.
+
 ### Phase 3 — Todos (done, confirmed 2026-12-20)
 
 Work on `feat/todos`, one sub-branch per step merged back into it.
