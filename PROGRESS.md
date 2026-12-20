@@ -26,9 +26,9 @@ Phase 0 — Foundation is **done** (`0cc3fff`, confirmed 2026-12-16).
 
 On top of the Phase 2 items in `docs/roadmap.md`:
 
-- **Check which Neon branch Vercel previews use.** The Neon console says
-  each preview gets its own branch. Correct `docs/schema.md` → Database
-  workflow and the roadmap to match.
+- ~~Check which Neon branch Vercel previews use~~ **Done 2026-12-20:
+  previews use production's `main`** (preview build fingerprints equal
+  `main`'s). `docs/schema.md` and the roadmap corrected.
 - **Production-only `db:migrate` in the Vercel build** (already a roadmap
   item), then **seed Neon `main` once** on the first deploy.
 - **Optional `npm run db:status`:** lists which migrations the current
@@ -147,7 +147,17 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   dev runs 24; Vercel defaulted to 26). Verified locally: preview → skips;
   production without a DB URL → refuses (exit 1); production against the
   `dev` branch → migrate no-op, seed skipped, exit 0; full
-  `build:vercel` as a preview build passes.
+  `build:vercel` as a preview build passes. On Vercel, a preview build
+  (Node 24, Ready) logged the `main` fingerprints and skipped. (`53976f5`)
+- **Security headers + noindex** (2026-12-20). `next.config.ts`:
+  `poweredByHeader: false`; on every path `X-Content-Type-Options:
+  nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy:
+  strict-origin-when-cross-origin`, a `Permissions-Policy` that turns off
+  camera, microphone, geolocation and topics, and `X-Robots-Tag: noindex,
+  nofollow`; `layout.tsx` adds `robots: noindex, nofollow`. Verified on a
+  production server: headers on `/login`, `/serwist/sw.js`, the manifest
+  and `/~offline`; `Service-Worker-Allowed` kept; gate 19/19; real
+  offline test passes.
 
 ### Phase 1 — Data layer (done, confirmed 2026-12-18)
 
@@ -282,7 +292,11 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 - **Production migrations run on production deploys only** (owner,
   2026-12-16; wired up in Phase 2): can't ship code that expects a missing
   column; gated on `VERCEL_ENV=production` because previews also point at
-  `main`.
+  `main` (confirmed 2026-12-20 by build-log host fingerprints).
+- **No Content-Security-Policy yet** (2026-12-20): Next's inline scripts
+  would need per-request nonces, which makes every page dynamic. The other
+  headers cover clickjacking, sniffing and referrers; revisit if the app
+  ever renders untrusted HTML.
 - **Seed is insert-only** (owner, 2026-12-16): never overwrites targets,
   program or schedule edited in the app. Programs seed only into an empty
   split so removed exercises don't return. Workflow written up in
@@ -387,10 +401,6 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   when Serwist updates
 - **Neon `main` is still empty** until the first production deploy
   (Phase 2), which migrates it and seeds it once
-- **Vercel preview deployments get their own Neon branch automatically**
-  (the Neon console says so, seen 2026-12-18). The docs assumed previews
-  point at `main`; verify in Phase 2 and correct `docs/schema.md` /
-  roadmap. The production-only migrate gate stays as a safeguard
 - **`next start` locally won't see the database:** `.env.development.local`
   is only loaded in dev; local production-mode testing will need the `dev`
   branch URLs in `.env.production.local` (never `main`'s)

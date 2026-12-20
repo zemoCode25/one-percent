@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   applicationName: "onepercent",
   title: { default: "onepercent", template: "%s · onepercent" },
   description: "Todos, streaks and workouts.",
+  robots: { index: false, follow: false }, // private app; also X-Robots-Tag
   appleWebApp: {
     capable: true,
     title: "onepercent",
