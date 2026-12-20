@@ -121,7 +121,17 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   manifest, `/serwist/sw.js`, icons, favicon and CSS stay 200; signing in
   through the form gives a cookie that opens all three tabs; tampered and
   malformed cookies are redirected. With `APP_PASSWORD` unset, pages
-  redirect to `/login`, which still renders (fails closed).
+  redirect to `/login`, which still renders (fails closed). (`cdafc24`)
+- **Offline fallback** (2026-12-20, `feat/offline-fallback`). Static
+  `/~offline` page ("You're offline" + Try again), precached through
+  `additionalPrecacheEntries` (revision = Vercel commit SHA) and served by
+  Serwist's `fallbacks` for any failed document navigation. Left out of
+  the proxy matcher so the service worker can fetch it signed out.
+  Verified for real over the Chrome DevTools Protocol against `next start`:
+  signed in, service worker activated and controlling, `/~offline` in the
+  precache; then **stopped the server**: an unvisited page showed the
+  offline page with Try again, and a visited page (`/`) came from the
+  runtime cache. Build, `tsc`, lint pass.
 
 ### Phase 1 — Data layer (done, confirmed 2026-12-18)
 
@@ -271,6 +281,8 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   `src/components/tab-bar.tsx`, `src/lib/session-token.ts`,
   `src/lib/session.ts`, `src/app/login/{page,login-form,actions,safe-next}`,
   `src/components/ui/input.tsx`, `src/proxy.ts`, `.env.example`,
+  `src/app/~offline/{page,retry-button}.tsx`, `src/app/sw.ts`,
+  `src/app/serwist/[path]/route.ts`,
   `.gitignore`, `package.json`,
   `package-lock.json`
 
