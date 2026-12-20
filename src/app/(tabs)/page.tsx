@@ -1,23 +1,29 @@
 import type { Metadata } from "next";
 import { Screen } from "@/components/screen";
+import { getActivity } from "@/lib/activity-reads";
 import { appTimeZone, formatEyebrowDate } from "@/lib/day";
 import { requireAuth } from "@/lib/session";
+import { computeStreak, weekDots } from "@/lib/streak";
 import { getTodayTodos } from "@/lib/todos";
 import { AddTodoSheet } from "./add-todo-sheet";
+import { StreakCard } from "./streak-card";
 import { TaskList } from "./task-list";
 
 export const metadata: Metadata = { title: "Today" };
 
-// Today: date eyebrow, title, the task list and the Add Todo FAB/sheet.
-// The streak card and the split card arrive in Phase 4 / Phase 6.
+// Today: date eyebrow, title, the streak card, the task list and the Add Todo
+// FAB/sheet. The split card arrives with Phase 6 (workouts).
 export default async function TodayPage() {
-  // Also makes the page dynamic (it reads the session cookie), so the list is
+  // Also makes the page dynamic (it reads the session cookie), so the data is
   // fetched per request instead of being frozen at build time.
   await requireAuth();
-  const todos = await getTodayTodos();
+  const now = new Date();
+  const [todos, activity] = await Promise.all([getTodayTodos(now), getActivity(now)]);
+  const { streak, activeToday } = computeStreak(activity.rows, activity.today, activity.restDaysOfWeek);
 
   return (
-    <Screen title="Today" eyebrow={formatEyebrowDate(appTimeZone())}>
+    <Screen title="Today" eyebrow={formatEyebrowDate(appTimeZone(), now)}>
+      <StreakCard streak={streak} activeToday={activeToday} week={weekDots(activity.rows, activity.today)} />
       <TaskList todos={todos} />
       <AddTodoSheet />
     </Screen>
