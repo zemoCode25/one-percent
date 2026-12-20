@@ -104,6 +104,21 @@ once, and the grid reads only from `daily_activity`.
 **Done when:** changing the schedule changes what Train and Today show for
 upcoming days.
 
+### Phase 3 follow-up — Edit a task (after Phase 5 is confirmed, before Phase 6)
+
+Phase 3 shipped add, check, uncheck and delete; a task can't be changed
+after it's added. Added to the roadmap by the owner on 2026-12-21.
+
+- [ ] "Edit" in the press-and-hold task sheet, opening the Add Task form
+      pre-filled (title, category, priority, due date, notes)
+- [ ] Server action `updateTodo`: `requireAuth()`, the same validation as
+      `createTodo` (`parseTodoInput`), revalidates `/`; no schema change
+- [ ] Editing never touches `completed_at`, so the streak and grid are
+      unaffected
+
+**Done when:** a task's title, category, priority, due date and notes can
+be changed on the phone, and the change survives a reload.
+
 ### Phase 6 — Session logging
 
 - [ ] Train screen: today's split, Start Session, "train something else",
