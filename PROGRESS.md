@@ -80,6 +80,17 @@ Work on `feat/activity`, one sub-branch per step.
   rest day and split copied from the schedule; 3; uncheck → 2; delete a
   done todo → 1; delete an open one → unchanged; last uncheck → 0, row
   kept); date helpers 14/14.
+- **Streak calculation and activity reads** (2026-12-20,
+  `feat/activity-streak`). `src/lib/streak.ts` (pure): `computeStreak()`
+  walks back from today counting active days; today counts only once
+  it's active (it never breaks the run); a rest day with no activity
+  neither counts nor breaks (strict daily streak: a todo fills it); any
+  other inactive day ends the run; rest comes from the row, else the
+  schedule; the walk stops at the earliest row. `weekDots()` gives the
+  Mon–Sun dots. `src/lib/activity-reads.ts` (server-only):
+  `getActivity()` reads the last 371 days of `daily_activity` and the
+  schedule in one `db.batch`. 12 streak checks pass. Limit: a streak
+  longer than 371 days would be capped (revisit if that ever happens).
 
 ### Phase 3 — Todos (done, confirmed 2026-12-20)
 
