@@ -97,7 +97,9 @@ once, and the grid reads only from `daily_activity`.
       `program_exercises`; reorder, remove, add, for any split regardless of
       today
 - [x] Per-exercise target and weight-step editing
-- [ ] Goal targets, kg/lb, theme (where preferences live: Q12)
+- [x] Goal targets, kg/lb, theme (where preferences live: Q12). kg/lb is the
+      `op_unit` cookie; the theme row only explains that dark comes later
+      (the dark theme is a "Later" item, so there's nothing to switch yet)
 
 **Done when:** changing the schedule changes what Train and Today show for
 upcoming days.

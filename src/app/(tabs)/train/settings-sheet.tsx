@@ -10,6 +10,7 @@ import {
   SPLITS,
   WEEK_ORDER,
   type ExerciseInfo,
+  type Goals,
   type Programs,
   type Schedule,
   type Split,
@@ -17,6 +18,7 @@ import {
 } from "@/lib/training";
 import { cn } from "@/lib/utils";
 import { CloseButton } from "./close-button";
+import { Preferences } from "./preferences";
 import { AddExerciseView, ProgramEditor } from "./program-editor";
 import { upsertSchedule } from "./settings-actions";
 import { TargetView } from "./target-view";
@@ -26,6 +28,7 @@ export type SettingsData = {
   schedule: Schedule;
   programs: Programs;
   exercises: ExerciseInfo[];
+  goals: Goals;
   unit: WeightUnit;
 };
 
@@ -102,6 +105,8 @@ export function SettingsSheet({ data }: { data: SettingsData }) {
                   </button>
                 );
               })}
+
+              <Preferences unit={data.unit} goals={data.goals} />
             </>
           )}
 

@@ -124,6 +124,20 @@ Work on `feat/settings`, one sub-branch per step.
   step, typed and junk input, save updates the database, typing then
   saving without leaving the field saves the typed weight, the program
   row shows the new target); Lateral Raises reset afterwards.
+- **Preferences and goals** (2026-12-21, `feat/settings-prefs`).
+  `preferences.tsx` at the foot of the settings view: Weight unit (kg /
+  lb, "Stored in kg"), Goals (Workouts per week ±1, 1–14; Tasks per week
+  ±5, 5–200), Theme (explains dark comes later) and App password
+  (explains the env var). Each control saves on tap and undoes itself if
+  the save fails. `src/lib/prefs.ts` (server-only): kg/lb is the
+  httpOnly `op_unit` cookie for a year (Q12 placeholder); Train reads it
+  and passes it down, so targets show in lb with the database still in
+  kg. Actions: `setWeightUnit()` and `updateGoals()` (both weekly goal
+  rows in one `db.batch`). Checked in Chrome against `dev`: 9/9 (shown
+  with kg and 5 / 35; lb sets the httpOnly cookie, the program shows
+  "231.5 lb" and it survives a reload; goals save as 6 / 30; ten quick
+  taps cap workouts at 14 in the UI and the database; back to kg). Goals
+  reset to 5 / 35 afterwards.
 
 ### Phase 4 — Daily activity, streak, grid (done, confirmed 2026-12-21)
 
@@ -697,8 +711,9 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    Production had 2 open todos and none completed, so no backfill was
    needed.
 4. **Phase 5 — Schedule and settings** (in progress on `feat/settings`):
-   next, preferences: kg/lb (cookie, Q12) and weekly goal steppers
-   (`updateGoal`).
+   every item is built; next, merge `feat/settings` to `main`, deploy,
+   then the owner checks the "Done when": changing the schedule changes
+   what Train and Today show.
 
 The Neon `dev` branch holds test todos from today's checks; clear them
 any time.

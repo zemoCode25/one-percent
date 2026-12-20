@@ -47,4 +47,6 @@ reused. Settled on 2026-12-16: Q8 (update the design files: done) and Q9
     Vercel and `.env.development.local` if that's wrong.
 12. **Where preferences live.** kg/lb, theme and similar settings have no
     table in the data model. Add a small `settings` table, or keep them in a
-    cookie? *Placeholder: cookie.*
+    cookie? *Placeholder: cookie.* Implemented in Phase 5 as the httpOnly
+    `op_unit` cookie (`src/lib/prefs.ts`, one year). A second device
+    starts on kg; a `settings` table would fix that if it matters.
