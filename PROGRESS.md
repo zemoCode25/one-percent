@@ -102,6 +102,21 @@ Work on `feat/activity`, one sub-branch per step.
   `dev` with 6 days of seeded history on a Monday: 7/7 (shows 4 before
   today counts; first todo → 5 and today's dot lit; one pulse; second
   todo leaves it at 5, no pulse; unchecking both → back to 4).
+- **Contribution grid on Progress** (2026-12-21, `feat/activity-grid`).
+  `src/lib/grid.ts` (pure): `buildGrid()` lays out 53 week columns,
+  Monday at the top, the current week on the right (53 so a full 12
+  months fits whatever weekday today is). Each cell takes its level from
+  `daily_activity.intensity`; a day with no activity is outlined as rest
+  if its own row says rest, else if the schedule does; days after today
+  are empty. `src/app/(tabs)/progress/activity-grid.tsx`: the Activity
+  card (10px cells, 3px gap, `--i0…--i4`, today outlined deep green,
+  Less → More + Rest legend), scrolled to the latest week on open, with
+  an accessible "N active days" summary. The Progress page reads the
+  same `getActivity()` as the streak card, so the grid reads only
+  `daily_activity`. Checked: 14 grid unit tests; 8 Chrome checks against
+  `dev` (371 cells, rest outlines, today outline colour, opens scrolled
+  to today, 10px cells, and completing a todo on Today lights today's
+  cell).
 
 ### Phase 3 — Todos (done, confirmed 2026-12-20)
 
@@ -594,9 +609,9 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    the tab bar clear of the home indicator. Then confirm Phase 2 done.
 2. ~~Try the Today screen on the phone~~ **Done:** Phase 3 confirmed by
    the owner on Android, 2026-12-20.
-3. Phase 4: the contribution grid on Progress (reads only
-   `daily_activity`), then merge `feat/activity` to `main` and deploy
-   (applies migration `0001` to production).
+3. Phase 4: merge `feat/activity` to `main` and deploy (applies
+   migration `0001` to production), then the owner checks the "Done
+   when" on the phone: the first todo of the day ticks the streak up once.
 
 The Neon `dev` branch holds test todos from today's checks; clear them
 any time.

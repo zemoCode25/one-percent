@@ -81,8 +81,8 @@ phone, and they survive a reload.
 - [x] Intensity 0–4 formula (Q10): generated column, `0001_intensity_generated`
 - [x] Streak: consecutive active days ending today (or yesterday, if today
       isn't active yet). Rest days with no activity don't break it
-- [ ] Streak card on Today (done: `streak-card.tsx`); contribution grid on
-      Progress (7 × 52, rest days outlined, today outlined in deep green)
+- [x] Streak card on Today; contribution grid on Progress (7 × 53 so the
+      last 12 months always fit; rest days outlined, today outlined in deep green)
 
 **Done when:** completing the first todo of the day ticks the streak up
 once, and the grid reads only from `daily_activity`.
