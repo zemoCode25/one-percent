@@ -1,7 +1,7 @@
 // Reads for the Today screen. Server-only (uses the database client).
 import "server-only";
 import { asc, gte, isNull, or } from "drizzle-orm";
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { todos } from "@/db/schema";
 import { appTimeZone, localDate, startOfLocalDay } from "./day";
 import type { Priority } from "./todo-input";
@@ -24,7 +24,7 @@ export type TodayTodo = {
 export async function getTodayTodos(now: Date = new Date()): Promise<TodayTodo[]> {
   const tz = appTimeZone();
   const dayStart = startOfLocalDay(localDate(tz, now), tz);
-  const rows = await db
+  const rows = await getDb()
     .select({
       id: todos.id,
       title: todos.title,
