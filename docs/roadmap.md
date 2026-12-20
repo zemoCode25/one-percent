@@ -89,8 +89,8 @@ once, and the grid reads only from `daily_activity`.
 
 ### Phase 5 — Schedule and settings
 
-- [ ] Settings sheet from the Train gear icon
-- [ ] Weekly schedule editor (Upper / Lower / Rest per day); `upsertSchedule`
+- [x] Settings sheet from the Train gear icon
+- [x] Weekly schedule editor (Upper / Lower / Rest per day); `upsertSchedule`
       also updates `is_rest_day` / `scheduled_split` on future
       `daily_activity` rows
 - [ ] Program editor (Settings → Program): each split's list in
