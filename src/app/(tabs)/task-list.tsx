@@ -1,12 +1,16 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useRef, useState, useTransition } from "react";
 import type { TodayTodo } from "@/lib/todos";
 import { cn } from "@/lib/utils";
-import { completeTodo, uncompleteTodo, type TodoResult } from "./todo-actions";
+import { TaskSheet } from "./task-sheet";
+import { completeTodo, deleteTodo, uncompleteTodo, type TodoResult } from "./todo-actions";
 
 const OFFLINE = "No connection. The change wasn't saved.";
+const LONG_PRESS_MS = 500;
+
+type Change = { type: "done"; id: number; done: boolean } | { type: "remove"; id: number };
 
 // Today's tasks (DESIGN.md §5 "01 · Today"): a "Tasks" header with an
 // "n of m" count that ticks when it changes, and one row per todo with a
@@ -16,27 +20,66 @@ const OFFLINE = "No connection. The change wasn't saved.";
 // Checking is optimistic: the row flips at once and the server action runs
 // in a transition. If the save fails, the optimistic state is dropped when
 // the transition ends (the row flips back) and a short message explains why.
+//
+// Pressing and holding a row (or right-click / the context-menu key) opens
+// the task sheet with details and Delete; deleting is optimistic too.
 export function TaskList({ todos }: { todos: TodayTodo[] }) {
   const [, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [items, setDone] = useOptimistic(todos, (state, change: { id: number; done: boolean }) =>
-    state.map((t) => (t.id === change.id ? { ...t, done: change.done } : t)),
+  const [selected, setSelected] = useState<TodayTodo | null>(null);
+  const [items, applyChange] = useOptimistic(todos, (state, change: Change) =>
+    change.type === "remove"
+      ? state.filter((t) => t.id !== change.id)
+      : state.map((t) => (t.id === change.id ? { ...t, done: change.done } : t)),
   );
+  // Long press: a timer started on pointer down; if it fires, the click that
+  // follows the release must not also toggle the row.
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressed = useRef(false);
   const doneCount = items.filter((t) => t.done).length;
 
-  function toggle(todo: TodayTodo) {
+  function run(change: Change, action: () => Promise<TodoResult>) {
     startTransition(async () => {
-      setDone({ id: todo.id, done: !todo.done });
+      applyChange(change);
       let result: TodoResult;
       try {
-        result = await (todo.done ? uncompleteTodo(todo.id) : completeTodo(todo.id));
+        result = await action();
       } catch {
         // The request never reached the server (offline): don't let it reach
-        // the error boundary; the row flips back when the transition ends.
+        // the error boundary; the optimistic change is dropped when the
+        // transition ends.
         result = { ok: false, error: OFFLINE };
       }
       setError(result.ok ? null : result.error);
     });
+  }
+
+  function toggle(todo: TodayTodo) {
+    if (longPressed.current) {
+      longPressed.current = false;
+      return;
+    }
+    run({ type: "done", id: todo.id, done: !todo.done }, () =>
+      todo.done ? uncompleteTodo(todo.id) : completeTodo(todo.id),
+    );
+  }
+
+  function remove(todo: TodayTodo) {
+    setSelected(null);
+    run({ type: "remove", id: todo.id }, () => deleteTodo(todo.id));
+  }
+
+  function startPress(todo: TodayTodo) {
+    longPressed.current = false;
+    pressTimer.current = setTimeout(() => {
+      longPressed.current = true;
+      setSelected(todo);
+    }, LONG_PRESS_MS);
+  }
+
+  function cancelPress() {
+    if (pressTimer.current) clearTimeout(pressTimer.current);
+    pressTimer.current = null;
   }
 
   return (
@@ -54,6 +97,8 @@ export function TaskList({ todos }: { todos: TodayTodo[] }) {
           </span>
         )}
       </div>
+
+      <p className="sr-only">Press and hold a task, or open its context menu, for details and delete.</p>
 
       {error && (
         <p role="alert" className="mb-3 text-meta text-destructive">
@@ -74,7 +119,16 @@ export function TaskList({ todos }: { todos: TodayTodo[] }) {
                 role="checkbox"
                 aria-checked={todo.done}
                 onClick={() => toggle(todo)}
-                className="flex h-16 w-full items-center gap-3.5 rounded-[18px] border border-hair bg-card px-[18px] text-left transition-colors active:bg-field"
+                onPointerDown={() => startPress(todo)}
+                onPointerUp={cancelPress}
+                onPointerLeave={cancelPress}
+                onPointerCancel={cancelPress}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  cancelPress();
+                  setSelected(todo);
+                }}
+                className="flex h-16 w-full items-center gap-3.5 rounded-[18px] border border-hair bg-card px-[18px] text-left transition-colors select-none [-webkit-touch-callout:none] active:bg-field"
               >
                 <span
                   aria-hidden
@@ -106,6 +160,8 @@ export function TaskList({ todos }: { todos: TodayTodo[] }) {
           ))}
         </ul>
       )}
+
+      <TaskSheet todo={selected} onClose={() => setSelected(null)} onDelete={remove} />
     </section>
   );
 }
