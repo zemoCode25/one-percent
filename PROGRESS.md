@@ -58,6 +58,19 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
   without it. 12 checks pass (late-evening Manila stays on the same day,
   New York DST days, Kolkata half-hour offset, unset/invalid throws). This
   is a Phase 4 roadmap item, done early because Today needs "today".
+- **Todo reads, validation and server actions** (2026-12-20,
+  `feat/todos-data`). `src/lib/todo-input.ts` (pure): `parseTodoInput`
+  trims and checks title (1–200), category (≤ 40, free text), priority
+  (low/medium/high, default medium), a real YYYY-MM-DD due date, notes
+  (≤ 2000); `parseTodoId`. `src/lib/todos.ts` (server-only):
+  `getTodayTodos()` = every open todo plus those completed since local
+  midnight, oldest first so rows don't jump.
+  `src/app/(tabs)/todo-actions.ts`: `createTodo` (useActionState shape),
+  `completeTodo` (only open todos, so a double tap keeps the first time),
+  `uncompleteTodo`, `deleteTodo`; each calls `requireAuth()`, validates,
+  then `revalidatePath("/")`. 13 validation checks pass; the actions are
+  exercised end to end with the UI in the next step. Phase 4 adds the
+  `daily_activity` write to complete / uncomplete in the same `db.batch`.
 
 ### Phase 2 — App shell (in progress)
 
