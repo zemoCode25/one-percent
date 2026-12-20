@@ -40,7 +40,9 @@ reused. Settled on 2026-12-16: Q8 (update the design files: done) and Q9
 11. **Timezone.** Which timezone decides where a day starts and ends for the
     streak and grid? Server time on Vercel is UTC, which would split late
     evenings into the next day. *Placeholder: an `APP_TIMEZONE` env var
-    (IANA name), required.*
+    (IANA name), required.* Implemented as
+    `APP_TIMEZONE="Asia/Manila"` (the laptop's zone); change the env var in
+    Vercel and `.env.development.local` if that's wrong.
 12. **Where preferences live.** kg/lb, theme and similar settings have no
     table in the data model. Add a small `settings` table, or keep them in a
     cookie? *Placeholder: cookie.*

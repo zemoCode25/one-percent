@@ -74,7 +74,8 @@ phone, and they survive a reload.
 
 ### Phase 4 — Daily activity, streak, grid
 
-- [ ] Day boundaries in a single fixed timezone (Q11)
+- [x] Day boundaries in a single fixed timezone (Q11): `src/lib/day.ts`,
+      `APP_TIMEZONE` (done early, 2026-12-20, during Phase 3)
 - [ ] `completeTodo` / `uncompleteTodo` update `daily_activity` in the same
       action (and transaction)
 - [ ] Intensity 0–4 formula (Q10)
