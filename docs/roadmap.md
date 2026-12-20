@@ -48,7 +48,7 @@ commands, and re-running the seed changes nothing.
 - [x] Password gate in `src/proxy.ts` (Next 16 renamed `middleware.ts`) +
       a login page setting an httpOnly cookie. Must let through
       `/manifest.webmanifest`, `/serwist/*`, `/icons/*` and the login page
-- [ ] Offline fallback page wired into `sw.ts`
+- [x] Offline fallback page wired into `sw.ts`
 - [ ] Production migrations on deploy: the Vercel build runs `db:migrate`
       only when `VERCEL_ENV=production`, then `next build`. Check which
       database previews use: the Neon console says each Vercel preview gets
