@@ -117,6 +117,19 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
   checks (open, focus, disabled/enabled, every field saved, sheet closes,
   row appears, reopened sheet is empty, custom category + Enter submits)
   plus offline add (sheet stays open with the text and a message).
+- **Task sheet + delete** (2026-12-20). Press and hold a row (500 ms), or
+  right-click / the context-menu key, to open `task-sheet.tsx`: "TASK",
+  the title, category · priority · due date · "Done today", notes, and
+  "Delete task". A plain tap still checks the row (the design's whole-row
+  toggle), so deleting always takes a deliberate second step. Delete is
+  optimistic (`useOptimistic` now takes done/remove changes) and reverts
+  with "No connection…" if it can't be sent. Rows suppress the iOS
+  callout and text selection so the hold doesn't select text; an
+  `sr-only` line tells screen readers about the hold. Verified in Chrome
+  with touch events: 11 checks (hold opens the sheet with all fields and
+  doesn't toggle; delete removes the row at once and in the database;
+  count updates; a short tap still checks; context menu opens it; an
+  offline delete brings the row back and leaves the database alone).
 
 ### Phase 2 — App shell (in progress)
 

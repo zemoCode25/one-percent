@@ -66,7 +66,7 @@ indicator.
 
 - [x] Today screen: task list, "n of m" count, done rows struck through
 - [x] Add Todo sheet (`Drawer`): title, category, priority, due date, notes
-- [ ] Server actions `createTodo`, `completeTodo`, `uncompleteTodo`,
+- [x] Server actions `createTodo`, `completeTodo`, `uncompleteTodo`,
       `deleteTodo`
 
 **Done when:** todos can be added, checked, unchecked and deleted on the
