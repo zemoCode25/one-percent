@@ -204,6 +204,9 @@ animations. iOS safe-area padding on the tab bar.
 - `npm run dev`: dev server (service worker is disabled in dev)
 - `npm run build` / `npm start`: production build and server; test PWA
   behaviour (install, service worker) here, not in dev
+- `npm run build:vercel`: what Vercel runs (`vercel.json`):
+  `scripts/predeploy.ts` (production only: migrate, then seed if empty),
+  then `next build`
 - `npx tsc --noEmit`: typecheck
 - `npm run lint`: ESLint (warnings from `design/*.js` are the prototype, not
   app code)

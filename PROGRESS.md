@@ -136,7 +136,18 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   nothing unless `exercises` is empty, so the production deploy seeds a
   fresh database once and never re-seeds a program the owner emptied.
   Verified against `dev`: `--if-empty` skips (16 exercises present); plain
-  seed still inserts 0.
+  seed still inserts 0. (`855cd34`)
+- **Production migrate + seed on deploy** (2026-12-20). `vercel.json` runs
+  `npm run build:vercel` = `scripts/predeploy.ts` then `next build`.
+  predeploy logs `VERCEL_ENV` and a sha256 fingerprint of each DB host
+  (never the URL); only when `VERCEL_ENV=production` it runs `drizzle-kit
+  migrate` then `seed --if-empty`, calling the local CLIs with Node
+  directly (no shell, no npx lookup); any failure fails the build, so the
+  previous deployment stays live. `engines.node` pinned to 24.x (local
+  dev runs 24; Vercel defaulted to 26). Verified locally: preview → skips;
+  production without a DB URL → refuses (exit 1); production against the
+  `dev` branch → migrate no-op, seed skipped, exit 0; full
+  `build:vercel` as a preview build passes.
 
 ### Phase 1 — Data layer (done, confirmed 2026-12-18)
 
@@ -287,7 +298,7 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   `src/lib/session.ts`, `src/app/login/{page,login-form,actions,safe-next}`,
   `src/components/ui/input.tsx`, `src/proxy.ts`, `.env.example`,
   `src/app/~offline/{page,retry-button}.tsx`, `src/app/sw.ts`,
-  `src/app/serwist/[path]/route.ts`,
+  `src/app/serwist/[path]/route.ts`, `scripts/predeploy.ts`, `vercel.json`,
   `.gitignore`, `package.json`,
   `package-lock.json`
 
@@ -337,6 +348,12 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   lists in step with `globals.css`. Gotcha: `shadcn add` generates
   `import { cn } from "cn"`; switch each new component to
   `@/lib/utils`.
+- **Migrations run in the Vercel production build, gated on
+  `VERCEL_ENV=production`:** can't ship code ahead of its schema; a failed
+  migration fails the deploy. Previews skip it because they share
+  production's `DATABASE_URL`.
+- **Node 24.x pinned (`engines`):** same major locally and on Vercel; 24 is
+  the LTS line.
 - **Light theme only:** shadcn's `.dark` block removed; dark theme is a
   roadmap "Later" item.
 
