@@ -72,7 +72,7 @@ indicator.
 **Done when:** todos can be added, checked, unchecked and deleted on the
 phone, and they survive a reload.
 
-### Phase 4 — Daily activity, streak, grid
+### Phase 4 — Daily activity, streak, grid ✅ done (`ab7db22`, confirmed 2026-12-21 on the owner's Android phone)
 
 - [x] Day boundaries in a single fixed timezone (Q11): `src/lib/day.ts`,
       `APP_TIMEZONE` (done early, 2026-12-20, during Phase 3)
