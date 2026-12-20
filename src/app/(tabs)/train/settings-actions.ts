@@ -8,10 +8,10 @@
 import { and, eq, gte, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
-import { dailyActivity, programExercises, workoutSchedule } from "@/db/schema";
+import { dailyActivity, exercises, programExercises, workoutSchedule } from "@/db/schema";
 import { appTimeZone, localDate } from "@/lib/day";
 import { requireAuth } from "@/lib/session";
-import { parseProgram, parseSchedule } from "@/lib/training";
+import { parseProgram, parseSchedule, parseTarget } from "@/lib/training";
 
 export type SettingsResult = { ok: true } | { ok: false; error: string };
 
@@ -75,4 +75,30 @@ export async function updateProgram(split: unknown, exerciseIds: unknown): Promi
     .insert(programExercises)
     .values(program.ids.map((exerciseId, position) => ({ split: program.split, exerciseId, position })));
   return write("program", () => db.batch([clear, insert]));
+}
+
+/**
+ * Sets an exercise's target (sets × reps · kg) and its weight step, the
+ * stack increment the set logger's stepper uses. Applies to every future
+ * session; logged sets keep what was lifted.
+ */
+export async function updateExerciseTarget(input: unknown): Promise<SettingsResult> {
+  await requireAuth();
+  const target = parseTarget(input);
+  if (!target) return { ok: false, error: "That target isn't valid." };
+  let found = true;
+  const result = await write("target", async () => {
+    const rows = await getDb()
+      .update(exercises)
+      .set({
+        targetSets: target.sets,
+        targetReps: target.reps,
+        targetWeightKg: target.kg,
+        weightStepKg: target.stepKg,
+      })
+      .where(eq(exercises.id, target.id))
+      .returning({ id: exercises.id });
+    found = rows.length > 0;
+  });
+  return result.ok && !found ? { ok: false, error: "Unknown exercise." } : result;
 }

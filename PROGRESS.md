@@ -107,6 +107,23 @@ Work on `feat/settings`, one sub-branch per step.
   the 8 missing exercises, adding Leg Curls appends it under "Other",
   switching to Lower, ✕ back to settings, Train's count follows, Lower
   untouched); `dev`'s programs were reset to the seed afterwards.
+- **Target sheet** (2026-12-21, `feat/settings-target`). Tapping a
+  program row pushes `target-view.tsx` onto the stack: eyebrow "Target",
+  the exercise name, copy naming the weight step, Sets / Reps / Weight
+  mini-steppers (weight steps by the exercise's `weight_step_kg`; the
+  value can also be typed, and junk reverts), and a Weight step choice
+  of 0.5 / 1 / 1.25 / 2 / 2.5 / 5 kg. "Save target" stays disabled until
+  something changes. Save reads the typed text as well as the committed
+  value, because a tap on Save can land before the field's blur (the
+  first test run caught this). `updateExerciseTarget()` validates (sets
+  1–10, reps 1–50, kg 0–500 with two decimals, a known step) and updates
+  the exercise, returning "Unknown exercise" if no row matched. Weights
+  show in the display unit; the database stays in kg. Checked in Chrome
+  against `dev`: 14/14 (opens on the row with the saved values, Save only
+  enabled by a real change, ± steps by 2.5 then by 1 after changing the
+  step, typed and junk input, save updates the database, typing then
+  saving without leaving the field saves the typed weight, the program
+  row shows the new target); Lateral Raises reset afterwards.
 
 ### Phase 4 — Daily activity, streak, grid (done, confirmed 2026-12-21)
 
@@ -680,8 +697,8 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    Production had 2 open todos and none completed, so no backfill was
    needed.
 4. **Phase 5 — Schedule and settings** (in progress on `feat/settings`):
-   next, the target sheet: tap a program row to edit sets × reps · kg and
-   the weight step (`updateExerciseTarget`).
+   next, preferences: kg/lb (cookie, Q12) and weekly goal steppers
+   (`updateGoal`).
 
 The Neon `dev` branch holds test todos from today's checks; clear them
 any time.
