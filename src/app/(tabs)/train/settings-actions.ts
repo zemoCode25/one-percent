@@ -8,10 +8,10 @@
 import { and, eq, gte, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
-import { dailyActivity, workoutSchedule } from "@/db/schema";
+import { dailyActivity, programExercises, workoutSchedule } from "@/db/schema";
 import { appTimeZone, localDate } from "@/lib/day";
 import { requireAuth } from "@/lib/session";
-import { parseSchedule } from "@/lib/training";
+import { parseProgram, parseSchedule } from "@/lib/training";
 
 export type SettingsResult = { ok: true } | { ok: false; error: string };
 
@@ -54,4 +54,25 @@ export async function upsertSchedule(input: unknown): Promise<SettingsResult> {
       .where(and(gte(dailyActivity.date, today), eq(sql`extract(dow from ${dailyActivity.date})`, dayOfWeek))),
   ]);
   return write("schedule", () => db.batch(queries as [(typeof queries)[number], ...typeof queries]));
+}
+
+/**
+ * Replaces a split's permanent list with `exerciseIds`, in that order
+ * (Settings → Program). Sending the whole list makes reorder, remove and add
+ * one action, and a retried or repeated call harmless. One transaction, so a
+ * failure leaves the old list intact. Today's plan only follows a program
+ * edit when it hasn't been changed by hand (Phase 6).
+ */
+export async function updateProgram(split: unknown, exerciseIds: unknown): Promise<SettingsResult> {
+  await requireAuth();
+  const program = parseProgram(split, exerciseIds);
+  if (!program) return { ok: false, error: "That list isn't valid." };
+  const db = getDb();
+  const clear = db.delete(programExercises).where(eq(programExercises.split, program.split));
+  if (program.ids.length === 0) return write("program", () => clear);
+  // An unknown exercise id fails the foreign key and rolls the batch back.
+  const insert = db
+    .insert(programExercises)
+    .values(program.ids.map((exerciseId, position) => ({ split: program.split, exerciseId, position })));
+  return write("program", () => db.batch([clear, insert]));
 }

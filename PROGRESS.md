@@ -87,6 +87,26 @@ Work on `feat/settings`, one sub-branch per step.
   real change, saving Monday as Rest updates the database, today's and
   next Monday's activity rows but not last Monday's, Train shows "Rest"
   and Today "Rest day"; restoring Upper puts both back; ✕ closes).
+- **Program editor** (2026-12-21, `feat/settings-program`). The settings
+  sheet is now one Drawer holding a stack of views (settings → program →
+  add exercise): ✕ pops a view, swiping down closes the sheet and resets
+  the stack. Settings gains a "Program" section with an Upper and a Lower
+  row (count, "· today" on today's split). `program-editor.tsx`: the
+  split's list in one card with Push / Pull headings (and "Other" for
+  exercises from the other split), each row's target, an Edit / Done
+  toggle giving ↑ ↓ and remove, "Edit Lower ›" to switch splits, and a
+  dashed "Add to Upper" opening a list of every exercise not in the split,
+  grouped by home split. Every change saves at once through
+  `updateProgram(split, ids)`, which validates the list and replaces the
+  split's `program_exercises` rows in one `db.batch` (unknown ids fail the
+  foreign key and roll back). The editor keeps its own list so edit mode
+  survives the revalidation after each save, and follows the saved list
+  only when no save is pending. `CloseButton` moved to its own file.
+  Checked in Chrome against `dev`: 14/14 (rows and counts, headings,
+  targets, move up saved and edit mode kept, remove saved, add view lists
+  the 8 missing exercises, adding Leg Curls appends it under "Other",
+  switching to Lower, ✕ back to settings, Train's count follows, Lower
+  untouched); `dev`'s programs were reset to the seed afterwards.
 
 ### Phase 4 — Daily activity, streak, grid (done, confirmed 2026-12-21)
 
@@ -660,7 +680,8 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    Production had 2 open todos and none completed, so no backfill was
    needed.
 4. **Phase 5 — Schedule and settings** (in progress on `feat/settings`):
-   next, the program editor (Settings → Program, `updateProgram`).
+   next, the target sheet: tap a program row to edit sets × reps · kg and
+   the weight step (`updateExerciseTarget`).
 
 The Neon `dev` branch holds test todos from today's checks; clear them
 any time.
