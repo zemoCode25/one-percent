@@ -54,6 +54,13 @@ if (!process.env.APP_PASSWORD) {
   process.exit(1);
 }
 
+// Same for APP_TIMEZONE: src/lib/day.ts throws without it, so every page
+// that needs "today" would fail at runtime.
+if (!process.env.APP_TIMEZONE) {
+  console.error("[predeploy] production build without APP_TIMEZONE (an IANA name such as Asia/Manila)");
+  process.exit(1);
+}
+
 if (!process.env.DATABASE_URL_UNPOOLED && !process.env.DATABASE_URL) {
   console.error("[predeploy] production build without DATABASE_URL(_UNPOOLED); refusing to continue");
   process.exit(1);

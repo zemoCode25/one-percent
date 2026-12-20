@@ -2,7 +2,13 @@
 
 ## Current phase
 
-Phase 2 — App shell (see `docs/roadmap.md`)
+Phase 2 — App shell (see `docs/roadmap.md`): only the iPhone install is
+left. **Phase 3 — Todos started early** (owner, 2026-12-20) on
+`feat/todos`, while the iPhone test waits.
+
+> **⏰ Reminder for the owner (from 2026-12-20): do the iPhone install test**
+> (see Next step), then confirm Phase 2 done. Raise this at the start of
+> the next session.
 
 ## Status
 
@@ -37,6 +43,21 @@ On top of the Phase 2 items in `docs/roadmap.md`:
   `DATABASE_*` lines (see blockers below).
 
 ## Completed
+
+### Phase 3 — Todos (in progress, started 2026-12-20)
+
+Work on `feat/todos`, one sub-branch per step merged back into it.
+
+- **Day boundaries in one timezone (Q11 placeholder)** (2026-12-20,
+  `feat/todos-data`). `src/lib/day.ts`: `appTimeZone()` reads the
+  required `APP_TIMEZONE` (IANA; throws if unset or invalid),
+  `localDate()`, `startOfLocalDay()` (DST-safe) and
+  `formatEyebrowDate()`. `APP_TIMEZONE="Asia/Manila"` (the laptop's zone)
+  set in Vercel (Production, Preview; Config) and `.env.development.local`;
+  `.env.example` lists it; `scripts/predeploy.ts` fails a production build
+  without it. 12 checks pass (late-evening Manila stays on the same day,
+  New York DST days, Kolkata half-hour offset, unset/invalid throws). This
+  is a Phase 4 roadmap item, done early because Today needs "today".
 
 ### Phase 2 — App shell (in progress)
 
