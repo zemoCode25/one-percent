@@ -19,7 +19,17 @@ export default async function TrainPage() {
   return (
     <Screen
       title="Train"
-      action={<SettingsSheet data={{ todayDow: setup.todayDow, schedule: setup.schedule }} />}
+      action={
+        <SettingsSheet
+          data={{
+            todayDow: setup.todayDow,
+            schedule: setup.schedule,
+            programs: setup.programs,
+            exercises: setup.exercises,
+            unit: "kg",
+          }}
+        />
+      }
     >
       <p className="mt-2 text-eyebrow text-muted-foreground uppercase">Today</p>
       <p className="mt-2 -ml-1.25 mb-4 text-display font-extrabold">{split ? SPLIT_LABEL[split] : "Rest"}</p>

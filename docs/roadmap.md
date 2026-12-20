@@ -93,7 +93,7 @@ once, and the grid reads only from `daily_activity`.
 - [x] Weekly schedule editor (Upper / Lower / Rest per day); `upsertSchedule`
       also updates `is_rest_day` / `scheduled_split` on future
       `daily_activity` rows
-- [ ] Program editor (Settings → Program): each split's list in
+- [x] Program editor (Settings → Program): each split's list in
       `program_exercises`; reorder, remove, add, for any split regardless of
       today
 - [ ] Per-exercise target and weight-step editing
