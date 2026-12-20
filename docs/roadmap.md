@@ -64,7 +64,7 @@ indicator.
 
 ### Phase 3 — Todos
 
-- [ ] Today screen: task list, "n of m" count, done rows struck through
+- [x] Today screen: task list, "n of m" count, done rows struck through
 - [ ] Add Todo sheet (`Drawer`): title, category, priority, due date, notes
 - [ ] Server actions `createTodo`, `completeTodo`, `uncompleteTodo`,
       `deleteTodo`
