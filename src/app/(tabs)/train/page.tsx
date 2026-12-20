@@ -3,12 +3,13 @@ import { Screen } from "@/components/screen";
 import { requireAuth } from "@/lib/session";
 import { SPLIT_LABEL } from "@/lib/training";
 import { getTrainingSetup } from "@/lib/training-reads";
+import { SettingsSheet } from "./settings-sheet";
 
 export const metadata: Metadata = { title: "Train" };
 
 // Train (DESIGN.md "02 · Train"): today's split from the weekly schedule as a
 // display word, with the size of its program. Start Session, Today's plan
-// and the session itself arrive in Phase 6.
+// and the session itself arrive in Phase 6. The gear opens the settings sheet.
 export default async function TrainPage() {
   await requireAuth();
   const setup = await getTrainingSetup();
@@ -16,7 +17,10 @@ export default async function TrainPage() {
   const count = split ? setup.programs[split].length : 0;
 
   return (
-    <Screen title="Train">
+    <Screen
+      title="Train"
+      action={<SettingsSheet data={{ todayDow: setup.todayDow, schedule: setup.schedule }} />}
+    >
       <p className="mt-2 text-eyebrow text-muted-foreground uppercase">Today</p>
       <p className="mt-2 -ml-1.25 mb-4 text-display font-extrabold">{split ? SPLIT_LABEL[split] : "Rest"}</p>
       <p className="text-[17px] leading-[1.45] font-medium text-muted-foreground">

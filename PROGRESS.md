@@ -70,6 +70,23 @@ Work on `feat/settings`, one sub-branch per step.
   `action` beside the title (for Train's gear). Checked: 13 helper tests;
   Chrome against `dev` on a Monday shows "Upper day · 9 exercises" on
   Today and "Upper" on Train.
+- **Settings sheet and weekly schedule** (2026-12-21,
+  `feat/settings-schedule`). Train's gear (50px white circle, hairline)
+  opens `src/app/(tabs)/train/settings-sheet.tsx`: "Weekly Schedule", 7
+  rows Monday first, each an Upper / Lower / Rest segmented control
+  (lime when selected), today's row tinted, and "Save schedule" disabled
+  ("Schedule saved") until the draft differs from what's saved.
+  `src/app/(tabs)/train/settings-actions.ts`: `upsertSchedule()` checks
+  the session, validates all 7 days, and in one `db.batch` upserts each
+  `workout_schedule` row and re-labels `daily_activity` rows from today
+  on (`is_rest_day`, `scheduled_split`); past rows keep the schedule
+  they were lived under. Revalidates `/train` and `/`. The sheet title
+  needed `font-extrabold`: shadcn's `DrawerTitle` adds `font-medium`,
+  which beat the type token's weight. Checked in Chrome against `dev`:
+  17/17 (rows match the database, today tinted, Save enabled only by a
+  real change, saving Monday as Rest updates the database, today's and
+  next Monday's activity rows but not last Monday's, Train shows "Rest"
+  and Today "Rest day"; restoring Upper puts both back; ✕ closes).
 
 ### Phase 4 — Daily activity, streak, grid (done, confirmed 2026-12-21)
 
@@ -643,8 +660,7 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    Production had 2 open todos and none completed, so no backfill was
    needed.
 4. **Phase 5 — Schedule and settings** (in progress on `feat/settings`):
-   next, the settings sheet from Train's gear with the weekly schedule
-   editor (`upsertSchedule`).
+   next, the program editor (Settings → Program, `updateProgram`).
 
 The Neon `dev` branch holds test todos from today's checks; clear them
 any time.

@@ -1,0 +1,57 @@
+"use server";
+
+// Settings writes (DESIGN.md §6): the weekly schedule, programs, exercise
+// targets, goals and the kg/lb preference. Like the todo actions, every one
+// checks the session and validates its input (a Server Action is a public
+// endpoint), and a database failure comes back as a result instead of a
+// throw that would replace the screen with the error boundary.
+import { and, eq, gte, sql } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { getDb } from "@/db";
+import { dailyActivity, workoutSchedule } from "@/db/schema";
+import { appTimeZone, localDate } from "@/lib/day";
+import { requireAuth } from "@/lib/session";
+import { parseSchedule } from "@/lib/training";
+
+export type SettingsResult = { ok: true } | { ok: false; error: string };
+
+const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
+
+async function write(label: string, run: () => Promise<unknown>): Promise<SettingsResult> {
+  try {
+    await run();
+  } catch (error) {
+    console.error(`[settings] ${label} failed`, error);
+    return { ok: false, error: SAVE_FAILED };
+  }
+  // Train and Today's split card both read these settings.
+  revalidatePath("/train");
+  revalidatePath("/");
+  return { ok: true };
+}
+
+/**
+ * Saves all 7 days (index 0 = Sunday, null = rest) and, in the same
+ * transaction, re-labels daily_activity rows from today on, so the streak and
+ * grid treat upcoming days by the new schedule. Past rows keep the schedule
+ * they were lived under.
+ */
+export async function upsertSchedule(input: unknown): Promise<SettingsResult> {
+  await requireAuth();
+  const schedule = parseSchedule(input);
+  if (!schedule) return { ok: false, error: "That schedule isn't valid." };
+  const today = localDate(appTimeZone(), new Date());
+  const db = getDb();
+
+  const queries = schedule.flatMap((split, dayOfWeek) => [
+    db
+      .insert(workoutSchedule)
+      .values({ dayOfWeek, split })
+      .onConflictDoUpdate({ target: workoutSchedule.dayOfWeek, set: { split } }),
+    db
+      .update(dailyActivity)
+      .set({ isRestDay: split === null, scheduledSplit: split })
+      .where(and(gte(dailyActivity.date, today), eq(sql`extract(dow from ${dailyActivity.date})`, dayOfWeek))),
+  ]);
+  return write("schedule", () => db.batch(queries as [(typeof queries)[number], ...typeof queries]));
+}
