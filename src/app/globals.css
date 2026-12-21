@@ -188,12 +188,16 @@
 }
 
 /*
- * Motion (DESIGN.md §1.7: restrained). animate-tick: a changing number
- * slides up into place, e.g. the "n of m" task count. Pair it with
- * motion-reduce:animate-none.
+ * Motion (DESIGN.md §1.7: restrained).
+ * - animate-tick: a changing number slides up into place ("n of m" count).
+ * - animate-slide: a newly logged set slides into the list.
+ * - animate-breathe: the live lime dot breathes during an active session.
+ * Pair each with motion-reduce:animate-none.
  */
 @theme {
   --animate-tick: tick 0.35s ease-out;
+  --animate-slide: slide 0.35s ease-out;
+  --animate-breathe: breathe 2.4s ease-in-out infinite;
   @keyframes tick {
     from {
       transform: translateY(60%);
@@ -202,6 +206,21 @@
     to {
       transform: none;
       opacity: 1;
+    }
+  }
+  @keyframes slide {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes breathe {
+    50% {
+      opacity: 0.45;
     }
   }
 }
