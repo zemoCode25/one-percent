@@ -9,7 +9,10 @@ owner on 2026-12-20 on that Android phone (add, check, delete work; tasks
 are saved to Neon `main`). **Phase 4 — Daily activity, streak, grid is
 done**, confirmed by the owner on 2026-12-21 on the same Android phone
 (streak ticks once on the first todo, Progress shades today). **Phase 5 —
-Schedule and settings is in progress** (started 2026-12-21, `feat/settings`).
+Schedule and settings is done**, confirmed by the owner on 2026-12-22 on
+the same Android phone (changing the schedule changes Train and Today).
+Next: the Phase 3 follow-up, editing a task, with a new task details
+sheet (owner's priority).
 
 > **⏰ Reminder for the owner (from 2026-12-20): confirm the install check**
 > (Add to Home Screen, opens full-screen, tab bar clear of the bottom edge)
@@ -50,7 +53,7 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 
 ## Completed
 
-### Phase 5 — Schedule and settings (in progress, started 2026-12-21)
+### Phase 5 — Schedule and settings (done, confirmed 2026-12-22)
 
 Work on `feat/settings`, one sub-branch per step.
 
@@ -721,7 +724,8 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    a second doesn't; Progress shades today. Then confirm Phase 4 done.
    Production had 2 open todos and none completed, so no backfill was
    needed.
-4. **Phase 5 — Schedule and settings** (in progress on `feat/settings`):
+4. ~~Phase 5 — Schedule and settings~~ **Done:** confirmed by the owner on
+   Android, 2026-12-22. Was:
    every item is built and **deployed 2026-12-21** (`main` at `fe3f9ac`;
    the production build had nothing to migrate and skipped the seed; live
    check: Today shows "Upper day", Train has the gear, Progress the grid,
@@ -732,8 +736,9 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    Train shows "Rest", Today "Rest day"; set it back), then confirm
    Phase 5 done.
 5. **Phase 3 follow-up — Edit a task** (added to the roadmap by the owner
-   on 2026-12-21): "Edit" in the task sheet + `updateTodo`. Build it once
-   Phase 5 is confirmed, before Phase 6.
+   on 2026-12-21; **in progress** 2026-12-22 on `feat/todo-edit`, the
+   owner's priority: a modern task details / edit sheet): "Edit" in the
+   task sheet + `updateTodo`. Then Phase 6.
 
 The Neon `dev` branch holds test todos from today's checks; clear them
 any time.

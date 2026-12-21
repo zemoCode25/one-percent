@@ -87,7 +87,7 @@ phone, and they survive a reload.
 **Done when:** completing the first todo of the day ticks the streak up
 once, and the grid reads only from `daily_activity`.
 
-### Phase 5 — Schedule and settings
+### Phase 5 — Schedule and settings ✅ done (`fe3f9ac`, confirmed 2026-12-22 on the owner's Android phone)
 
 - [x] Settings sheet from the Train gear icon
 - [x] Weekly schedule editor (Upper / Lower / Rest per day); `upsertSchedule`
