@@ -15,6 +15,8 @@ export type ExerciseInfo = {
   name: string;
   group: Split;
   section: "push" | "pull" | null;
+  tracksWeight: boolean;
+  defaultRestSeconds: number;
   targetSets: number;
   targetReps: number;
   targetWeightKg: number;
