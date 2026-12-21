@@ -1,7 +1,8 @@
 "use client";
 
-import { ChevronDown, ChevronUp, Minus, Plus, Repeat } from "lucide-react";
+import { ChevronDown, ChevronUp, CloudOff, Minus, Plus, Repeat } from "lucide-react";
 import Link from "next/link";
+import { useOffline } from "next/offline";
 import { useRef, useState, useTransition } from "react";
 import { SessionTimer } from "@/components/session-timer";
 import { Button } from "@/components/ui/button";
@@ -86,6 +87,7 @@ export function ActiveSessionView({
   unit: WeightUnit;
   initialNow: number;
 }) {
+  const isOffline = useOffline();
   const byId = new Map(exercises.map((e) => [e.id, e]));
 
   const [items, setItems] = useState<SessionExerciseItem[]>(session.items);
@@ -304,6 +306,7 @@ export function ActiveSessionView({
     return ex ? planSectionHeading(ex, session.split, item.added) : null;
   });
 
+  const waitingToSync = isOffline || pendingSets.length > 0;
   const totalLogged = confirmedSets.length + pendingSets.length;
 
   return (
@@ -332,6 +335,22 @@ export function ActiveSessionView({
           Session in progress · {items.length} {items.length === 1 ? "exercise" : "exercises"}
           {totalLogged > 0 ? ` · ${totalLogged} ${totalLogged === 1 ? "set" : "sets"}` : ""}
         </p>
+
+        {(isOffline || pendingSets.length > 0) && (
+          <div
+            role="status"
+            className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/12 px-3.5 py-1.5 text-[13px] font-semibold text-lime"
+          >
+            <CloudOff className="size-4 flex-none" strokeWidth={2.2} />
+            <span>
+              {isOffline
+                ? pendingSets.length > 0
+                  ? `Offline · ${pendingSets.length} ${pendingSets.length === 1 ? "set" : "sets"} will sync when connected`
+                  : "Offline · sets will sync when connected"
+                : `Syncing ${pendingSets.length} ${pendingSets.length === 1 ? "set" : "sets"}…`}
+            </span>
+          </div>
+        )}
       </header>
 
       <div className="px-gutter pb-8">
@@ -401,7 +420,7 @@ export function ActiveSessionView({
                         const metaParts = [
                           st.toFailure && "to failure",
                           formatRestMinutes(st.restSeconds),
-                          st.pending && "saving…",
+                          st.pending && (isOffline ? "will sync" : "saving…"),
                         ].filter(Boolean);
                         return (
                           <div
@@ -614,11 +633,15 @@ export function ActiveSessionView({
 
         <Button
           type="button"
-          disabled={finishing || pendingSets.length > 0}
+          disabled={finishing || waitingToSync}
           onClick={handleFinish}
           className="mt-[22px] h-primary w-full rounded-full bg-green text-row font-bold text-white hover:bg-green/90 disabled:bg-[#ECECE7] disabled:text-[#B9BBB4] disabled:opacity-100"
         >
-          {finishing ? "Finishing…" : pendingSets.length > 0 ? "Saving sets…" : "Finish Session"}
+          {finishing
+            ? "Finishing…"
+            : waitingToSync
+              ? "Waiting to sync before finishing…"
+              : "Finish Session"}
         </Button>
       </div>
 
