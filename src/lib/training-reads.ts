@@ -32,6 +32,8 @@ export async function getTrainingSetup(now: Date = new Date()): Promise<Training
         name: exercises.name,
         group: exercises.group,
         section: exercises.section,
+        tracksWeight: exercises.tracksWeight,
+        defaultRestSeconds: exercises.defaultRestSeconds,
         targetSets: exercises.targetSets,
         targetReps: exercises.targetReps,
         targetWeightKg: exercises.targetWeightKg,
