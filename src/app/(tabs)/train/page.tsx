@@ -36,7 +36,10 @@ export default async function TrainPage() {
         doneToday={train.doneToday}
         lastDurationMinutes={train.lastDurationMinutes}
         todayDurationMinutes={train.todayDurationMinutes}
+        planItems={train.planItems}
         programs={setup.programs}
+        exercises={setup.exercises}
+        unit={unit}
         week={train.week}
       />
     </Screen>
