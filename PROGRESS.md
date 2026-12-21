@@ -13,12 +13,11 @@ long-lived decisions and ruled-out ideas live in
   Phase 4 (`ab7db22`), Phase 5 (`fe3f9ac`).
 - **Phase 2 — App shell:** live at https://one-percent-cyan.vercel.app
   (`ba79ce8`); **1 item left**: Home Screen install check.
-- **Phase 6 — Session logging:** **built & verified** on branch
-  `feat/sessions` (2026-12-22, pushed to `origin/feat/sessions`; 0 tsc /
-  0 eslint errors, 10/10 unit tests, `next build` green with
-  `experimental.useOffline`, 11/11 interactive Chrome CDP checks against Neon
-  `dev` including real offline sync). Awaiting merge/deploy to `main` and
-  owner confirmation on the phone.
+- **Phase 6 — Session logging:** **built, verified & merged to `main`**
+  from `feat/sessions` (2026-12-22; 0 tsc / 0 eslint errors, 10/10 unit
+  tests, `next build` green with `experimental.useOffline`, 11/11 interactive
+  Chrome CDP checks against Neon `dev` including real offline sync). Awaiting
+  owner confirmation on the phone before marking Phase 6 `✅ done`.
 - **Next after Phase 6:** Phase 7 — Progress charts and goals.
 
 > **⏰ Reminder for the owner (from 2026-12-20): confirm the install check**
@@ -27,8 +26,8 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** `feat/sessions` (branched from `main` at `9c94fab`; Phase 6 +
-  context-centralization commits pushed to `origin/feat/sessions`).
+- **Branch:** `main` (Phase 6 + context centralization merged fast-forward
+  from `feat/sessions`).
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
   (migrated through `0001_intensity_generated` and seeded).
 - **Local (`dev`):** `.env.development.local` points `DATABASE_URL` /

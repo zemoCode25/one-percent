@@ -221,6 +221,16 @@ export async function addSessionExercise(sessionIdInput: unknown, exerciseIdInpu
       .limit(1);
     if (!session) return { ok: false, error: "This session is no longer active." };
 
+    const [existing] = await db
+      .select({ skipped: sessionExercises.skipped })
+      .from(sessionExercises)
+      .where(and(eq(sessionExercises.sessionId, sessionId), eq(sessionExercises.exerciseId, exerciseId)))
+      .limit(1);
+    if (existing && !existing.skipped) {
+      revalidatePath("/train");
+      return { ok: true };
+    }
+
     const [{ nextPos }] = await db
       .select({ nextPos: sql<number>`coalesce(max(${sessionExercises.position}), -1) + 1` })
       .from(sessionExercises)

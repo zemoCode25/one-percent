@@ -9,7 +9,15 @@ import { cn } from "@/lib/utils";
 // the home indicator.
 export default async function TabsLayout({ children }: LayoutProps<"/">) {
   const now = new Date();
-  const activeSession = (await isAuthenticated()) ? await getActiveSessionSummary() : null;
+  let activeSession = null;
+  if (await isAuthenticated()) {
+    try {
+      activeSession = await getActiveSessionSummary();
+    } catch (error) {
+      // Keep the layout and tab bar alive so (tabs)/error.tsx can handle DB outages.
+      console.error("[layout] getActiveSessionSummary failed", error);
+    }
+  }
 
   return (
     <>
