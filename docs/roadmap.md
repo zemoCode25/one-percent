@@ -132,7 +132,7 @@ be changed on the phone, and the change survives a reload.
 - [x] `startSession`, `logSet`, `closeSession`; Start runs the plan's
       non-skipped exercises in order; an empty session is deleted, not
       counted
-- [ ] Active session: deep-green header, exercise cards under Push / Pull
+- [x] Active session: deep-green header, exercise cards under Push / Pull
       headings on upper days, one card open at a time
 - [ ] Set logger: pre-fill from last set or target, reps + weight steppers
       (`weight_step_kg`), typed rest, to-failure switch, target shown
