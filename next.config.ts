@@ -18,6 +18,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    // Retry failed Server Actions (e.g. logSet in bad gym signal) and expose
+    // useOffline() from next/offline for an "offline, will sync" status state.
+    useOffline: true,
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

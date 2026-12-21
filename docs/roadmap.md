@@ -139,7 +139,7 @@ be changed on the phone, and the change survives a reload.
 - [x] Repeat Last Set logs in one tap; Log Set logs the draft
 - [ ] Mini session bar when minimized
 - [x] `closeSession` updates `daily_activity` (sessions, sets, intensity)
-- [ ] Bad gym signal: try `experimental.useOffline` so `logSet` retries
+- [x] Bad gym signal: try `experimental.useOffline` so `logSet` retries
       instead of failing; show an "offline, will sync" state
 
 **Done when:** a full upper session can be logged on the phone with mostly
