@@ -4,7 +4,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { dailyActivity, todos, workoutSchedule } from "@/db/schema";
+import { dailyActivity, todos, workoutSchedule, workoutSessions, workoutSets } from "@/db/schema";
 import { addDays, dayOfWeek, startOfLocalDay } from "./day";
 
 /**
@@ -43,5 +43,44 @@ export function recountTodosForDay(date: string, timeZone: string) {
     .onConflictDoUpdate({
       target: dailyActivity.date,
       set: { todosCompleted: sql`excluded.todos_completed` },
+    });
+}
+
+/**
+ * An upsert that recounts done workout sessions and their logged sets for a
+ * local day. Put in the same db.batch as the closeSession update so the
+ * counts see the newly finished session. Postgres updates `intensity` via
+ * its generated column.
+ */
+export function recountWorkoutsForDay(date: string) {
+  const dow = dayOfWeek(date);
+
+  return getDb()
+    .insert(dailyActivity)
+    .values({
+      date,
+      sessionCount: sql`(
+        select count(*)::smallint from ${workoutSessions}
+        where ${workoutSessions.date} = ${date}
+          and ${workoutSessions.status} = 'done'
+      )`,
+      setsLogged: sql`(
+        select count(*)::smallint from ${workoutSets}
+        inner join ${workoutSessions} on ${workoutSets.sessionId} = ${workoutSessions.id}
+        where ${workoutSessions.date} = ${date}
+          and ${workoutSessions.status} = 'done'
+      )`,
+      scheduledSplit: sql`(select ${workoutSchedule.split} from ${workoutSchedule} where ${workoutSchedule.dayOfWeek} = ${dow})`,
+      isRestDay: sql`not exists (
+        select 1 from ${workoutSchedule}
+        where ${workoutSchedule.dayOfWeek} = ${dow} and ${workoutSchedule.split} is not null
+      )`,
+    })
+    .onConflictDoUpdate({
+      target: dailyActivity.date,
+      set: {
+        sessionCount: sql`excluded.session_count`,
+        setsLogged: sql`excluded.sets_logged`,
+      },
     });
 }
