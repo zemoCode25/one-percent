@@ -126,7 +126,7 @@ be changed on the phone, and the change survives a reload.
 
 - [x] Train screen: today's split, Start Session, "train something else",
       rest-day and done states, this-week row
-- [ ] Today's plan on Train: a `planned` session with `session_exercises`
+- [x] Today's plan on Train: a `planned` session with `session_exercises`
       copied from the program; skip, reorder and add (today only); tap a
       row to edit its target
 - [x] `startSession`, `logSet`, `closeSession`; Start runs the plan's
