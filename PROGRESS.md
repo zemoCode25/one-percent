@@ -11,8 +11,9 @@ done**, confirmed by the owner on 2026-12-21 on the same Android phone
 (streak ticks once on the first todo, Progress shades today). **Phase 5 —
 Schedule and settings is done**, confirmed by the owner on 2026-12-22 on
 the same Android phone (changing the schedule changes Train and Today).
-Next: the Phase 3 follow-up, editing a task, with a new task details
-sheet (owner's priority).
+**The Phase 3 follow-up — Edit a task is done**, confirmed by the owner on
+2026-12-22 on the same Android phone (the task details sheet edits and
+saves every field). Next: **Phase 6 — Session logging**.
 
 > **⏰ Reminder for the owner (from 2026-12-20): confirm the install check**
 > (Add to Home Screen, opens full-screen, tab bar clear of the bottom edge)
@@ -53,7 +54,7 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 
 ## Completed
 
-### Phase 3 follow-up — Edit a task (built 2026-12-22, awaiting the owner's check)
+### Phase 3 follow-up — Edit a task (done, confirmed 2026-12-22)
 
 Work on `feat/todo-edit`, sub-branch `feat/todo-edit-sheet`.
 
@@ -789,7 +790,8 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    "Done when" on the phone (Train → gear → set today to Rest → Save:
    Train shows "Rest", Today "Rest day"; set it back), then confirm
    Phase 5 done.
-5. **Phase 3 follow-up — Edit a task** (added to the roadmap by the owner
+5. ~~Phase 3 follow-up — Edit a task~~ **Done:** confirmed by the owner on
+   Android, 2026-12-22. Was: (added to the roadmap by the owner
    on 2026-12-21; **built** 2026-12-22 on `feat/todo-edit`, every item
    ticked, browser-tested on `dev`). **Deployed 2026-12-22** (`main` at
    `959a0be`; nothing to migrate, seed skipped; live check: signed-out `/`
@@ -797,6 +799,10 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    task, the sheet opens; nothing saved). Next: the owner checks "Done when" on the phone: tap a
    task's › button, change title, category, priority, due date and notes,
    Save, reload; the changes stay. Then Phase 6.
+6. **Phase 6 — Session logging** (next): Train's today's plan, start /
+   log / close a session, the set logger with Repeat Last Set, the mini
+   session bar. Per the owner's standing preference, design changes go
+   into `design/prototype.html` first.
 
 The Neon `dev` branch holds test todos from today's checks; clear them
 any time.
