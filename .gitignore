@@ -41,5 +41,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# claude code: personal settings (shared .claude/settings.json can be committed)
-.claude/settings.local.json
+# claude code: tool-specific local permissions/config
+.claude/

@@ -15,3 +15,241 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+# AGENTS.md
+
+Canonical guidance for every AI coding agent working in this repository
+(Antigravity, Claude Code via `@AGENTS.md` in `CLAUDE.md`, Codex, Cursor).
+Read this before writing code. It captures decisions already made so you build
+against the spec rather than re-deriving intent.
+
+## Session protocol
+
+- **Start of every session:** read `PROGRESS.md` (short live handoff), then
+  only the active phase's section of `docs/roadmap.md`. Don't load other
+  phases or `docs/history.md` unless the task needs them. Check
+  `docs/open-questions.md` when an item mentions a `Q#` and use its
+  placeholder. Read `docs/schema.md` when touching the database, and
+  `docs/decisions.md` before reversing an existing architectural choice.
+- **One phase at a time.** Verify with real output (typecheck, lint, tests,
+  production build, or running the app) before marking anything complete.
+- **End of a phase, or when the user wraps up:** update `PROGRESS.md` (keep
+  it concise: current status, branch, blockers, next step), move completed
+  phase details into `docs/history.md`, and record new architectural choices
+  or ruled-out approaches in `docs/decisions.md`.
+- **Never mark a phase done without confirming with the user.**
+
+## Git & commit practices
+
+- **Branch per phase:** work on a feature branch off `main` (e.g.
+  `feat/sessions`, `feat/progress-charts`).
+- **Atomic commits per logical slice:** commit incrementally as each slice is
+  built (e.g. data/helpers → reads & actions → UI view → integration), keeping
+  every commit typecheck-clean and buildable.
+- **Roadmap ticks in the same commit:** tick `[x]` in `docs/roadmap.md` in the
+  same commit that completes each item; only add `✅ done (<hash>)` to a phase
+  heading in a follow-up commit after the owner confirms on their phone.
+- **Descriptive commit messages:** `Phase N: <concise summary>` subject line,
+  with a brief body noting what changed, why, and how it was verified.
+- **Design changes first:** per the owner's preference, visual/interaction
+  design edits go into `design/prototype.html` first.
+
+## What this is
+
+A personal, single-user PWA combining a todo list (with trend charts, a
+GitHub-style contribution grid, and streaks) and an upper/lower gym workout
+tracker (machine and cable exercises). Mobile-first. Built for one user — the
+owner — not multi-tenant.
+
+## Tech stack
+
+- **Next.js** (App Router), TypeScript
+- **Drizzle ORM** over the **Neon** serverless Postgres driver — never write
+  raw SQL; use Drizzle query builder and migrations
+- **shadcn/ui** for components; charts via shadcn's chart wrapper (Recharts)
+- **Serwist** for the PWA/service-worker layer (not the older next-pwa)
+- **Server Actions** for all writes
+- Deployed on **Vercel**
+
+## Non-negotiable decisions
+
+- **Single-user, no auth.** Do not add a `user_id` column anywhere or thread a
+  user identity through the app. If auth is ever needed it's one migration
+  away. Access is gated by a password check in `src/proxy.ts` (Next 16's name
+  for middleware) against `APP_PASSWORD` (see `.env.example`) — not Vercel
+  deployment protection (which interferes with the service worker and install
+  prompt). Every Server Action that touches data also calls `requireAuth()`
+  from `src/lib/session.ts`.
+- **Manual rest entry.** Rest between sets is a typed number (minutes), not a
+  live timer. Keep the set-logging screen minimal.
+- **Streak belongs to the day, not the module.** A day counts as active if the
+  user completed at least one todo OR logged a workout session. This lets a
+  strict daily streak coexist with rest days (rest days get filled by todo
+  activity). Do not build a workout-only streak that breaks on rest days.
+- **Rest days are explicit data**, driven by the weekly schedule, so the grid
+  renders them as neutral cells rather than gaps that read as failure.
+
+## Data model (9 tables, Drizzle)
+
+No `user_id` on any table (see above). Full column types, constraints,
+indexes and enums are in `docs/schema.md`; keep it and this summary in step.
+
+- **`exercises`** — exercise library, seed data, 16 rows. Rows are never added
+  or removed at runtime; only the target and weight-step fields are edited.
+  `group` is the exercise's home split.
+  `id, name, slug, group ('upper'|'lower'), section ('push'|'pull'|null),
+  parent_id, tracks_weight, tracks_distance, tracks_feeling, is_unilateral,
+  distance_unit ('steps'|'cm'|null), default_rest_seconds, target_sets,
+  target_reps, target_weight_kg, weight_step_kg, sort_order`
+- **`program_exercises`** — each split's permanent, ordered exercise list,
+  edited in Settings → Program. Seeded from `exercises.group`.
+  `id, split, exercise_id, position` — unique `(split, exercise_id)`.
+- **`workout_schedule`** — 7 rows, upserted.
+  `day_of_week (0-6, 0 = Sunday), split ('upper'|'lower'|null)` — null means
+  rest day.
+- **`workout_sessions`** — one per day's plan or session.
+  `id, date, split, status ('planned'|'active'|'done'), started_at, ended_at,
+  notes`. Today's plan is a `planned` row; Start makes it `active`, Finish
+  `done`. An empty session is deleted.
+- **`session_exercises`** — a session's ordered list, copied from the program;
+  skips, reorders and additions here are today only.
+  `id, session_id, exercise_id, position, skipped, added`
+- **`workout_sets`** — `id, session_id, exercise_id, set_index, reps,
+  weight_kg, rest_seconds, distance, feeling (1-5), to_failure,
+  side ('left'|'right'|null), created_at`
+- **`todos`** — `id, title, notes, category, priority, due_date, completed_at,
+  created_at`
+- **`goals`** — `id, type ('todos_completed'|'workout_sessions'),
+  period ('week'|'month'), target, active`
+- **`daily_activity`** — denormalized rollup for the grid and streak.
+  `date, todos_completed, sets_logged, session_count, intensity (0-4),
+  is_rest_day, scheduled_split`. Write to this from the same server action
+  that completes a todo or closes a session — never recompute the grid/streak
+  from raw rows on load.
+
+### Exercise seed
+
+Every exercise is a machine or cable movement: `tracks_weight` true, and the
+weight logged is the number the stack shows. Each has an editable target
+(sets × reps · kg). Targets are written at runtime through a server action
+when the user progresses.
+
+These tables are the seed for each split's **program** (`program_exercises`),
+which can then be edited in Settings → Program.
+
+**Upper**: 9 exercises, the same on every upper day. The session shows them
+under Push and Pull headings (`section`).
+
+| Section | Exercise            | Target          |
+| ------- | ------------------- | --------------- |
+| Push    | Pec Dec             | 2 × 8 · 105 kg  |
+| Push    | Shoulder Press      | 2 × 7 · 32 kg   |
+| Push    | Incline Chest Press | 2 × 6 · 22.5 kg |
+| Push    | Lateral Raises      | 2 × 7 · 34.5 kg |
+| Push    | Ab Crunches         | 2 × 6 · 25 kg   |
+| Push    | Incline Curls       | 2 × 7 · 32 kg   |
+| Pull    | Lat Pulldown        | 2 × 6 · 54 kg   |
+| Pull    | Wide Grip Row       | 2 × 8 · 32.5 kg |
+| Pull    | Close Grip Row      | 2 × 6 · 32.5 kg |
+
+**Lower**: 7 exercises, no section headings. Triceps are trained on lower days
+on purpose.
+
+| Exercise         | Target          |
+| ---------------- | --------------- |
+| Leg Press        | 2 × 8 · 40 kg   |
+| Leg Curls        | 2 × 6 · 45 kg   |
+| Adduction        | 2 × 6 · 65 kg   |
+| Calf Raises      | 2 × 7 · 87.5 kg |
+| Leg Extension    | 2 × 7 · 49.5 kg |
+| Tricep Pushdowns | 2 × 7 · 21.5 kg |
+| Overhead Triceps | 2 × 7 · 12.5 kg |
+
+**Default schedule** (Monday start): Mon Upper · Tue Lower · Wed Upper · Thu
+Rest · Fri Upper · Sat Lower · Sun Rest.
+
+### Capability flags drive the set-logger UI
+
+The set logger shows fields based on these flags, not a fixed layout. In the
+current seed every exercise has `tracks_weight` and nothing else. The
+`tracks_distance`, `tracks_feeling`, `is_unilateral` and `parent_id` columns
+stay in the schema, all false/null, so calisthenics exercises can return later
+without a migration. `to_failure` is a per-set switch, off by default.
+
+- **Pre-fill:** the draft set copies the last logged set for that exercise; if
+  there is none, it uses the exercise's target.
+- **Weight stepper:** steps by the exercise's `weight_step_kg`, which matches
+  that machine's stack. Any value can still be typed.
+- The logger shows the target (e.g. "Target 2 × 8 · 105 kg") next to the
+  logged sets.
+
+## Screens
+
+Bottom tab bar, 3 tabs: **Today**, **Train**, **Progress**.
+
+- **Today** — todo list, streak count, today's scheduled split as a line
+  (reads as complete on rest days). Floating add button opens the Add Todo
+  bottom sheet.
+- **Train** — opens on today's scheduled split with a Start button; "train
+  something else" is a secondary link. Below it, **Today's plan** lists the
+  day's exercises with their targets: tap a row to edit the target
+  (permanent); Edit mode reorders and skips (today only); "Add exercise" adds
+  for today only. Start runs the plan as edited. Gear icon (top-right) opens
+  the settings sheet holding the weekly schedule, the **Program** editor
+  (each split's permanent list: reorder, remove, add, edit targets, for any
+  split regardless of today), kg/lb, goal targets, password/theme. Active
+  session = dark `#163300` header + scrollable exercise cards, each expanding
+  into the set logger.
+- **Progress** — contribution grid (7×53, white→lime intensity), completion
+  trend line, goal bars/rings (Q7), per-exercise progression chart with an
+  exercise picker.
+
+The **set logger** is the screen that decides whether the app gets used. One
+tap to repeat the previous set's values ("Repeat Last Set"). Never require
+typing four fields per set.
+
+## Design language
+
+Near-monochrome base, large typography carrying the hierarchy, in the spirit
+of Wise's product design. Two brand colors, used only to signal state — never
+as decoration:
+
+- `#80E142` (lime) — active streak, completed grid cells, running/active
+  state, primary button fills, selected schedule day
+- `#163300` (deep green) — primary text color (not pure black) and dark solid
+  surfaces (e.g. active session header)
+
+Off-white/white background. White cards, hairline borders (not heavy shadows),
+consistent radius (~16–20px cards, full-round pills and tab bar). Restrained
+motion only: numbers ticking up on completion, a logged set sliding into the
+list, a single streak pulse on increment. No bouncy or per-card entrance
+animations. iOS safe-area padding on the tab bar.
+
+## Conventions
+
+- Writes go through Server Actions; keep `daily_activity` updated in the same
+  action (`db.batch`) that mutates todos or closes sessions.
+- Store weight in kg internally; display unit is a settings preference.
+- Distance is unit-aware per exercise (`distance_unit`); don't hardcode cm.
+- Prefer shadcn primitives over hand-rolled components so the design tokens
+  stay consistent.
+
+## Commands
+
+- `npm run dev`: dev server (service worker is disabled in dev)
+- `npm run build` / `npm start`: production build and server; test PWA
+  behaviour (install, service worker) here, not in dev
+- `npm run build:vercel`: what Vercel runs (`vercel.json`):
+  `scripts/predeploy.ts` (production only: migrate, then seed if empty), then
+  `next build`
+- `npx tsc --noEmit`: typecheck
+- `npm run lint`: ESLint (warnings from `design/*.js` are the prototype, not
+  app code)
+- `npm run db:generate -- --name <name>`: new migration in `drizzle/` from
+  `src/db/schema.ts` (never hand-write SQL)
+- `npm run db:migrate`: apply pending migrations to the database in
+  `.env.development.local` (uses `DATABASE_URL_UNPOOLED`)
+- `npm run db:seed`: insert-only seed (exercises, programs, schedule, goals);
+  never overwrites in-app edits, safe to re-run
+- `npm run db:check` / `npm run db:studio`: migration consistency check /
+  browse the data

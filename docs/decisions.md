@@ -1,0 +1,132 @@
+# Architectural Decisions & Ruled-Out Approaches
+
+Long-lived technical and product decisions recorded across Phases 0–6. Consult
+this before changing an established pattern. Live status lives in
+[PROGRESS.md](../PROGRESS.md); completed phase notes live in
+[history.md](history.md).
+
+## Decisions made
+
+### Domain & workouts
+
+- **Upper/Lower split, Mon start** (Upper, Lower, Upper, Rest, Upper, Lower,
+  Rest): the owner's actual routine.
+- **Triceps on lower days; curls and abs on upper:** the owner's choice.
+- **Exercises store an editable target (sets × reps · kg):** pre-fills the set
+  logger and records progression.
+- **Logged weight = the number on the stack:** every exercise is a machine or
+  cable.
+- **Weight step stored per exercise (`weight_step_kg`):** machine stacks have
+  different increments.
+- **Calisthenics columns kept but unused:** exercises can return without a
+  migration.
+- **To-failure is a per-set switch on every exercise, off by default:** no
+  exercise needs it on by default any more.
+- **Two layers for what a session runs:** the permanent program
+  (`program_exercises`, Settings → Program) and today's plan
+  (`session_exercises`, today only, Train screen).
+- **Today's plan is a `planned` `workout_sessions` row:** lazily created when
+  edited (skips, order, additions); reusing the sessions table avoids a
+  separate plans table.
+- **Editing a target from Today's plan is permanent:** targets belong to the
+  exercise, not the day.
+- **Program edits reach today's plan only if it is untouched:** never
+  overwrite choices already made for today.
+
+### Database & deployment
+
+- **`docs/schema.md` is the detailed schema; `AGENTS.md` keeps a summary:**
+  full types without bloating `AGENTS.md`.
+- **Weights as `numeric(6,2)`:** exact for 2.5 / 1 kg steps; read as JS
+  numbers via Drizzle's `mode: "number"`.
+- **Neon HTTP driver (`drizzle-orm/neon-http`):** recommended for serverless.
+  No interactive transactions; multi-statement atomic writes use
+  `db.batch([...])`.
+- **Env loaded with `@next/env` in development mode:** drizzle-kit reads the
+  same `.env.development.local` Next uses, no extra dotenv setup.
+- **Migrations use `DATABASE_URL_UNPOOLED`, the app uses `DATABASE_URL`
+  (pooled):** schema changes over a direct connection, app traffic through the
+  pooler.
+- **Calendar days as `date` in string mode (`YYYY-MM-DD`):** avoids timezone
+  shifts when converting to JS `Date`.
+- **TS camelCase ↔ Postgres snake_case via `casing: "snake_case"`** in both
+  the client and drizzle-kit config.
+- **Neon `dev` branch for the laptop, `main` = production only** (2026-12-16):
+  local experiments never touch real data; `dev` can be reset from `main` to
+  test on a copy of real data.
+- **Production migrations run on production deploys only** (2026-12-16):
+  gated on `VERCEL_ENV=production` in `scripts/predeploy.ts` because previews
+  also point at `main` (confirmed 2026-12-20 by build-log host fingerprints).
+- **Seed is insert-only** (2026-12-16): never overwrites targets, program or
+  schedule edited in the app. Programs seed only into an empty split so
+  removed exercises don't return. `--if-empty` skips when `exercises` is
+  non-empty.
+- **Node 24.x pinned (`engines`):** same major locally and on Vercel.
+
+### PWA, security & Next.js 16
+
+- **`@serwist/turbopack`, not `@serwist/next`:** Next 16 builds with
+  Turbopack; the older plugin needs webpack.
+- **Service worker served by a route handler at `/serwist/sw.js`:** how
+  `@serwist/turbopack` works; the response allows scope `/`.
+- **Service worker disabled in dev:** avoids debugging stale cached pages.
+- **Password gate in `src/proxy.ts`:** Next 16 renamed `middleware.ts`.
+  Stateless signed cookie (`<expiry>.<HMAC-SHA256(APP_PASSWORD, payload)>`),
+  180-day expiry, fails closed when `APP_PASSWORD` is unset. Changing the
+  password signs every device out.
+- **`requireAuth()` in Server Actions as well as the proxy:** Next 16's docs
+  warn a proxy matcher can miss Server Function POSTs.
+- **No Content-Security-Policy yet** (2026-12-20): Next's inline scripts would
+  need per-request nonces, making every page dynamic. Other security headers
+  cover clickjacking, sniffing and referrers.
+- **Offline set retries via `experimental.useOffline` (Next 16.5.1):** keeps
+  `logSet` queueing and retrying automatically in bad gym signal while
+  exposing `useOffline()` from `next/offline`.
+- **Placeholder app icon** (deep green, lime check): real icon deferred to
+  "Later".
+
+### Design system & UI
+
+- **shadcn: Radix base, Nova preset:** DESIGN.md §4 maps sheets to `Drawer`
+  (vaul, built on Radix); Nova brings Lucide icons; Geist replaced by Plus
+  Jakarta Sans.
+- **`cn` package instead of `clsx` + `tailwind-merge`:** shadcn 4.x default;
+  extended in `src/lib/utils.ts` with our custom `text`, `spacing` and
+  `radius` tokens. Keep those lists in step with `globals.css`. Gotcha:
+  `shadcn add` generates `import { cn } from "cn"`; switch each new component
+  to `@/lib/utils`.
+- **Tokens: brand values once, shadcn's names mapped onto them:** `primary` =
+  lime with deep green text (contrast rule), `muted` = field surface,
+  `muted-foreground` = `--muted` text, `border`/`input` = hairline, `accent` =
+  lime tint, `ring` = green-soft.
+- **Type scale as named Tailwind text utilities** (`text-display` …
+  `text-eyebrow`), each setting size, line height, tracking and weight. "Task
+  input" is `text-task` so it doesn't clash with the `input` colour token.
+- **Active tab is deep green, not lime:** lime is reserved for state.
+- **Tab screens in a `(tabs)` route group:** `/login` sits outside it without
+  a second root layout.
+- **Light theme only:** dark theme is a roadmap "Later" item.
+- **One roadmap file (`docs/roadmap.md`):** phases are short; kept in one
+  file.
+- **Centralized agent context (`AGENTS.md`):** canonical rules live in
+  `AGENTS.md`; `CLAUDE.md` is a 1-line `@AGENTS.md` shim; `.claude/` is
+  gitignored.
+
+## Ruled out / didn't work
+
+- **Serwist's default `reloadOnOnline`:** a full page reload on reconnect
+  wipes open sheets and unsaved input (and would wipe gym set logging);
+  refresh data in place instead (`OnlineRefresh`).
+- **`@serwist/next`:** webpack plugin; fails or forces `--webpack` under
+  Next 16.
+- **Vercel/Neon quickstart raw SQL steps:** break the "no raw SQL, Drizzle
+  migrations only" rule.
+- **`next-pwa`:** superseded by Serwist.
+- **Vercel deployment protection for the password:** breaks the service worker
+  and install prompt.
+- **Aggressive page caching in the service worker:** would show a stale streak
+  and todo list.
+- **Program editing only from Today's plan:** couldn't edit Upper on a Lower
+  day; moved permanent edits to Settings → Program.
+- **A fixed exercise list per split via `exercises.group` alone:** couldn't
+  reorder, remove or share exercises between splits.

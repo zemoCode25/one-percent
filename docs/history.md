@@ -1,0 +1,187 @@
+# Completed Phases Archive
+
+Detailed implementation and verification records for completed phases. Current
+live status lives in [PROGRESS.md](../PROGRESS.md); long-lived architectural
+decisions live in [decisions.md](decisions.md).
+
+---
+
+### Phase 6 — Session logging (built 2026-12-22 on `feat/sessions`, awaiting owner confirmation)
+
+- **Pure workout logic & validation** (`src/lib/workout.ts`): Today's plan
+  helpers (`planSectionHeading`, `isPlanMatchingProgram`, `activePlanIds`),
+  set-draft pre-fill (`draftFromExercise`), rest min/sec conversion, elapsed
+  timer formatting, Monday–Sunday `buildWeekRow`, and Server Action input
+  validators (`parsePlanItems`, `parseLogSetInput`, `parsePositiveId`).
+  `ExerciseInfo` now also carries `tracksWeight` and `defaultRestSeconds`
+  so the set logger stays capability-driven.
+- **Session reads & Server Actions** (`src/lib/session-reads.ts`,
+  `src/app/(tabs)/train/session-actions.ts`, `src/lib/activity-writes.ts`,
+  `src/app/(tabs)/train/settings-actions.ts`):
+  - `updateTodayPlan`: lazily materializes a `planned` `workout_sessions`
+    row + `session_exercises` only when today's plan diverges from the
+    program (and deletes it if reverted back to the program, so untouched
+    plans always pick up Settings → Program edits). `upsertSchedule` also
+    clears any stale `planned` row when today's scheduled split changes.
+  - `startSession`: promotes a matching `planned` session (running
+    non-skipped rows in order) or starts a new `active` session from
+    `program_exercises`; guards against duplicate active sessions.
+  - `addSessionExercise`: appends an exercise mid-session (`added = true`),
+    un-skipping if it had been skipped in Today's plan.
+  - `logSet`: computes contiguous 1-based `set_index` in SQL (`max + 1`).
+  - `closeSession`: deletes empty sessions (0 sets, never counted);
+    otherwise marks `done` and runs `recountWorkoutsForDay(date)` in the
+    same `db.batch` (updating `session_count`, `sets_logged`, and Postgres's
+    generated `intensity`).
+- **Train idle screen & Today's plan** (`src/app/(tabs)/train/train-idle.tsx`,
+  `src/app/(tabs)/train/add-exercise-sheet.tsx`, `src/app/(tabs)/train/page.tsx`):
+  scheduled, rest-day, and done-today states; Start Session / Train again /
+  Train anyway + "Train something else" picker; Today's plan card with
+  Push/Pull/Other/Added headings, tap-to-edit permanent target (`TargetView`),
+  Edit mode (`↑`, `↓`, skip/restore today only), today-only Add exercise,
+  and the Mon–Sun "This week" chip row.
+- **Active session & Set logger** (`src/app/(tabs)/train/active-session.tsx`,
+  `src/components/session-timer.tsx`, `src/app/globals.css`): deep-green
+  rounded header with minimize link and live timer pill (`animate-breathe`),
+  accordion exercise cards (one open at a time, Push/Pull/Other/Added
+  headings), logged set rows (`animate-slide`), pre-filled reps + weight
+  steppers (`weight_step_kg`, typeable weight), manual rest (min), per-set
+  to-failure switch, one-tap **Repeat Last Set** + **Log Set**, Add exercise
+  sheet, and dark **Finish Session** button.
+- **Mini session bar & Today states** (`src/components/mini-session-bar.tsx`,
+  `src/app/(tabs)/layout.tsx`, `src/app/(tabs)/split-card.tsx`,
+  `src/app/(tabs)/add-todo-sheet.tsx`, `src/app/(tabs)/page.tsx`): floating
+  deep-green resume pill above the tab bar on Today and Progress, Today's
+  FAB raised above it, and `SplitCard` supporting Scheduled, In progress
+  (live timer), Done today, and Rest states.
+- **Bad gym signal (`experimental.useOffline`)** (`next.config.ts`,
+  `src/app/(tabs)/train/active-session.tsx`): enabled `experimental.useOffline:
+  true` and wired `useOffline()` from `next/offline`. `logSet` calls are
+  serialized and shown optimistically with a "will sync" indicator and an
+  offline header pill while offline, guarded from finishing until synced,
+  and auto-retried by Next.js on reconnect.
+- **Verified:** `tsc --noEmit` (0 errors), `npm run lint` (0 errors),
+  `drizzle-kit check` clean, 10/10 unit tests (`src/lib/workout.ts`),
+  `npm run build` (`useOffline` enabled, Serwist 29 precache entries),
+  SSR/DB E2E checks, and 11/11 interactive headless Chrome CDP checks at
+  390×844 against Neon `dev` (login, Today's plan skip + reload persistence,
+  empty session discard, Upper start via picker, Set 1 + Repeat Last Set +
+  modified to-failure Set 3, real offline queuing + reconnect auto-sync for
+  Set 4 with 4/4 sets in DB, mid-session Add exercise, minimize → Today
+  SplitCard + Mini Session Bar → Resume, Finish Session updating
+  `daily_activity` and Today's Done state, 0 console errors; `dev` restored).
+
+---
+
+### Phase 3 follow-up — Edit a task (done, `959a0be`, confirmed 2026-12-22)
+
+Work on `feat/todo-edit`, sub-branch `feat/todo-edit-sheet`.
+
+- **Task details sheet** (2026-12-22): every task row gains a details button
+  (›, `aria-label="Details for …"`); press-and-hold still opens the sheet and
+  a tap on the row still checks it off. Edits every field in place (status
+  pill, added date, auto-growing title, Mark done / Mark as not done without
+  saving, Priority, Due date with quick chips/picker/Clear, Category + custom,
+  Notes, fixed footer with 2-step 3 s armed delete + Save changes).
+- **`updateTodo`** (`todo-actions.ts`): `requireAuth()`, `parseTodoInput`,
+  `.returning()` missing-task guard, revalidates `/`; never touches
+  `completed_at`.
+- **Shared fields:** `todo-fields.tsx` backs both Add and details sheets;
+  `src/lib/due.ts` holds due/added labels & quick picks.
+- **Reconnect fix (`6469fc9`):** Serwist `reloadOnOnline={false}` +
+  `OnlineRefresh` (`router.refresh()`) so reconnecting never wipes open sheets
+  or typed edits; `/~offline` reloads itself on reconnect.
+- **Prototype (`e56c6c8`):** mirrored into `design/prototype.html`,
+  `design/app.js`, `design/app.css`, `design/canvas.html` (frame 13), and
+  `design/DESIGN.md` §13 (25/25 headless Chrome checks).
+- **Verified:** edit sheet 26/26, reconnect 3/3, due helpers 9/9, Add sheet
+  12/12, streak 7/7, grid 8/8 on Neon `dev`; deployed to `main` (`959a0be`).
+
+---
+
+### Phase 5 — Schedule and settings (done, `fe3f9ac`, confirmed 2026-12-22)
+
+Work on `feat/settings`, one sub-branch per step.
+
+- **Training reads & Today's split card (`cf31ffd`):** `src/lib/training.ts`,
+  `src/lib/training-reads.ts` (`getTrainingSetup()` in one `db.batch`), Train
+  display word, Today `SplitCard`, `Screen` `action` slot.
+- **Settings sheet & weekly schedule (`da60211`):** Train gear opens
+  `settings-sheet.tsx`; `upsertSchedule()` saves 7 weekday rows and re-labels
+  future `daily_activity` rows in one `db.batch` (17/17 Chrome checks).
+- **Program editor (`f0591cd`):** Drawer view stack (settings → program →
+  add/target); `program-editor.tsx` + `updateProgram()` replacing split rows
+  atomically (14/14 Chrome checks).
+- **Target sheet (`bcec3d5`):** `target-view.tsx` (Sets/Reps/Weight steppers,
+  typeable weight, weight-step picker 0.5–5 kg) + `updateExerciseTarget()`
+  (14/14 Chrome checks).
+- **Preferences & goals (`fe3f9ac`):** `preferences.tsx`, `src/lib/prefs.ts`
+  (`op_unit` httpOnly cookie, Q12 placeholder), `setWeightUnit()`,
+  `updateGoals()` (9/9 Chrome checks).
+- **Environment badge (`a2ce3ea`):** `src/components/env-badge.tsx` showing
+  "Dev data" locally and "Preview · live data" on Vercel previews; hidden in
+  production.
+
+---
+
+### Phase 4 — Daily activity, streak, grid (done, `ab7db22`, confirmed 2026-12-21)
+
+Work on `feat/activity`, one sub-branch per step.
+
+- **Generated `intensity` column (`0bb9a3c`):** migration
+  `0001_intensity_generated` makes `daily_activity.intensity`
+  `GENERATED ALWAYS AS (...) STORED` with `CHECK (0..4)`; mirrored in
+  `src/lib/activity.ts` (`intensityFor()`).
+- **Transactional rollups (`a2ac233`):** `src/lib/activity-writes.ts`
+  (`recountTodosForDay`) batched with `completeTodo`, `uncompleteTodo`, and
+  `deleteTodo` (8 Chrome checks + 14 date helper tests).
+- **Streak & Today streak card (`9f9fbb9`, `edc8edd`):** `src/lib/streak.ts`
+  (`computeStreak`, `weekDots`), `src/lib/activity-reads.ts` (371-day window),
+  `src/app/(tabs)/streak-card.tsx` with single increment pulse (12 unit + 7
+  Chrome checks).
+- **Contribution grid (`ab7db22`):** `src/lib/grid.ts` (7×53 grid),
+  `src/app/(tabs)/progress/activity-grid.tsx` scrolled to latest week with
+  rest outlines and deep-green today outline (14 unit + 8 Chrome checks).
+
+---
+
+### Phase 3 — Todos (done, `15ebeb2`, confirmed 2026-12-20)
+
+Work on `feat/todos`: `src/lib/day.ts` (`APP_TIMEZONE="Asia/Manila"`, Q11),
+`src/lib/todo-input.ts`, `src/lib/todos.ts`, `todo-actions.ts` (`createTodo`,
+`completeTodo`, `uncompleteTodo`, `deleteTodo`), lazy `getDb()` (`2d03d7b`),
+Today `task-list.tsx` with optimistic toggle/delete, `add-todo-sheet.tsx`
+(`Drawer`), press-and-hold `task-sheet.tsx`, and `(tabs)/error.tsx`.
+
+---
+
+### Phase 2 — App shell (live at `ba79ce8`; only Home Screen install check remaining)
+
+- shadcn init (Radix + Nova) & DESIGN.md tokens in `globals.css` (`c36f8bb`),
+  Plus Jakarta Sans + type scale (`d48dc9e`), extended `cn` (`567a8d5`).
+- Route stubs (`99261c1`) & bottom tab bar (`24259ab`) in `(tabs)` group.
+- Password gate: stateless HMAC token (`2fdb019`), `/login` (`6c5b152`),
+  `src/proxy.ts` (`cdafc24`).
+- Offline fallback `/~offline` precached via Serwist (`9c2a1cf`).
+- Production deploy pipeline (`53976f5`, `ba79ce8`): `scripts/predeploy.ts`
+  runs `drizzle-kit migrate` + `seed --if-empty` (`855cd34`) only when
+  `VERCEL_ENV=production`, checks `APP_PASSWORD`/`APP_TIMEZONE`/`DATABASE_URL`,
+  plus security headers + `noindex`. Verified live on `main` (2026-12-20).
+
+---
+
+### Phase 1 — Data layer (done, `523dd08`, confirmed 2026-12-18)
+
+Installed `@neondatabase/serverless`, `drizzle-orm`, `drizzle-kit`,
+`server-only`, `tsx`; wrote `drizzle.config.ts`, `src/db/schema.ts` (9 tables,
+8 enums), `src/db/index.ts`, `drizzle/0000_init.sql` (`acf802c`), and
+insert-only `src/db/seed.ts` (`be28995`). Created Neon `dev` branch and
+applied migration + seed cleanly.
+
+---
+
+### Phase 0 — Foundation (done, `0cc3fff`, confirmed 2026-12-16)
+
+Next.js 16.5.1 scaffold (`516ff91`, `be4b7f8`), bare-bones Serwist PWA
+(`9a73040`), upper/lower gym seed + prototype (`570f0c6`), 9-table schema spec
+(`c604584`), starter SVGs removed (`Q9`), context docs created (`dcd5993`).
