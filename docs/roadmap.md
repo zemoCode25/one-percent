@@ -134,9 +134,9 @@ be changed on the phone, and the change survives a reload.
       counted
 - [x] Active session: deep-green header, exercise cards under Push / Pull
       headings on upper days, one card open at a time
-- [ ] Set logger: pre-fill from last set or target, reps + weight steppers
+- [x] Set logger: pre-fill from last set or target, reps + weight steppers
       (`weight_step_kg`), typed rest, to-failure switch, target shown
-- [ ] Repeat Last Set logs in one tap; Log Set logs the draft
+- [x] Repeat Last Set logs in one tap; Log Set logs the draft
 - [ ] Mini session bar when minimized
 - [x] `closeSession` updates `daily_activity` (sessions, sets, intensity)
 - [ ] Bad gym signal: try `experimental.useOffline` so `logSet` retries
