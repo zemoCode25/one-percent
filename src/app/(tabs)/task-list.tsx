@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { useOptimistic, useRef, useState, useTransition } from "react";
 import type { TodayTodo } from "@/lib/todos";
 import { cn } from "@/lib/utils";
@@ -21,12 +21,15 @@ type Change = { type: "done"; id: number; done: boolean } | { type: "remove"; id
 // in a transition. If the save fails, the optimistic state is dropped when
 // the transition ends (the row flips back) and a short message explains why.
 //
-// Pressing and holding a row (or right-click / the context-menu key) opens
-// the task sheet with details and Delete; deleting is optimistic too.
-export function TaskList({ todos }: { todos: TodayTodo[] }) {
+// Each row's chevron (or pressing and holding the row, or right-click / the
+// context-menu key) opens the task sheet, where the task can be viewed,
+// edited, marked done or deleted; deleting is optimistic too.
+export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }) {
   const [, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [selected, setSelected] = useState<TodayTodo | null>(null);
+  // The open sheet follows the (optimistic) row, so "Mark done" in the sheet
+  // shows at once.
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [items, applyChange] = useOptimistic(todos, (state, change: Change) =>
     change.type === "remove"
       ? state.filter((t) => t.id !== change.id)
@@ -37,6 +40,8 @@ export function TaskList({ todos }: { todos: TodayTodo[] }) {
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressed = useRef(false);
   const doneCount = items.filter((t) => t.done).length;
+  const selected = items.find((t) => t.id === selectedId) ?? null;
+  const setSelected = (todo: TodayTodo | null) => setSelectedId(todo?.id ?? null);
 
   function run(change: Change, action: () => Promise<TodoResult>) {
     startTransition(async () => {
@@ -59,6 +64,10 @@ export function TaskList({ todos }: { todos: TodayTodo[] }) {
       longPressed.current = false;
       return;
     }
+    setDone(todo);
+  }
+
+  function setDone(todo: TodayTodo) {
     run({ type: "done", id: todo.id, done: !todo.done }, () =>
       todo.done ? uncompleteTodo(todo.id) : completeTodo(todo.id),
     );
@@ -98,7 +107,7 @@ export function TaskList({ todos }: { todos: TodayTodo[] }) {
         )}
       </div>
 
-      <p className="sr-only">Press and hold a task, or open its context menu, for details and delete.</p>
+      <p className="sr-only">Tap a task to check it off. Use its details button to view, edit or delete it.</p>
 
       {error && (
         <p role="alert" className="mb-3 text-meta text-destructive">
@@ -113,7 +122,10 @@ export function TaskList({ todos }: { todos: TodayTodo[] }) {
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((todo) => (
-            <li key={todo.id}>
+            <li
+              key={todo.id}
+              className="flex h-16 items-center rounded-[18px] border border-hair bg-card transition-colors has-[button:first-child:active]:bg-field"
+            >
               <button
                 type="button"
                 role="checkbox"
@@ -128,7 +140,7 @@ export function TaskList({ todos }: { todos: TodayTodo[] }) {
                   cancelPress();
                   setSelected(todo);
                 }}
-                className="flex h-16 w-full items-center gap-3.5 rounded-[18px] border border-hair bg-card px-[18px] text-left transition-colors select-none [-webkit-touch-callout:none] active:bg-field"
+                className="flex h-full min-w-0 flex-1 items-center gap-3.5 rounded-l-[18px] pl-[18px] text-left select-none [-webkit-touch-callout:none]"
               >
                 <span
                   aria-hidden
@@ -156,12 +168,26 @@ export function TaskList({ todos }: { todos: TodayTodo[] }) {
                   </span>
                 )}
               </button>
+              <button
+                type="button"
+                aria-label={`Details for ${todo.title}`}
+                onClick={() => setSelected(todo)}
+                className="grid h-full w-12 flex-none place-items-center rounded-r-[18px] text-muted-2 transition-colors active:bg-field active:text-green"
+              >
+                <ChevronRight className="size-5" strokeWidth={2.2} />
+              </button>
             </li>
           ))}
         </ul>
       )}
 
-      <TaskSheet todo={selected} onClose={() => setSelected(null)} onDelete={remove} />
+      <TaskSheet
+        todo={selected}
+        today={today}
+        onClose={() => setSelected(null)}
+        onToggle={setDone}
+        onDelete={remove}
+      />
     </section>
   );
 }

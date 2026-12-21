@@ -1,76 +1,323 @@
 "use client";
 
-import { Trash2, X } from "lucide-react";
+import { CalendarDays, Check, Flag, NotebookPen, RotateCcw, Tag, Trash2, X } from "lucide-react";
+import { useActionState, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
+import { addedLabel, dueLabel, dueQuickPicks } from "@/lib/due";
+import { LIMITS, type Priority } from "@/lib/todo-input";
 import type { TodayTodo } from "@/lib/todos";
+import { cn } from "@/lib/utils";
+import { updateTodo, type UpdateTodoState } from "./todo-actions";
+import { CategoryPicker, Chip, PrioritySegment } from "./todo-fields";
 
-// Details for one task, opened by pressing and holding a row (a plain tap
-// checks it, as in the design). Shows what the row can't fit (category,
-// priority, due date, notes) and holds the destructive action, so deleting
-// always takes a deliberate second step.
+const CONFIRM_MS = 3000;
+
+// Task details sheet: view and edit in one place. Opened from a row's details
+// button (or by pressing and holding the row). Every field is editable where
+// it sits: tap the title to rename, pick a category, priority or due date,
+// write notes; "Save changes" lights up once something differs. "Mark done"
+// works without saving, and deleting takes a second tap to confirm.
 export function TaskSheet({
   todo,
+  today,
   onClose,
+  onToggle,
   onDelete,
 }: {
   todo: TodayTodo | null;
+  today: string;
   onClose: () => void;
+  onToggle: (todo: TodayTodo) => void;
   onDelete: (todo: TodayTodo) => void;
 }) {
-  const meta = todo
-    ? [
-        todo.category,
-        `${todo.priority[0].toUpperCase()}${todo.priority.slice(1)} priority`,
-        todo.dueDate && `Due ${formatDue(todo.dueDate)}`,
-        todo.done && "Done today",
-      ].filter(Boolean)
-    : [];
-
   return (
     <Drawer open={todo !== null} onOpenChange={(open) => !open && onClose()}>
       <DrawerContent>
         {todo && (
-          <div className="px-gutter pb-[calc(env(safe-area-inset-bottom)+28px)]">
-            <div className="flex items-center justify-between">
-              <p className="text-eyebrow text-muted-foreground uppercase">Task</p>
-              <DrawerClose
-                type="button"
-                aria-label="Close"
-                className="grid size-10 flex-none place-items-center rounded-full bg-chip text-green"
-              >
-                <X className="size-[18px]" strokeWidth={2.4} />
-              </DrawerClose>
-            </div>
-            <DrawerTitle className="mt-3 text-sheet break-words">{todo.title}</DrawerTitle>
-            <DrawerDescription className="mt-2 text-meta text-muted-foreground">{meta.join(" · ")}</DrawerDescription>
-            {todo.notes && (
-              <p className="mt-5 rounded-field bg-field px-4 py-3 text-[16px] font-medium whitespace-pre-wrap">
-                {todo.notes}
-              </p>
-            )}
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => onDelete(todo)}
-              className="mt-7 h-primary w-full gap-2 rounded-full text-row font-bold"
-            >
-              <Trash2 className="size-[18px]" />
-              Delete task
-            </Button>
-          </div>
+          // Keyed on the task only: toggling done keeps unsaved edits.
+          <TaskEditor
+            key={todo.id}
+            todo={todo}
+            today={today}
+            onClose={onClose}
+            onToggle={onToggle}
+            onDelete={onDelete}
+          />
         )}
       </DrawerContent>
     </Drawer>
   );
 }
 
-/** "2026-12-24" → "Thu 24 Dec" (a calendar date; no timezone involved). */
-function formatDue(date: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  }).format(new Date(`${date}T00:00:00Z`));
+function TaskEditor({
+  todo,
+  today,
+  onClose,
+  onToggle,
+  onDelete,
+}: {
+  todo: TodayTodo;
+  today: string;
+  onClose: () => void;
+  onToggle: (todo: TodayTodo) => void;
+  onDelete: (todo: TodayTodo) => void;
+}) {
+  const [title, setTitle] = useState(todo.title);
+  const [category, setCategory] = useState<string | null>(todo.category);
+  const [priority, setPriority] = useState<Priority>(todo.priority);
+  const [dueDate, setDueDate] = useState<string | null>(todo.dueDate);
+  const [notes, setNotes] = useState(todo.notes ?? "");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+
+  const dirty =
+    title.trim() !== todo.title ||
+    (category?.trim() || null) !== todo.category ||
+    priority !== todo.priority ||
+    dueDate !== todo.dueDate ||
+    (notes.trim() || null) !== todo.notes;
+
+  const [state, formAction, pending] = useActionState<UpdateTodoState, FormData>(
+    async (prev: UpdateTodoState, form: FormData) => {
+      let result: UpdateTodoState;
+      try {
+        result = await updateTodo(prev, form);
+      } catch {
+        return { ok: false as const, error: "No connection. The changes weren't saved." };
+      }
+      if (result?.ok) onClose();
+      return result;
+    },
+    undefined,
+  );
+
+  // Grow the title field with its text (one line to start).
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [title]);
+
+  // The delete button arms for a few seconds, then disarms.
+  useEffect(() => {
+    if (!confirmDelete) return;
+    const t = setTimeout(() => setConfirmDelete(false), CONFIRM_MS);
+    return () => clearTimeout(t);
+  }, [confirmDelete]);
+
+  const due = dueDate ? dueLabel(dueDate, today, todo.done) : null;
+
+  return (
+    <form action={formAction} className="flex min-h-0 flex-1 flex-col">
+      <input type="hidden" name="id" value={todo.id} />
+      <input type="hidden" name="dueDate" value={dueDate ?? ""} />
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-gutter pb-5">
+        {/* Status, when it was added, close */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <span
+              className={cn(
+                "inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[12px] font-bold tracking-[0.06em] uppercase",
+                todo.done ? "bg-lime-tint text-green" : "bg-field text-muted-foreground",
+              )}
+            >
+              {todo.done && <Check className="size-3.5" strokeWidth={3} />}
+              {todo.done ? "Done today" : "Open"}
+            </span>
+            <span className="truncate text-[13px] font-medium text-muted-foreground">
+              {addedLabel(todo.createdDate, today)}
+            </span>
+          </div>
+          <DrawerClose
+            type="button"
+            aria-label="Close"
+            className="grid size-10 flex-none place-items-center rounded-full bg-chip text-green"
+          >
+            <X className="size-[18px]" strokeWidth={2.4} />
+          </DrawerClose>
+        </div>
+
+        <DrawerTitle className="sr-only">{todo.title}</DrawerTitle>
+        <DrawerDescription className="sr-only">
+          View and edit this task. Changes are saved with Save changes.
+        </DrawerDescription>
+
+        {/* Title: edit in place */}
+        <textarea
+          ref={titleRef}
+          name="title"
+          rows={1}
+          value={title}
+          onChange={(e) => setTitle(e.target.value.replace(/\n/g, " "))}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              e.currentTarget.blur();
+            }
+          }}
+          maxLength={LIMITS.title}
+          aria-label="Task title"
+          enterKeyHint="done"
+          className={cn(
+            "mt-4 w-full resize-none overflow-hidden bg-transparent text-task break-words outline-none",
+            "-mx-2 rounded-xl px-2 py-1 transition-colors focus:bg-field",
+            todo.done && "text-muted-2 line-through focus:no-underline",
+          )}
+        />
+
+        {/* Done / not done, without saving */}
+        <button
+          type="button"
+          onClick={() => onToggle(todo)}
+          className={cn(
+            "mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full text-[16px] font-bold transition-colors",
+            todo.done ? "border border-hair bg-card text-green" : "bg-lime-tint text-green ring-1 ring-lime-line",
+          )}
+        >
+          {todo.done ? (
+            <>
+              <RotateCcw className="size-[18px]" strokeWidth={2.2} /> Mark as not done
+            </>
+          ) : (
+            <>
+              <Check className="size-[18px]" strokeWidth={2.6} /> Mark done
+            </>
+          )}
+        </button>
+
+        {/* Details, grouped in one card */}
+        <div className="mt-5 divide-y divide-hair rounded-card border border-hair bg-card">
+          <Field icon={<Flag />} label="Priority">
+            <PrioritySegment value={priority} onChange={setPriority} size="sm" />
+          </Field>
+
+          <Field
+            icon={<CalendarDays />}
+            label="Due date"
+            value={
+              due ? (
+                <span
+                  className={cn(
+                    "rounded-full px-2.5 py-1 text-[13px] font-bold",
+                    due.tone === "overdue" && "bg-destructive/10 text-destructive",
+                    due.tone === "soon" && "bg-lime-tint text-green",
+                    due.tone === "later" && "bg-field text-green",
+                  )}
+                >
+                  {due.text}
+                </span>
+              ) : (
+                <span className="text-[14px] font-medium text-muted-foreground">None</span>
+              )
+            }
+          >
+            <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Due date">
+              {dueQuickPicks(today).map((pick) => (
+                <Chip
+                  key={pick.label}
+                  small
+                  on={dueDate === pick.date}
+                  onClick={() => setDueDate(dueDate === pick.date ? null : pick.date)}
+                >
+                  {pick.label}
+                </Chip>
+              ))}
+              <input
+                type="date"
+                aria-label="Pick a due date"
+                value={dueDate ?? ""}
+                onChange={(e) => setDueDate(e.target.value || null)}
+                className="h-9 rounded-full border border-[#DFE1D8] bg-card px-3 text-[14px] font-semibold text-[#55594F] outline-none"
+              />
+              {dueDate && (
+                <button
+                  type="button"
+                  onClick={() => setDueDate(null)}
+                  className="h-9 px-1.5 text-[14px] font-bold text-green-soft"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </Field>
+
+          <Field icon={<Tag />} label="Category">
+            <CategoryPicker value={category} onChange={setCategory} />
+          </Field>
+
+          <Field icon={<NotebookPen />} label="Notes">
+            <textarea
+              name="notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Add notes"
+              aria-label="Notes"
+              maxLength={LIMITS.notes}
+              rows={3}
+              className="w-full resize-none rounded-field bg-field px-4 py-3 text-[16px] font-medium outline-none placeholder:text-[#7C7F78]"
+            />
+          </Field>
+        </div>
+
+        {state && !state.ok && (
+          <p role="alert" className="mt-3 text-meta text-destructive">
+            {state.error}
+          </p>
+        )}
+      </div>
+
+      {/* Footer stays put while the details scroll */}
+      <div className="flex items-center gap-3 border-t border-hair bg-card px-gutter pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)]">
+        <button
+          type="button"
+          onClick={() => (confirmDelete ? onDelete(todo) : setConfirmDelete(true))}
+          aria-label={confirmDelete ? "Tap again to delete this task" : "Delete task"}
+          className={cn(
+            "flex h-primary flex-none items-center justify-center gap-2 rounded-full font-bold transition-all",
+            confirmDelete
+              ? "bg-destructive px-5 text-[16px] text-white"
+              : "w-primary bg-destructive/10 text-destructive",
+          )}
+        >
+          <Trash2 className="size-5" strokeWidth={2.2} />
+          {confirmDelete && "Delete?"}
+        </button>
+        <Button
+          type="submit"
+          disabled={!dirty || !title.trim() || pending}
+          className="h-primary flex-1 rounded-full text-row font-bold disabled:bg-[#ECECE7] disabled:text-[#B9BBB4] disabled:opacity-100"
+        >
+          {pending ? "Saving…" : dirty ? "Save changes" : "No changes"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function Field({
+  icon,
+  label,
+  value,
+  children,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="px-4 py-3.5">
+      <div className="mb-2.5 flex items-center justify-between gap-3">
+        <span className="flex items-center gap-2 text-[15px] font-bold text-green [&_svg]:size-[18px] [&_svg]:stroke-[2.1] [&_svg]:text-muted-foreground">
+          {icon}
+          {label}
+        </span>
+        {value}
+      </div>
+      {children}
+    </div>
+  );
 }

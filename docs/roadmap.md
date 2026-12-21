@@ -109,11 +109,14 @@ upcoming days.
 Phase 3 shipped add, check, uncheck and delete; a task can't be changed
 after it's added. Added to the roadmap by the owner on 2026-12-21.
 
-- [ ] "Edit" in the press-and-hold task sheet, opening the Add Task form
-      pre-filled (title, category, priority, due date, notes)
-- [ ] Server action `updateTodo`: `requireAuth()`, the same validation as
+- [x] "Edit" in the press-and-hold task sheet, opening the Add Task form
+      pre-filled (title, category, priority, due date, notes). Built as a
+      details sheet that edits every field in place (2026-12-22, on
+      `feat/todo-edit`): each row gains a details button (›);
+      press-and-hold still opens it; a tap on the row still checks it off
+- [x] Server action `updateTodo`: `requireAuth()`, the same validation as
       `createTodo` (`parseTodoInput`), revalidates `/`; no schema change
-- [ ] Editing never touches `completed_at`, so the streak and grid are
+- [x] Editing never touches `completed_at`, so the streak and grid are
       unaffected
 
 **Done when:** a task's title, category, priority, due date and notes can

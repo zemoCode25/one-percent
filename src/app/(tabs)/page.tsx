@@ -32,7 +32,7 @@ export default async function TodayPage() {
     <Screen title="Today" eyebrow={formatEyebrowDate(appTimeZone(), now)}>
       <StreakCard streak={streak} activeToday={activeToday} week={weekDots(activity.rows, activity.today)} />
       <SplitCard split={split} exerciseCount={split ? training.programs[split].length : 0} />
-      <TaskList todos={todos} />
+      <TaskList todos={todos} today={activity.today} />
       <AddTodoSheet />
     </Screen>
   );

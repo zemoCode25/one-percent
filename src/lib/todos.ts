@@ -14,6 +14,8 @@ export type TodayTodo = {
   dueDate: string | null;
   notes: string | null;
   done: boolean;
+  /** Local day the task was added (YYYY-MM-DD), for "Added yesterday". */
+  createdDate: string;
 };
 
 /**
@@ -32,11 +34,16 @@ export async function getTodayTodos(now: Date = new Date()): Promise<TodayTodo[]
       priority: todos.priority,
       dueDate: todos.dueDate,
       notes: todos.notes,
+      createdAt: todos.createdAt,
       completedAt: todos.completedAt,
     })
     .from(todos)
     .where(or(isNull(todos.completedAt), gte(todos.completedAt, dayStart)))
     .orderBy(asc(todos.createdAt), asc(todos.id));
 
-  return rows.map(({ completedAt, ...t }) => ({ ...t, done: completedAt !== null }));
+  return rows.map(({ completedAt, createdAt, ...t }) => ({
+    ...t,
+    done: completedAt !== null,
+    createdDate: localDate(tz, createdAt),
+  }));
 }
