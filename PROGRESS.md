@@ -138,6 +138,17 @@ Work on `feat/settings`, one sub-branch per step.
   "231.5 lb" and it survives a reload; goals save as 6 / 30; ten quick
   taps cap workouts at 14 in the UI and the database; back to kg). Goals
   reset to 5 / 35 afterwards.
+- **Environment badge** (2026-12-21, `feat/env-badge`, asked for by the
+  owner). `src/components/env-badge.tsx`, rendered once in the root
+  layout: a small deep-green pill at the top of every screen (login
+  included) reading "Dev data" on the laptop (no `VERCEL_ENV`: Neon
+  `dev`) and "Preview · live data" on Vercel previews (which share
+  production's database); nothing on the live site. Fixed, below the
+  safe-area inset, no pointer events, so it never shifts or blocks the
+  layout. Checked with three production builds (no `VERCEL_ENV`,
+  `preview`, `production`) on `/login` (static) and `/`, `/train`
+  (dynamic): the right label, and none in production; screenshot shows
+  it clear of the date eyebrow.
 
 ### Phase 4 — Daily activity, streak, grid (done, confirmed 2026-12-21)
 
