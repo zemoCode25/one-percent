@@ -104,7 +104,7 @@ once, and the grid reads only from `daily_activity`.
 **Done when:** changing the schedule changes what Train and Today show for
 upcoming days.
 
-### Phase 3 follow-up — Edit a task (after Phase 5 is confirmed, before Phase 6)
+### Phase 3 follow-up — Edit a task ✅ done (`959a0be`, confirmed 2026-12-22)
 
 Phase 3 shipped add, check, uncheck and delete; a task can't be changed
 after it's added. Added to the roadmap by the owner on 2026-12-21.
