@@ -129,7 +129,7 @@ be changed on the phone, and the change survives a reload.
 - [ ] Today's plan on Train: a `planned` session with `session_exercises`
       copied from the program; skip, reorder and add (today only); tap a
       row to edit its target
-- [ ] `startSession`, `logSet`, `closeSession`; Start runs the plan's
+- [x] `startSession`, `logSet`, `closeSession`; Start runs the plan's
       non-skipped exercises in order; an empty session is deleted, not
       counted
 - [ ] Active session: deep-green header, exercise cards under Push / Pull
@@ -138,7 +138,7 @@ be changed on the phone, and the change survives a reload.
       (`weight_step_kg`), typed rest, to-failure switch, target shown
 - [ ] Repeat Last Set logs in one tap; Log Set logs the draft
 - [ ] Mini session bar when minimized
-- [ ] `closeSession` updates `daily_activity` (sessions, sets, intensity)
+- [x] `closeSession` updates `daily_activity` (sessions, sets, intensity)
 - [ ] Bad gym signal: try `experimental.useOffline` so `logSet` retries
       instead of failing; show an "offline, will sync" state
 
