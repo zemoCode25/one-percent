@@ -412,3 +412,43 @@ textarea.soft-in{resize:none;height:76px;font-weight:500}
 .prow .ctl button svg{width:14px;height:14px}
 .prow .ctl button:disabled{opacity:.35}
 .tg-val{width:auto!important;min-width:76px}
+
+/* Task rows: tap the row to check it off, › opens the details sheet */
+.todo{padding:0;gap:0;overflow:hidden}
+.todo-hit{flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:14px;padding-left:18px;text-align:left;-webkit-touch-callout:none;user-select:none}
+.todo-hit:active{background:var(--field)}
+.todo-more{width:48px;height:100%;flex:none;display:grid;place-items:center;color:var(--muted-2)}
+.todo-more svg{width:18px;height:18px}
+
+/* Task details sheet (src/app/(tabs)/task-sheet.tsx) */
+.te-meta{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;font-weight:500;color:var(--muted)}
+.te-status{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;background:var(--field);color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;flex:none}
+.te-status.done{background:var(--lime-tint);color:var(--green)}
+.te-status svg{width:14px;height:14px}
+.te-title{display:block;width:calc(100% + 16px);margin:16px -8px 0;padding:4px 8px;border:0;border-radius:12px;background:none;resize:none;overflow:hidden;font:inherit;font-size:30px;font-weight:800;letter-spacing:-.04em;line-height:1.15;color:var(--green);outline:none;transition:background .15s}
+.te-title:focus{background:var(--field)}
+.te-title.done{color:var(--muted-2);text-decoration:line-through}
+.te-title.done:focus{text-decoration:none}
+.te-done{margin-top:16px;height:48px;font-size:16px}
+.te-done svg{width:18px;height:18px}
+.te-card{margin-top:20px;border:1px solid var(--hair);border-radius:var(--r-card,20px);background:#fff}
+.te-f{padding:14px 16px}
+.te-f+.te-f{border-top:1px solid var(--hair)}
+.te-h{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.te-h span{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.te-h span svg{width:18px;height:18px;color:var(--muted)}
+.te-h em{font-style:normal;font-size:13px;font-weight:700;border-radius:999px;padding:4px 10px}
+.te-due.soon{background:var(--lime-tint)}
+.te-due.later{background:var(--field)}
+.te-due.over{background:rgba(231,0,11,.1);color:#E7000B}
+.te-h em.te-none{padding:0;font-size:14px;font-weight:500;color:var(--muted)}
+.te-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip.sm{height:36px;padding:0 14px;font-size:14px}
+.chip.sm.add{width:36px;padding:0}
+.te-date{height:36px;border-radius:999px;border:1px solid #DFE1D8;background:#fff;padding:0 12px;font:inherit;font-size:14px;font-weight:600;color:#55594F;outline:none}
+.te-clear{height:36px;padding:0 6px;font-size:14px;font-weight:700;color:var(--green-soft)}
+.te-foot{position:sticky;bottom:-44px;z-index:1;display:flex;gap:12px;margin:20px -24px -44px;padding:12px 24px 28px;background:#fff;border-top:1px solid var(--hair)}
+.te-foot .btn{flex:1}
+.te-del{height:62px;min-width:62px;flex:none;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:rgba(231,0,11,.1);color:#E7000B;font-size:16px;font-weight:700;transition:background .2s,color .2s,padding .2s}
+.te-del.armed{background:#E7000B;color:#fff;padding:0 20px}
+.te-del svg{width:20px;height:20px}
