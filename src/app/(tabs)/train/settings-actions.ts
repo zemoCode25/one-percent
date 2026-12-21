@@ -5,11 +5,11 @@
 // checks the session and validates its input (a Server Action is a public
 // endpoint), and a database failure comes back as a result instead of a
 // throw that would replace the screen with the error boundary.
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
-import { dailyActivity, exercises, goals, programExercises, workoutSchedule } from "@/db/schema";
-import { appTimeZone, localDate } from "@/lib/day";
+import { dailyActivity, exercises, goals, programExercises, workoutSchedule, workoutSessions } from "@/db/schema";
+import { appTimeZone, dayOfWeek, localDate } from "@/lib/day";
 import { setWeightUnitCookie } from "@/lib/prefs";
 import { requireAuth } from "@/lib/session";
 import { parseGoals, parseProgram, parseSchedule, parseTarget } from "@/lib/training";
@@ -44,17 +44,30 @@ export async function upsertSchedule(input: unknown): Promise<SettingsResult> {
   const today = localDate(appTimeZone(), new Date());
   const db = getDb();
 
-  const queries = schedule.flatMap((split, dayOfWeek) => [
+  const todaySplit = schedule[dayOfWeek(today)];
+  const queries = schedule.flatMap((split, dow) => [
     db
       .insert(workoutSchedule)
-      .values({ dayOfWeek, split })
+      .values({ dayOfWeek: dow, split })
       .onConflictDoUpdate({ target: workoutSchedule.dayOfWeek, set: { split } }),
     db
       .update(dailyActivity)
       .set({ isRestDay: split === null, scheduledSplit: split })
-      .where(and(gte(dailyActivity.date, today), eq(sql`extract(dow from ${dailyActivity.date})`, dayOfWeek))),
+      .where(and(gte(dailyActivity.date, today), eq(sql`extract(dow from ${dailyActivity.date})`, dow))),
   ]);
-  return write("schedule", () => db.batch(queries as [(typeof queries)[number], ...typeof queries]));
+  // Drop any unstarted plan for today whose split no longer matches the new schedule.
+  const clearStalePlan = db
+    .delete(workoutSessions)
+    .where(
+      todaySplit === null
+        ? and(eq(workoutSessions.date, today), eq(workoutSessions.status, "planned"))
+        : and(
+            eq(workoutSessions.date, today),
+            eq(workoutSessions.status, "planned"),
+            ne(workoutSessions.split, todaySplit),
+          ),
+    );
+  return write("schedule", () => db.batch([clearStalePlan, ...queries]));
 }
 
 /**
