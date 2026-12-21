@@ -137,7 +137,7 @@ be changed on the phone, and the change survives a reload.
 - [x] Set logger: pre-fill from last set or target, reps + weight steppers
       (`weight_step_kg`), typed rest, to-failure switch, target shown
 - [x] Repeat Last Set logs in one tap; Log Set logs the draft
-- [ ] Mini session bar when minimized
+- [x] Mini session bar when minimized
 - [x] `closeSession` updates `daily_activity` (sessions, sets, intensity)
 - [x] Bad gym signal: try `experimental.useOffline` so `logSet` retries
       instead of failing; show an "offline, will sync" state
