@@ -780,8 +780,10 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    Phase 5 done.
 5. **Phase 3 follow-up — Edit a task** (added to the roadmap by the owner
    on 2026-12-21; **built** 2026-12-22 on `feat/todo-edit`, every item
-   ticked, browser-tested on `dev`). Next: deploy (merge `feat/todo-edit`
-   into `main`), then the owner checks "Done when" on the phone: tap a
+   ticked, browser-tested on `dev`). **Deployed 2026-12-22** (`main` at
+   `959a0be`; nothing to migrate, seed skipped; live check: signed-out `/`
+   redirects to login, no env badge, Today shows a details button per
+   task, the sheet opens; nothing saved). Next: the owner checks "Done when" on the phone: tap a
    task's › button, change title, category, priority, due date and notes,
    Save, reload; the changes stay. Then Phase 6.
 
