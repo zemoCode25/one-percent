@@ -84,6 +84,17 @@ Work on `feat/todo-edit`, sub-branch `feat/todo-edit-sheet`.
   now off; `src/components/online-refresh.tsx` calls `router.refresh()`
   instead (fresh data, client state kept), and the offline fallback page
   reloads itself on reconnect.
+- **Prototype** (2026-12-22, owner's request: design edits go in
+  `design/prototype.html` first from now on): the sheet is in the clickable
+  prototype too. Task rows gained the › button and press-and-hold;
+  `taskSheetHTML` + `te*` actions in `design/app.js`, styles in
+  `design/app.css`, canvas frame 13 "Task details", a "Task details sheet"
+  jump link in the prototype's left panel, and DESIGN.md §01, new §13 and
+  the actions table. Checked in headless Chrome: 25/25 (open from › and by
+  press-and-hold without toggling, pre-filled fields, Save state without a
+  re-render, edits saved to the row, Mark done / not done, Clear, custom
+  category, blank title, two-step delete and its 3 s disarm, panel link,
+  canvas frame).
 - **Verified** against Neon `dev` on a production build: edit sheet 26/26
   (details button, pre-filled fields, Save state, all five fields saved
   and shown after reload, Mark done / not done from the sheet, Clear due,

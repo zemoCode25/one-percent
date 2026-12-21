@@ -268,6 +268,9 @@
           <button class="nav-b" data-go="addTodo">
             <span class="n">07</span>Add task sheet
           </button>
+          <button class="nav-b" data-go="taskDetail">
+            <span class="n">13</span>Task details sheet
+          </button>
           <button class="nav-b" data-go="calDay">
             <span class="n">09</span>Calendar
           </button>
@@ -367,7 +370,10 @@
           </div>
         </div>
         <p class="hint">
-          <b>Try this:</b> check a task and watch the streak tick to 12. Start a
+          <b>Try this:</b> tap a task's <b>›</b> (or press and hold it) to open
+          its details: rename it, change priority, due date, category or notes,
+          then Save; delete takes a second tap. Check a task and watch the
+          streak tick to 12. Start a
           session, log a set, then tap <b>Repeat Last Set</b>. Minimise the
           session to see the mini bar, then finish it and open Progress.
         </p>
@@ -425,7 +431,9 @@
           list: "calList",
         }[s.cal.view];
         const cur =
-          s.overlay === "addTodo"
+          s.overlay === "task"
+            ? "taskDetail"
+            : s.overlay === "addTodo"
             ? "addTodo"
             : s.overlay === "settings"
               ? "settings"
@@ -469,6 +477,11 @@
           A.tab(inst, "today");
           A.open(inst, "addTodo");
           inst.focus = ".js-title";
+        },
+        taskDetail(s) {
+          A.tab(inst, "today");
+          const t = s.todos.find((t) => !t.done) || s.todos[0];
+          if (t) A.taskOpen(inst, t.id);
         },
         train(s) {
           A.tab(inst, "train");

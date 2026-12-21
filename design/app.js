@@ -18,6 +18,10 @@ const P={
   bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   left:'<path d="M15 6l-6 6 6 6"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  flag:'<path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/>',
+  tag:'<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1"/>',
+  trash:'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/>',
+  undo:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
 };
 const ic=(n,sw=2)=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -111,6 +115,7 @@ const FRAMES={
   calDay:{screen:'calendar'},
   calMonth:{screen:'calendar',cal:{view:'month',day:0}},
   newEvent:{screen:'calendar',overlay:'event'},
+  taskDetail:{screen:'today',sessionDone:true,boot:i=>{A.taskOpen(i,i.state.todos[2].id);i.anim=false}},
   notify:{screen:'today',boot:i=>{i.state.nowMin=540;i.sticky=true;A.nextReminder(i)}},
   proto:{screen:'today',fresh:true},
 };
@@ -141,6 +146,7 @@ function initState(key){
     snoozes:[],
   };
   s.todos.forEach(t=>Object.assign(t,JSON.parse(JSON.stringify(TODO_DUE[t.title]||{}))));
+  s.todos.forEach((t,k)=>t.added=[-3,-1,-2,-5,0][k]??0);       // created_at, as a day offset
   if(c.fresh) s.todos.forEach(t=>t.done=false);
   if(s.sessionDone) s.doneDays.push(TODAY);
   if(c.overlay) openOverlay(s,c.overlay);
@@ -178,11 +184,13 @@ function todayScreen(inst){
     <button class="card split" data-a="tab" data-x="train"><span class="ring ${ring}">${ring==='on'?ic('check',3):''}</span><div><b>${title}</b><span>${sub}</span></div></button>
     ${upNextHTML(s)}
     <div class="rb" style="margin:34px 0 14px"><h2 class="h-sec">Tasks</h2><span class="count ${inst.flash==='tasks'||inst.flash==='streak'?'tick':''}"><span>${done} of ${s.todos.length}</span></span></div>
-    ${s.todos.length?s.todos.map(t=>`<button class="todo ${t.done?'done':''}" data-a="toggleTodo" data-x="${t.id}">
+    ${s.todos.length?s.todos.map(t=>`<div class="todo ${t.done?'done':''}">
+      <button class="todo-hit" data-a="toggleTodo" data-x="${t.id}" role="checkbox" aria-checked="${t.done}">
       <span class="cb">${t.done?ic('check',3):''}</span>
       <span class="tt">${esc(t.title)}</span>
       ${t.pri==='High'&&!t.done?'<span class="pri" title="High priority"></span>':''}
-      <span class="tag">${esc(t.cat)}</span></button>`).join(''):'<div class="empty">Nothing on the list. Tap + to add a task.</div>'}
+      ${t.cat?`<span class="tag">${esc(t.cat)}</span>`:''}</button>
+      <button class="todo-more" data-a="taskOpen" data-x="${t.id}" aria-label="Details for ${esc(t.title)}">${ic('right',2.2)}</button></div>`).join(''):'<div class="empty">Nothing on the list. Tap + to add a task.</div>'}
   </div>`;
 }
 
@@ -425,6 +433,7 @@ function overlayHTML(inst){
       </div>
       <button class="btn primary block js-add" style="margin-top:22px" data-a="addTodo" ${n.title.trim()?'':'disabled'}>Add Task</button>`;
   }
+  if(s.overlay==='task') body=taskSheetHTML(s);
   if(s.overlay==='trainElse'){
     const today=s.schedule[TODAY];
     body=`<div class="grab"></div>
@@ -464,6 +473,45 @@ function overlayHTML(inst){
   return `<div class="${inst.anim?'anim':''}"><div class="backdrop" data-a="close"></div><div class="sheet">${body}</div></div>`;
 }
 
+/* Task details sheet (todos): view and edit every field in place. Mirrors
+   src/app/(tabs)/task-sheet.tsx. "Save changes" stays off until a field
+   differs; Mark done works without saving; delete takes a second tap. */
+const TE_CATS=['Work','Personal','Health','Admin'];
+const dueTxt=(day,done)=>day==null?null:day<0&&!done?{t:`Overdue · ${dayLabel(day)}`,k:'over'}:day===0?{t:'Today',k:'soon'}:day===1?{t:'Tomorrow',k:'soon'}:{t:dayLabel(day),k:'later'};
+const addedTxt=off=>off===0?'Added today':off===-1?'Added yesterday':`Added ${dayLabel(off)}`;
+const nextMonday=()=>TODAY===0?7:7-TODAY;     // TODAY is Mon-based
+function teDirty(s){
+  const e=s.te,t=s.todos.find(x=>x.id===e.id);if(!t)return false;
+  return e.title.trim()!==t.title||(e.cat||null)!==(t.cat||null)||e.pri!==t.pri||e.day!==(t.day??null)||e.notes.trim()!==(t.notes||'');
+}
+function teSync(el,s){
+  const b=el.querySelector('.js-tesave');if(!b)return;
+  const d=teDirty(s);b.disabled=!(d&&s.te.title.trim());b.textContent=d?'Save changes':'No changes';
+}
+const grow=ta=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'};
+function taskSheetHTML(s){
+  const e=s.te,t=s.todos.find(x=>x.id===e.id);if(!t)return '';
+  const due=dueTxt(e.day,t.done),dirty=teDirty(s),custom=e.cat&&!TE_CATS.includes(e.cat);
+  const picks=[['Today',0],['Tomorrow',1],['Next week',nextMonday()]];
+  return `<div class="grab"></div>
+    <div class="rb"><div class="te-meta"><span class="te-status ${t.done?'done':''}">${t.done?ic('check',3)+'Done today':'Open'}</span><span>${addedTxt(t.added??-1)}</span></div><button class="x-btn" data-a="close" aria-label="Close">${ic('x',2.4)}</button></div>
+    <textarea class="te-title ${t.done?'done':''}" data-in="te.title" rows="1" maxlength="200" aria-label="Task title" enterkeyhint="done">${esc(e.title)}</textarea>
+    <button class="btn ${t.done?'ghost':'tint'} block te-done" data-a="teDone">${t.done?ic('undo',2.2)+'Mark as not done':ic('check',2.6)+'Mark done'}</button>
+    <div class="te-card">
+      <div class="te-f"><div class="te-h"><span>${ic('flag')}Priority</span></div>
+        <div class="seg white sm">${['Low','Medium','High'].map(p=>`<button class="${e.pri===p?'on':''}" data-a="tePri" data-x="${p}">${p}</button>`).join('')}</div></div>
+      <div class="te-f"><div class="te-h"><span>${ic('cal')}Due date</span>${due?`<em class="te-due ${due.k}">${due.t}</em>`:'<em class="te-none">None</em>'}</div>
+        <div class="te-row">${picks.map(([l,o])=>`<button class="chip sm ${e.day===o?'on':''}" data-a="teDue" data-x="${o}">${l}</button>`).join('')}
+          <input type="date" class="te-date" data-in="te.due" value="${e.day==null?'':isoOf(e.day)}" aria-label="Pick a due date">
+          ${e.day!=null?'<button class="te-clear" data-a="teDue" data-x="">Clear</button>':''}</div></div>
+      <div class="te-f"><div class="te-h"><span>${ic('tag')}Category</span></div>
+        <div class="chips" style="margin-top:0">${TE_CATS.map(c=>`<button class="chip sm ${e.cat===c?'on':''}" data-a="teCat" data-x="${c}">${c}</button>`).join('')}${custom?`<button class="chip sm on" data-a="teCat" data-x="${esc(e.cat)}">${esc(e.cat)}</button>`:''}<button class="chip sm add" data-a="teCustom" aria-label="New category">${ic('plus',2.2)}</button></div>
+        ${e.customOpen?'<input class="soft-in" data-in="te.cat" placeholder="New category" maxlength="40" style="margin:10px 0 0">':''}</div>
+      <div class="te-f"><div class="te-h"><span>${ic('notes')}Notes</span></div><textarea class="soft-in" data-in="te.notes" placeholder="Add notes" maxlength="2000" style="margin:0">${esc(e.notes)}</textarea></div>
+    </div>
+    <div class="te-foot"><button class="te-del ${e.confirm?'armed':''}" data-a="teDel" aria-label="${e.confirm?'Tap again to delete this task':'Delete task'}">${ic('trash',2.2)}${e.confirm?'Delete?':''}</button><button class="btn primary js-tesave" data-a="teSave" ${dirty&&e.title.trim()?'':'disabled'}>${dirty?'Save changes':'No changes'}</button></div>`;
+}
+
 function tabbar(s){
   return `<nav class="tabbar">${['today','calendar','train','progress'].map(t=>`<button class="tab ${s.screen===t?'on':''}" data-a="tab" data-x="${t}">${ic(t,1.9)}${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}<span class="home"></span></nav>`;
 }
@@ -498,6 +546,7 @@ function render(inst){
   const nsc=el.querySelector('.scroll'); if(nsc) nsc.scrollTop=keep.sc;
   const nsh=el.querySelector('.sheet'); if(nsh&&keep.sh) nsh.scrollTop=keep.sh;
   const ngw=el.querySelector('.js-grid'); if(ngw) ngw.scrollLeft=keep.gw??ngw.scrollWidth;
+  el.querySelectorAll('.te-title').forEach(grow);
   if(inst.focus){const f=el.querySelector(inst.focus); f&&f.focus({preventScroll:true}); inst.focus=null}
   inst.flash=null; inst.anim=false; inst.lastSet=null; inst.keepScroll=true;
   if(window.onAppRender) window.onAppRender(inst);
@@ -613,6 +662,34 @@ const A={
     toast(i,'Task added','createTodo() → todos');
   },
   progEx(i,x){i.state.progEx=x},
+  // Task details sheet
+  taskOpen(i,x){
+    const s=i.state,t=s.todos.find(t=>t.id==x);if(!t)return;
+    s.backs=[];s.te={id:t.id,title:t.title,cat:t.cat||null,pri:t.pri,day:t.day??null,notes:t.notes||'',confirm:false,customOpen:false};
+    s.overlay='task';i.anim=true;
+  },
+  teDone(i){A.toggleTodo(i,i.state.te.id)},
+  tePri(i,x){i.state.te.pri=x},
+  teCat(i,x){const e=i.state.te;e.cat=e.cat===x?null:x;e.customOpen=false},
+  teCustom(i){const e=i.state.te;e.customOpen=!e.customOpen;if(e.customOpen)i.focus='[data-in="te.cat"]'},
+  teDue(i,x){const e=i.state.te;if(x===''){e.day=null;return}const o=+x;e.day=e.day===o?null:o},
+  teDel(i){
+    const s=i.state,e=s.te;
+    if(!e.confirm){
+      e.confirm=true;clearTimeout(i.teT);
+      i.teT=setTimeout(()=>{if(s.overlay==='task'&&s.te===e&&e.confirm){e.confirm=false;render(i)}},3000);
+      return;
+    }
+    clearTimeout(i.teT);s.todos=s.todos.filter(t=>t.id!==e.id);s.overlay=null;i.flash='tasks';
+    toast(i,'Task deleted','deleteTodo() → todos');
+  },
+  teSave(i){
+    const s=i.state,e=s.te,t=s.todos.find(t=>t.id===e.id);if(!t||!e.title.trim()||!teDirty(s))return;
+    Object.assign(t,{title:e.title.trim(),cat:e.cat,pri:e.pri,day:e.day??undefined,notes:e.notes.trim()});
+    if(e.day==null)t.time=null;
+    s.overlay=null;
+    toast(i,'Task updated','updateTodo() → todos (completed_at untouched)');
+  },
 };
 Object.assign(A,CAL_ACTIONS);
 const cur=s=>s.session&&s.session.items.find(it=>it.id===s.session.open);
@@ -627,7 +704,23 @@ function mount(el){
   if(inst.state.targets) for(const [id,t] of Object.entries(inst.state.targets)) if(EXM[id]) EXM[id].target=t; // saved target edits
   INST.push(inst);
   if(!restored&&FRAMES[key]&&FRAMES[key].boot) FRAMES[key].boot(inst);
+  let lpT=null,lpFired=false;
+  const lpStop=()=>clearTimeout(lpT);
+  el.addEventListener('pointerdown',e=>{
+    const b=e.target.closest('.todo-hit');if(!b)return;
+    lpFired=false;lpStop();
+    lpT=setTimeout(()=>{lpFired=true;A.taskOpen(inst,b.dataset.x);render(inst)},550);
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,lpStop));
+  el.addEventListener('contextmenu',e=>{
+    const b=e.target.closest('.todo-hit');if(!b)return;
+    e.preventDefault();lpStop();lpFired=true;
+    if(inst.state.overlay!=='task'){A.taskOpen(inst,b.dataset.x);render(inst)}
+  });
   el.addEventListener('click',e=>{
+    // The click that ends a long press is swallowed (it must not also toggle the row);
+    // the flag clears on any click, so it never eats a later tap.
+    if(lpFired){lpFired=false;if(e.target.closest('.todo-hit'))return}
     const b=e.target.closest('[data-a]'); if(!b||b.disabled) return;
     const fn=A[b.dataset.a]; if(!fn) return;
     if(b.dataset.a==='slot'){ // tap an empty slot → new event at that time (snapped to 30 min)
@@ -653,6 +746,14 @@ function mount(el){
       if(p==='notes'){f.notes=v;return}
       return;
     }
+    if(k.startsWith('te.')){
+      const t=s.te,p=k.slice(3);
+      if(p==='title'){t.title=v.replace(/\n/g,' ');if(t.title!==v)e.target.value=t.title;grow(e.target)}
+      if(p==='notes') t.notes=v;
+      if(p==='cat') t.cat=v.trim()||null;
+      if(p!=='due') teSync(el,s);
+      return;
+    }
     if(k==='title'){s.nt.title=v;const btn=el.querySelector('.js-add');if(btn)btn.disabled=!v.trim();return}
     if(k==='due'){s.nt.due=v;return}
     if(k==='notes'){s.nt.notes=v;return}
@@ -662,9 +763,14 @@ function mount(el){
   el.addEventListener('keydown',e=>{
     if(e.key==='Enter'&&e.target.dataset.in==='title'){A.addTodo(inst);render(inst)}
     if(e.key==='Enter'&&e.target.dataset.in==='ev.title'){A.evSave(inst);render(inst)}
+    if(e.key==='Enter'&&e.target.dataset.in==='te.title'){e.preventDefault();e.target.blur()}
+    if(e.key==='Enter'&&e.target.dataset.in==='te.cat'){e.preventDefault();inst.state.te.customOpen=false;render(inst)}
     if(e.key==='Escape'&&inst.state.overlay&&inst.state.overlay!=='permission'){inst.state.overlay=null;render(inst)}
   });
-  el.addEventListener('change',e=>{if(e.target.dataset.in==='ev.date') render(inst)});
+  el.addEventListener('change',e=>{
+    if(e.target.dataset.in==='ev.date') render(inst);
+    if(e.target.dataset.in==='te.due'){const v=e.target.value;inst.state.te.day=v?offOf(v):null;render(inst)}
+  });
   render(inst);
 }
 document.querySelectorAll('[data-frame]').forEach(mount);

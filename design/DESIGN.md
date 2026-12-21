@@ -105,7 +105,9 @@ notifications need a stable route to open on (`/calendar?event=…`).
   (session running), lime check (done, or a rest day). Tapping it opens Train.
 - **Tasks**: header with a ticking "n of m" count; rows with a round check,
   title and category tag. Done rows get a strikethrough in `--muted-2`.
-  High priority shows as a small deep-green dot.
+  High priority shows as a small deep-green dot. A tap on the row checks it
+  off; a **›** button on its right edge (or press-and-hold) opens the task
+  details sheet (13).
 - **Up next** card under the split card: the next timed event or task today,
   with a tint bar and "in 19 min". It shows a lime "Now" pill while the item
   is happening. Tapping it opens Calendar.
@@ -208,6 +210,24 @@ notifications need a stable route to open on (`/calendar?event=…`).
   state); "Add due date" and "Add notes" rows that expand inline; "Add Task"
   stays disabled until the title has text.
 
+### 13 · Task details sheet (from a task's ›)
+- Header: a status pill (**Open** in `--field`, or **Done today** in
+  `--lime-tint` with a check), "Added today / yesterday / Thu 4 Sep", close.
+- The title edits in place: large and borderless, gets a `--field` well
+  while focused; Enter finishes. Struck through when done.
+- **Mark done / Mark as not done**: a full-width tint button that works
+  without saving; edits that aren't saved yet stay.
+- One hairline card with four rows, each an icon + label:
+  **Priority** (white-thumb segment, as in Add Todo), **Due date** (a pill
+  reading Today / Tomorrow / the date, or red "Overdue · Mon 1 Sep"; quick
+  chips Today · Tomorrow · Next week, a date picker, Clear), **Category**
+  (the Add Todo chips + custom), **Notes**.
+- Fixed footer: a round red-tint delete button (the first tap widens it to a
+  solid red "Delete?" for 3 s; the second tap deletes) and **Save changes**,
+  which reads "No changes" and stays disabled until a field differs, and
+  refuses a blank title. Saving closes the sheet.
+- Built: `src/app/(tabs)/task-sheet.tsx` (live since 2026-12-22).
+
 ### 09 / 10 · Calendar
 - **Header** (fixed): eyebrow + display title that changes with the view
   ("Sat 6", "6–8 Sep", "September", "Schedule"), a "Today" pill when you're
@@ -284,6 +304,8 @@ notifications need a stable route to open on (`/calendar?event=…`).
 | ---------------------- | --------------------- | ----------------------------------------- |
 | Check / uncheck task   | `completeTodo` / `uncompleteTodo` | `daily_activity.todos_completed`, intensity |
 | Add task               | `createTodo`          | —                                         |
+| Edit task (details sheet) | `updateTodo`     | — (never touches `completed_at`)         |
+| Delete task            | `deleteTodo`          | `daily_activity` of the day it was completed, if done |
 | Open Train (first time today) | `ensureTodayPlan` | `workout_sessions` (planned) + `session_exercises` from the program |
 | Skip / reorder / add in Today's plan | `updateTodayPlan` | `session_exercises` (today only) |
 | Edit a target          | `updateExerciseTarget` | `exercises.target_*`                     |
