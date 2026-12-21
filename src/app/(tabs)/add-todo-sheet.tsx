@@ -12,6 +12,7 @@ import {
   DrawerTrigger,
 } from "@/components/ui/drawer";
 import { LIMITS, type Priority } from "@/lib/todo-input";
+import { cn } from "@/lib/utils";
 import { createTodo, type CreateTodoState } from "./todo-actions";
 import { CategoryPicker, PrioritySegment } from "./todo-fields";
 
@@ -21,7 +22,7 @@ import { CategoryPicker, PrioritySegment } from "./todo-fields";
 // segmented control with a white thumb (an attribute, not a state, so no
 // lime), "Add due date" / "Add notes" rows that expand inline, and "Add Task",
 // disabled until the title has text.
-export function AddTodoSheet() {
+export function AddTodoSheet({ raised = false }: { raised?: boolean }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<string | null>(null);
@@ -63,7 +64,12 @@ export function AddTodoSheet() {
     <Drawer open={open} onOpenChange={setOpen}>
       <DrawerTrigger
         aria-label="Add task"
-        className="fixed right-[26px] bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+18px)] z-40 grid size-16 place-items-center rounded-full bg-lime text-green shadow-[0_12px_26px_-10px_rgba(90,170,40,.9)] transition-transform active:scale-95"
+        className={cn(
+          "fixed right-[26px] z-40 grid size-16 place-items-center rounded-full bg-lime text-green shadow-[0_12px_26px_-10px_rgba(90,170,40,.9)] transition-all active:scale-95",
+          raised
+            ? "bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+84px)]"
+            : "bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+18px)]",
+        )}
       >
         <Plus className="size-7" strokeWidth={2.4} />
       </DrawerTrigger>
