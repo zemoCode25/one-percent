@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { SerwistProvider } from "@serwist/turbopack/react";
 import { EnvBadge } from "@/components/env-badge";
+import { OnlineRefresh } from "@/components/online-refresh";
 import "./globals.css";
 
 // design/DESIGN.md §3. Variable font (200–800), self-hosted by next/font;
@@ -45,8 +46,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SerwistProvider
           swUrl="/serwist/sw.js"
           disable={process.env.NODE_ENV === "development"}
+          // A full reload on reconnect would throw away open sheets and
+          // unsaved edits; OnlineRefresh refetches data in place instead.
+          reloadOnOnline={false}
         >
           <EnvBadge />
+          <OnlineRefresh />
           {children}
         </SerwistProvider>
       </body>
