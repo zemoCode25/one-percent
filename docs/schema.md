@@ -5,7 +5,7 @@ migration is `drizzle/0000_init.sql` (applied to the Neon `dev` branch
 2026-12-18; `main` gets it on the first production deploy).
 When the schema changes, update this file, `src/db/schema.ts` and a new
 migration (`npm run db:generate`) in the same commit, and keep the summary
-in CLAUDE.md ("Data model") in step.
+in `AGENTS.md` ("Data model") in step.
 
 - Postgres on Neon, accessed only through Drizzle (no raw SQL).
 - Our tables live in the `public` schema. Neon also created a `neon_auth`
