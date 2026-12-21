@@ -11,9 +11,9 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
-import { DEFAULT_CATEGORIES, LIMITS, PRIORITIES, type Priority } from "@/lib/todo-input";
-import { cn } from "@/lib/utils";
+import { LIMITS, type Priority } from "@/lib/todo-input";
 import { createTodo, type CreateTodoState } from "./todo-actions";
+import { CategoryPicker, PrioritySegment } from "./todo-fields";
 
 // The lime FAB and the Add Todo sheet (DESIGN.md "07 · Add Todo sheet"):
 // eyebrow + close, a large borderless title input (auto-focused; Enter
@@ -25,7 +25,7 @@ export function AddTodoSheet() {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<string | null>(null);
-  const [customOpen, setCustomOpen] = useState(false);
+  const [formKey, setFormKey] = useState(0);
   const [priority, setPriority] = useState<Priority>("medium");
   const [showDue, setShowDue] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
@@ -34,7 +34,7 @@ export function AddTodoSheet() {
   function reset() {
     setTitle("");
     setCategory(null);
-    setCustomOpen(false);
+    setFormKey((k) => k + 1);
     setPriority("medium");
     setShowDue(false);
     setShowNotes(false);
@@ -58,8 +58,6 @@ export function AddTodoSheet() {
     },
     undefined,
   );
-
-  const isCustom = category !== null && !(DEFAULT_CATEGORIES as readonly string[]).includes(category);
 
   return (
     <Drawer open={open} onOpenChange={setOpen}>
@@ -102,66 +100,12 @@ export function AddTodoSheet() {
           />
 
           <p className="mt-[22px] text-eyebrow text-muted-foreground uppercase">Category</p>
-          <div className="mt-2.5 flex flex-wrap gap-2" role="radiogroup" aria-label="Category">
-            {DEFAULT_CATEGORIES.map((c) => (
-              <Chip key={c} on={category === c} onClick={() => setCategory(category === c ? null : c)}>
-                {c}
-              </Chip>
-            ))}
-            {isCustom && !customOpen && (
-              <Chip on onClick={() => setCategory(null)}>
-                {category}
-              </Chip>
-            )}
-            <button
-              type="button"
-              aria-label="New category"
-              aria-expanded={customOpen}
-              onClick={() => setCustomOpen((v) => !v)}
-              className="grid size-11 place-items-center rounded-full border border-dashed border-[#DFE1D8] bg-card text-[#55594F]"
-            >
-              <Plus className="size-4" strokeWidth={2.2} />
-            </button>
+          <div className="mt-2.5">
+            <CategoryPicker key={formKey} value={category} onChange={setCategory} />
           </div>
-          {customOpen && (
-            <input
-              aria-label="Custom category"
-              placeholder="Category name"
-              maxLength={LIMITS.category}
-              autoFocus
-              value={isCustom ? (category ?? "") : ""}
-              onChange={(e) => setCategory(e.target.value.trim() ? e.target.value : null)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  setCustomOpen(false);
-                }
-              }}
-              onBlur={() => setCustomOpen(false)}
-              className="mt-2.5 h-12 w-full rounded-field bg-field px-4 text-[16px] font-semibold outline-none"
-            />
-          )}
-          <input type="hidden" name="category" value={category ?? ""} />
 
           <p className="mt-[22px] mb-2.5 text-eyebrow text-muted-foreground uppercase">Priority</p>
-          <div className="flex gap-1 rounded-full bg-field p-[5px]" role="radiogroup" aria-label="Priority">
-            {PRIORITIES.map((p) => (
-              <button
-                key={p}
-                type="button"
-                role="radio"
-                aria-checked={priority === p}
-                onClick={() => setPriority(p)}
-                className={cn(
-                  "h-11 flex-1 rounded-full text-[16px] font-semibold text-muted-foreground capitalize transition-colors",
-                  priority === p && "bg-card font-bold text-green shadow-[0_1px_3px_rgba(22,51,0,.1)]",
-                )}
-              >
-                {p}
-              </button>
-            ))}
-          </div>
-          <input type="hidden" name="priority" value={priority} />
+          <PrioritySegment value={priority} onChange={setPriority} />
 
           <div className="mt-[18px] flex flex-col">
             <RowLink icon={<CalendarDays />} onClick={() => setShowDue(true)} hidden={showDue}>
@@ -208,23 +152,6 @@ export function AddTodoSheet() {
         </form>
       </DrawerContent>
     </Drawer>
-  );
-}
-
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={on}
-      onClick={onClick}
-      className={cn(
-        "h-11 rounded-full border px-[18px] text-[16px] font-semibold transition-colors",
-        on ? "border-lime bg-lime font-bold text-green" : "border-[#DFE1D8] bg-card text-[#55594F]",
-      )}
-    >
-      {children}
-    </button>
   );
 }
 

@@ -21,6 +21,7 @@ import { requireAuth } from "@/lib/session";
 import { parseTodoId, parseTodoInput } from "@/lib/todo-input";
 
 export type CreateTodoState = { ok: true; at: number } | { ok: false; error: string } | undefined;
+export type UpdateTodoState = CreateTodoState;
 export type TodoResult = { ok: true } | { ok: false; error: string };
 
 const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
@@ -44,6 +45,30 @@ export async function createTodo(_prev: CreateTodoState, form: FormData): Promis
   if (!parsed.ok) return { ok: false, error: parsed.error };
   const result = await write("create", () => getDb().insert(todos).values(parsed.value));
   // `at` changes on every success so callers can tell one add from the next.
+  return result.ok ? { ok: true, at: Date.now() } : result;
+}
+
+/**
+ * For useActionState in the task sheet: saves title, category, priority, due
+ * date and notes. Never touches completed_at, so the streak and grid (and
+ * daily_activity) are unaffected by an edit.
+ */
+export async function updateTodo(_prev: UpdateTodoState, form: FormData): Promise<UpdateTodoState> {
+  await requireAuth();
+  const todoId = parseTodoId(form.get("id"));
+  if (todoId === null) return { ok: false, error: "Unknown task." };
+  const parsed = parseTodoInput(form);
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+  let found = true;
+  const result = await write("update", async () => {
+    const rows = await getDb()
+      .update(todos)
+      .set(parsed.value)
+      .where(eq(todos.id, todoId))
+      .returning({ id: todos.id });
+    found = rows.length > 0;
+  });
+  if (result.ok && !found) return { ok: false, error: "This task no longer exists." };
   return result.ok ? { ok: true, at: Date.now() } : result;
 }
 

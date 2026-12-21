@@ -53,6 +53,46 @@ On top of the Phase 2 items in `docs/roadmap.md`:
 
 ## Completed
 
+### Phase 3 follow-up — Edit a task (built 2026-12-22, awaiting the owner's check)
+
+Work on `feat/todo-edit`, sub-branch `feat/todo-edit-sheet`.
+
+- **Task details sheet** (2026-12-22): every task row gains a details
+  button (›, `aria-label="Details for …"`); press-and-hold still opens
+  the sheet and a tap on the row still checks it off. The sheet edits in
+  place: status pill (Open / Done today) and "Added today/yesterday/<date>",
+  the title as an auto-growing field, a Mark done / Mark as not done
+  button (works without saving; unsaved edits survive it), then one card
+  of Priority (segment), Due date (pill showing Today / Tomorrow /
+  Overdue · <date>, quick chips Today / Tomorrow / Next week, a date
+  picker, Clear), Category (the Add sheet's chips + custom) and Notes. A
+  fixed footer holds a two-step delete (first tap arms "Delete?" for 3 s)
+  and Save changes, which stays "No changes" until a field differs and
+  refuses a blank title. Saving closes the sheet.
+- **`updateTodo`** in `todo-actions.ts`: `requireAuth()`, the same
+  `parseTodoInput` as `createTodo`, `.returning()` to report a task
+  deleted elsewhere ("This task no longer exists."), revalidates `/`.
+  Never touches `completed_at`, so the streak and grid can't change.
+- **Shared fields:** `todo-fields.tsx` (`CategoryPicker`,
+  `PrioritySegment`, `Chip`) now backs both the Add and the details
+  sheet. `src/lib/due.ts` (pure) holds the due/added labels and quick
+  picks. `TodayTodo` gains `createdDate`.
+- **Fix: no full reload when the signal returns.** The browser test showed
+  Serwist's `SerwistProvider` reloads the page on every `online` event by
+  default, which threw away an open sheet and anything typed in it (and
+  would do the same to the set logger at the gym). `reloadOnOnline` is
+  now off; `src/components/online-refresh.tsx` calls `router.refresh()`
+  instead (fresh data, client state kept), and the offline fallback page
+  reloads itself on reconnect.
+- **Verified** against Neon `dev` on a production build: edit sheet 26/26
+  (details button, pre-filled fields, Save state, all five fields saved
+  and shown after reload, Mark done / not done from the sheet, Clear due,
+  custom category, blank title refused, offline save error, two-step
+  delete and its 3 s disarm); reconnect 3/3 (edit kept after the signal
+  returns, Save again works, offline page reloads itself); due helpers
+  9/9; regressions: Add sheet 12/12, streak 7/7, grid 8/8. tsc and eslint
+  clean.
+
 ### Phase 5 — Schedule and settings (done, confirmed 2026-12-22)
 
 Work on `feat/settings`, one sub-branch per step.
@@ -662,6 +702,9 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
 
 ## Ruled out / didn't work
 
+- Serwist's default `reloadOnOnline`: a full page reload on reconnect
+  wipes open sheets and unsaved input; refresh data in place instead
+  (`OnlineRefresh`).
 - `@serwist/next`: webpack plugin; fails or forces `--webpack` under Next 16.
 - Vercel/Neon quickstart steps 4–5 (`CREATE TABLE` in the Neon SQL Editor,
   raw `sql(...)` in a server action, a `comments` demo table): break the
@@ -736,9 +779,11 @@ Work on `feat/todos`, one sub-branch per step merged back into it.
    Train shows "Rest", Today "Rest day"; set it back), then confirm
    Phase 5 done.
 5. **Phase 3 follow-up — Edit a task** (added to the roadmap by the owner
-   on 2026-12-21; **in progress** 2026-12-22 on `feat/todo-edit`, the
-   owner's priority: a modern task details / edit sheet): "Edit" in the
-   task sheet + `updateTodo`. Then Phase 6.
+   on 2026-12-21; **built** 2026-12-22 on `feat/todo-edit`, every item
+   ticked, browser-tested on `dev`). Next: deploy (merge `feat/todo-edit`
+   into `main`), then the owner checks "Done when" on the phone: tap a
+   task's › button, change title, category, priority, due date and notes,
+   Save, reload; the changes stay. Then Phase 6.
 
 The Neon `dev` branch holds test todos from today's checks; clear them
 any time.
