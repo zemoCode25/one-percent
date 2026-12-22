@@ -35,17 +35,80 @@
         top: 40px;
         max-height: calc(100vh - 80px);
         overflow-y: auto;
+        overscroll-behavior: contain;
         scrollbar-width: none;
       }
       .side::-webkit-scrollbar {
         display: none;
       }
+      .brand-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
       .brand {
-        font-size: 40px;
+        font-size: 36px;
         font-weight: 800;
-        letter-spacing: -0.05em;
+        letter-spacing: -0.035em;
         line-height: 1;
       }
+      .imp-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 26px;
+        padding: 0 10px;
+        border-radius: 999px;
+        background: var(--lime-tint);
+        border: 1px solid var(--lime-line);
+        color: var(--green);
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .imp-badge i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--lime);
+      }
+      .imp-specs {
+        display: grid;
+        gap: 4px;
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: #fff;
+        border: 1px solid var(--hair);
+        font-size: 12px;
+        color: var(--ink-soft);
+        line-height: 1.45;
+      }
+      .imp-specs b {
+        color: var(--green);
+        font-weight: 700;
+      }
+      /* Optional A/B preview of the pre-Impeccable v1 baseline (off by default) */
+      body.lab-v1 .phone {
+        --muted: #8c9088;
+        --muted-2: #b3b6ae;
+        --ring-border: #d5d8ce;
+        --r-field: 16px;
+        --r-card: 20px;
+        --r-sheet: 32px;
+      }
+      body.lab-v1 .pad { padding: 0 24px; }
+      body.lab-v1 .title { font-size: 40px; letter-spacing: -0.045em; }
+      body.lab-v1 .display { font-size: 104px; letter-spacing: -0.06em; line-height: 0.92; }
+      body.lab-v1 .streak .num { font-size: 78px; letter-spacing: -0.06em; }
+      body.lab-v1 .s-head h1 { font-size: 56px; letter-spacing: -0.055em; }
+      body.lab-v1 .btn { height: 62px; font-size: 18px; }
+      body.lab-v1 .tag, body.lab-v1 .pri-ic { font-size: 10px; padding: 3px 7px; }
+      body.lab-v1 .scroll { bottom: 0; padding-bottom: 150px; }
+      body.lab-v1 .imp-badge { background: var(--chip); border-color: var(--hair); color: var(--muted); }
+      body.lab-v1 .imp-badge i { background: var(--muted); }
       .brand-sub {
         font-size: 14px;
         color: var(--muted);
@@ -71,10 +134,7 @@
         font-weight: 600;
         text-align: left;
         color: #4d5147;
-        transition: background 0.15s;
-      }
-      .nav-b:hover {
-        background: #e7e8e1;
+        transition: background 0.15s ease-out;
       }
       .nav-b.on {
         background: #fff;
@@ -100,15 +160,15 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 10px;
         width: 100%;
         padding: 10px 14px;
         border-radius: 14px;
         font-size: 15px;
         font-weight: 600;
         color: #4d5147;
-      }
-      .sw-row:hover {
-        background: #e7e8e1;
+        text-align: left;
+        transition: background 0.15s ease-out;
       }
       .reset {
         margin-top: 22px;
@@ -119,10 +179,37 @@
         font-weight: 700;
         font-size: 14px;
         color: #55594f;
+        transition: border-color 0.15s ease-out, color 0.15s ease-out, transform 0.15s ease-out;
       }
-      .reset:hover {
-        border-color: var(--green);
-        color: var(--green);
+      .reset:active {
+        transform: scale(0.96);
+      }
+      @media (hover: hover) {
+        .nav-b:hover,
+        .sw-row:hover {
+          background: #e7e8e1;
+        }
+        .reset:hover {
+          border-color: var(--green);
+          color: var(--green);
+        }
+      }
+      .lab-card {
+        background: #fff;
+        border: 1px solid var(--hair);
+        border-radius: 18px;
+        padding: 6px;
+      }
+      .lab-card .sw-row {
+        padding: 9px 10px;
+        font-size: 14px;
+      }
+      .lab-note {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.45;
+        margin-top: 8px;
+        padding: 0 4px;
       }
       .links {
         margin-top: 18px;
@@ -210,7 +297,7 @@
           padding: 0;
         }
         .phone {
-          width: 100vw;
+          width: 100%;
           height: 100vh;
           height: 100dvh;
           border-radius: 0;
@@ -221,6 +308,7 @@
         }
         .phone .scroll {
           top: 0;
+          bottom: calc(70px + env(safe-area-inset-bottom));
           padding-top: env(safe-area-inset-top);
         }
         .phone .tabbar {
@@ -237,7 +325,8 @@
           bottom: calc(82px + env(safe-area-inset-bottom));
         }
         .phone .toast {
-          bottom: calc(86px + env(safe-area-inset-bottom));
+          top: calc(12px + env(safe-area-inset-top));
+          bottom: auto;
         }
         .phone .fab.raised {
           bottom: calc(152px + env(safe-area-inset-bottom));
@@ -254,11 +343,32 @@
   <body>
     <div class="shell">
       <aside class="side left">
-        <div class="brand">Daily</div>
+        <div class="brand-row">
+          <div class="brand">Daily</div>
+          <span class="imp-badge js-imp-badge"><i></i>Impeccable v2</span>
+        </div>
         <p class="brand-sub">
           Clickable prototype of the PWA. Everything inside the phone works, and
           your changes are saved in this browser.
         </p>
+
+        <div class="grp">
+          <span class="eyebrow">Design lab</span>
+          <div class="lab-card">
+            <button class="sw-row" role="switch" aria-checked="false" data-lab="v1">
+              Compare pre-Impeccable (v1)<span class="sw-t js-lab-v1"></span>
+            </button>
+            <button class="sw-row" role="switch" aria-checked="false" data-lab="slowmo">
+              Slow-mo (0.25×)<span class="sw-t js-lab-slowmo"></span>
+            </button>
+          </div>
+          <div class="imp-specs">
+            <div><b>Scale:</b> 4px grid · 12 / 16 / 24px radii</div>
+            <div><b>Type:</b> 76px display · −0.035em · ≥11px tags</div>
+            <div><b>A11y:</b> WCAG AA default · 44px targets</div>
+            <div><b>Layout:</b> 0 tabbar clip · flat logger wells</div>
+          </div>
+        </div>
 
         <div class="grp">
           <span class="eyebrow">Jump to</span>
@@ -370,12 +480,11 @@
           </div>
         </div>
         <p class="hint">
-          <b>Try this:</b> tap a task's <b>›</b> (or press and hold it) to open
-          its details: rename it, change priority, due date, category or notes,
-          then Save; delete takes a second tap. Check a task and watch the
-          streak tick to 12. Start a
-          session, log a set, then tap <b>Repeat Last Set</b>. Minimise the
-          session to see the mini bar, then finish it and open Progress.
+          <b>Try this:</b> tap a task's checkbox to check it off and watch the
+          streak tick to 12; tap anywhere else on the task card to edit its
+          details (rename, priority, due date, category, icon, or delete). Start
+          a session, log a set, then tap <b>Repeat</b>. Minimise the session to
+          see the mini bar, then finish it and open Progress.
         </p>
         <p class="hint">
           <b>Calendar:</b> tap an empty time slot to create an event there. Add
@@ -567,6 +676,39 @@
           render(inst);
         }),
       );
+      // Design Lab: v1 comparison & Slow-mo toggles (persisted separately).
+      const LAB_STORE = "daily-design-lab-v2";
+      const lab = (() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem(LAB_STORE));
+          if (saved && typeof saved === "object") return { v1: false, slowmo: false, ...saved };
+        } catch (e) {}
+        return { v1: false, slowmo: false };
+      })();
+      function applyLab() {
+        document.body.classList.toggle("lab-v1", !!lab.v1);
+        document.body.classList.toggle("lab-slowmo", !!lab.slowmo);
+        for (const k of ["v1", "slowmo"]) {
+          const btn = document.querySelector(`[data-lab="${k}"]`);
+          const sw = document.querySelector(`.js-lab-${k}`);
+          if (btn) btn.setAttribute("aria-checked", String(!!lab[k]));
+          if (sw) sw.classList.toggle("on", !!lab[k]);
+        }
+        const badge = document.querySelector(".js-imp-badge");
+        if (badge) badge.innerHTML = lab.v1 ? "<i></i>Pre-Impeccable v1" : "<i></i>Impeccable v2";
+        try {
+          localStorage.setItem(LAB_STORE, JSON.stringify(lab));
+        } catch (e) {}
+      }
+      applyLab();
+      document.querySelectorAll("[data-lab]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const k = b.dataset.lab;
+          lab[k] = !lab[k];
+          applyLab();
+        }),
+      );
+
       document.getElementById("reset").addEventListener("click", () => {
         try {
           localStorage.removeItem(STORE);
