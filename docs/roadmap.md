@@ -156,7 +156,6 @@ single taps, and finishing it counts toward the streak.
 ### Later (not scheduled)
 
 - Calendar tab, events, reminders and web push (Q5)
-- Calisthenics exercises returning (Q4)
 - Dark theme
 - Replacing the placeholder app icon
 - Neon preview branches per Vercel preview deployment (each preview gets
