@@ -1,21 +1,28 @@
 import type { Metadata } from "next";
 import { Screen } from "@/components/screen";
-import { getActivity } from "@/lib/activity-reads";
-import { buildGrid } from "@/lib/grid";
+import { getProgressData } from "@/lib/progress-reads";
 import { requireAuth } from "@/lib/session";
 import { ActivityGrid } from "./activity-grid";
+import { ExerciseProgressionCard } from "./exercise-progression-card";
+import { TasksTrendCard } from "./tasks-trend-card";
+import { WeeklyGoalsCard } from "./weekly-goals-card";
 
 export const metadata: Metadata = { title: "Progress" };
 
-// Progress: the activity grid (Phase 4). The trend, goals and exercise
-// charts arrive in Phase 7.
+// Progress (DESIGN.md §05): 12-month contribution grid, 30-day tasks trend,
+// weekly goals (bars, Q7) + best streak, and per-exercise progression chart.
 export default async function ProgressPage() {
   await requireAuth();
-  const activity = await getActivity();
-  const grid = buildGrid(activity.rows, activity.today, activity.restDaysOfWeek);
+  const { grid, taskTrend, weeklyGoals, progression } = await getProgressData();
+
   return (
     <Screen title="Progress">
-      <ActivityGrid grid={grid} />
+      <div className="flex flex-col gap-cards">
+        <ActivityGrid grid={grid} />
+        <TasksTrendCard trend={taskTrend} />
+        <WeeklyGoalsCard summary={weeklyGoals} />
+        <ExerciseProgressionCard progression={progression} />
+      </div>
     </Screen>
   );
 }

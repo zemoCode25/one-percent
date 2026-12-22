@@ -147,9 +147,9 @@ single taps, and finishing it counts toward the streak.
 
 ### Phase 7 — Progress charts and goals
 
-- [ ] Tasks-completed trend (30 days)
-- [ ] Goals for this week (rings or bars: Q7)
-- [ ] Per-exercise progression chart with exercise picker
+- [x] Tasks-completed trend (30 days)
+- [x] Goals for this week (rings or bars: Q7)
+- [x] Per-exercise progression chart with exercise picker
 
 **Done when:** each chart reads real data from a few weeks of use.
 
