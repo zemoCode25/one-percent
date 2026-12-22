@@ -18,7 +18,12 @@ long-lived decisions and ruled-out ideas live in
   tests, `next build` green with `experimental.useOffline`, 11/11 interactive
   Chrome CDP checks against Neon `dev` including real offline sync). Awaiting
   owner confirmation on the phone before marking Phase 6 `✅ done`.
-- **Next after Phase 6:** Phase 7 — Progress charts and goals.
+- **Phase 7 — Progress charts and goals:** **built & verified on
+  `feat/progress-charts`** (2026-12-23; 0 tsc / 0 eslint errors, all unit
+  tests green, `next build` green, live Chrome CDP verification against Neon
+  `dev` passing for Activity, 30-day Tasks trend, Weekly goals bars + best
+  streak, and Upper/Lower Exercise progression chart). Ready to merge/deploy
+  and confirm on the phone.
 
 > **⏰ Reminder for the owner (from 2026-12-20): confirm the install check**
 > (Add to Home Screen, opens full-screen, tab bar clear of the bottom edge)
@@ -26,8 +31,8 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** `main` (Phase 6 + context centralization merged fast-forward
-  from `feat/sessions`).
+- **Branch:** `feat/progress-charts` (branched off `main` at `f4416e4` after
+  prototype modernization + Impeccable skill install).
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
   (migrated through `0001_intensity_generated` and seeded).
 - **Local (`dev`):** `.env.development.local` points `DATABASE_URL` /
@@ -61,9 +66,10 @@ long-lived decisions and ruled-out ideas live in
 1. **Owner: Phase 2 install check** — Add to Home Screen on Android or iPhone,
    verify standalone launch and bottom tab-bar clearance, then confirm Phase 2
    done.
-2. **Phase 6 wrap-up** — Commit `feat/sessions`, merge to `main` / deploy to
-   Vercel, test logging a full Upper session on the phone (including Repeat
-   Last Set, minimize/resume, and Finish Session ticking the streak), then
-   confirm Phase 6 done.
-3. **Phase 7 — Progress charts and goals** — 30-day tasks trend, weekly goals
-   (resolve Q7: rings vs. bars), and per-exercise progression chart.
+2. **Phase 6 & 7 phone check** — Merge `feat/progress-charts` into `main` to
+   deploy to Vercel, test logging a session and viewing `/progress` (30-day
+   Tasks trend, Weekly goals bars, Per-exercise progression) on the phone,
+   then confirm Phases 6 & 7 done.
+3. **Optional next:** Port the finalized prototype design refinements
+   (`design/prototype.html` v2: 4px scale, AA tokens, colored category/priority
+   tags, compact sort dropdown, split checkbox-vs-card-edit) into `src/`.
