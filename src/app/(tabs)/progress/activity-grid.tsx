@@ -1,5 +1,6 @@
 "use client";
 
+import { Calendar } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { Grid } from "@/lib/grid";
 import { cn } from "@/lib/utils";
@@ -20,7 +21,8 @@ export function ActivityGrid({ grid }: { grid: Grid }) {
   return (
     <section className="rounded-card border border-hair bg-card p-[22px]" aria-labelledby="activity-h">
       <div className="flex items-center justify-between">
-        <h2 id="activity-h" className="text-[18px] font-bold tracking-[-0.02em]">
+        <h2 id="activity-h" className="inline-flex items-center gap-2 text-[18px] font-bold tracking-[-0.02em]">
+          <Calendar className="size-[18px] text-green-soft" strokeWidth={2} aria-hidden />
           Activity
         </h2>
         <span className="text-[14px] font-semibold text-muted-foreground">Last 12 months</span>
