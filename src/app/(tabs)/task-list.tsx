@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarDays, Check, ChevronDown, Clock, Flag } from "lucide-react";
-import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import {
   CATEGORY_TAG_CLASSES,
   PRIORITY_LABEL,
@@ -24,6 +24,24 @@ const SORT_KEY = "op_task_sort";
 type TaskSort = "priority" | "created";
 type Change = { type: "done"; id: number; done: boolean } | { type: "remove"; id: number };
 
+const sortListeners = new Set<() => void>();
+function subscribeSort(onStoreChange: () => void) {
+  sortListeners.add(onStoreChange);
+  window.addEventListener("storage", onStoreChange);
+  return () => {
+    sortListeners.delete(onStoreChange);
+    window.removeEventListener("storage", onStoreChange);
+  };
+}
+function getSortSnapshot(): TaskSort {
+  try {
+    return window.localStorage.getItem(SORT_KEY) === "created" ? "created" : "priority";
+  } catch {
+    return "priority";
+  }
+}
+const getServerSortSnapshot = (): TaskSort => "priority";
+
 // Today's tasks (Impeccable v2):
 // - Compact Priority / Created dropdown beside the Tasks heading & count pill
 // - Priority mode: High -> Medium -> Low groups with soft pastel full borders
@@ -35,7 +53,7 @@ export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }
   const [, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [sort, setSort] = useState<TaskSort>("priority");
+  const sort = useSyncExternalStore(subscribeSort, getSortSnapshot, getServerSortSnapshot);
   const [sortOpen, setSortOpen] = useState(false);
   const sortMenuRef = useRef<HTMLDivElement>(null);
 
@@ -44,14 +62,6 @@ export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }
       ? state.filter((t) => t.id !== change.id)
       : state.map((t) => (t.id === change.id ? { ...t, done: change.done } : t)),
   );
-
-  // Restore persisted sort choice client-side after hydration.
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(SORT_KEY);
-      if (saved === "priority" || saved === "created") setSort(saved);
-    } catch {}
-  }, []);
 
   // Dismiss sort menu on outside click or Escape.
   useEffect(() => {
@@ -73,11 +83,11 @@ export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }
   }, [sortOpen]);
 
   function pickSort(next: TaskSort) {
-    setSort(next);
     setSortOpen(false);
     try {
       window.localStorage.setItem(SORT_KEY, next);
     } catch {}
+    sortListeners.forEach((fn) => fn());
   }
 
   const doneCount = items.filter((t) => t.done).length;
