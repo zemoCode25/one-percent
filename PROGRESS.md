@@ -18,12 +18,19 @@ long-lived decisions and ruled-out ideas live in
   tests, `next build` green with `experimental.useOffline`, 11/11 interactive
   Chrome CDP checks against Neon `dev` including real offline sync). Awaiting
   owner confirmation on the phone before marking Phase 6 `✅ done`.
-- **Phase 7 — Progress charts and goals:** **built & verified on
-  `feat/progress-charts`** (2026-12-23; 0 tsc / 0 eslint errors, all unit
-  tests green, `next build` green, live Chrome CDP verification against Neon
-  `dev` passing for Activity, 30-day Tasks trend, Weekly goals bars + best
-  streak, and Upper/Lower Exercise progression chart). Ready to merge/deploy
-  and confirm on the phone.
+- **Phase 7 — Progress charts and goals:** **built, verified & merged to
+  `main`** (`70b5646`, 2026-12-23; 0 tsc / 0 eslint errors, all unit tests
+  green, `next build` green, live Chrome CDP verification against Neon `dev`
+  passing for Activity, 30-day Tasks trend, Weekly goals bars + best streak,
+  and Upper/Lower Exercise progression chart). Awaiting owner confirmation on
+  the phone before marking Phase 7 `✅ done`.
+- **Design v2 (Impeccable prototype port):** **ported, verified & merged to
+  `main`** from `feat/design-v2` (2026-12-23; 4px spatial scale, 3-tier radii,
+  WCAG AA text/ring/danger tokens, pastel priority borders & `Priority`/`Created`
+  dropdown, colored category/priority pills, split checkbox-vs-card-edit,
+  Streamlined Train/Active Session/Progress polish; 0 tsc / 0 eslint errors,
+  unit tests + `next build` green, live Chrome CDP against Neon `dev` verified
+  at `390×844` and `320×568` with 0 overflow and 0 console errors).
 
 > **⏰ Reminder for the owner (from 2026-12-20): confirm the install check**
 > (Add to Home Screen, opens full-screen, tab bar clear of the bottom edge)
@@ -31,8 +38,7 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** `feat/progress-charts` (branched off `main` at `f4416e4` after
-  prototype modernization + Impeccable skill install).
+- **Branch:** `main` (Phase 7 + Design v2 merged and pushed).
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
   (migrated through `0001_intensity_generated` and seeded).
 - **Local (`dev`):** `.env.development.local` points `DATABASE_URL` /
@@ -66,10 +72,8 @@ long-lived decisions and ruled-out ideas live in
 1. **Owner: Phase 2 install check** — Add to Home Screen on Android or iPhone,
    verify standalone launch and bottom tab-bar clearance, then confirm Phase 2
    done.
-2. **Phase 6 & 7 phone check** — Merge `feat/progress-charts` into `main` to
-   deploy to Vercel, test logging a session and viewing `/progress` (30-day
-   Tasks trend, Weekly goals bars, Per-exercise progression) on the phone,
-   then confirm Phases 6 & 7 done.
-3. **Optional next:** Port the finalized prototype design refinements
-   (`design/prototype.html` v2: 4px scale, AA tokens, colored category/priority
-   tags, compact sort dropdown, split checkbox-vs-card-edit) into `src/`.
+2. **Phase 6, Phase 7 & Design v2 phone check** — Test logging a session,
+   viewing `/progress` (30-day Tasks trend, Weekly goals bars, Per-exercise
+   progression), and checking the Design v2 UI (Today pastel priority groups,
+   sort dropdown, split tap-to-edit, Train & Active Session) on the phone at
+   https://one-percent-cyan.vercel.app, then confirm Phases 6 & 7 done.

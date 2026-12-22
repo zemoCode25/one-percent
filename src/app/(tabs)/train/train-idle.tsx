@@ -1,6 +1,19 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronRight, Minus, Plus } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  ChevronRight,
+  Clock,
+  Dumbbell,
+  Flame,
+  Minus,
+  Moon,
+  Play,
+  Plus,
+  Repeat,
+} from "lucide-react";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
@@ -142,65 +155,99 @@ export function TrainIdle({
 
   return (
     <>
-      <p className="mt-8 text-eyebrow text-muted-foreground uppercase">Today</p>
-      <p className="mt-2 -ml-1.25 mb-4 text-display font-extrabold">
-        {scheduledSplit ? SPLIT_LABEL[scheduledSplit] : "Rest"}
-      </p>
+      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-3">
+        <p className="-ml-0.5 text-[clamp(52px,18vw,76px)] leading-[0.96] font-extrabold tracking-[-0.035em]">
+          {scheduledSplit ? SPLIT_LABEL[scheduledSplit] : "Rest"}
+        </p>
+        {scheduledSplit !== null && (
+          <button
+            type="button"
+            disabled={starting}
+            onClick={() => setPickSplitOpen(true)}
+            className="relative inline-flex h-9 flex-none items-center gap-1.5 rounded-full border border-hair bg-card px-3 text-[13px] font-bold text-green-soft transition-transform after:absolute after:-inset-1 active:scale-95 disabled:opacity-50"
+          >
+            <Repeat className="size-3.5" strokeWidth={2.1} aria-hidden />
+            Switch
+          </button>
+        )}
+      </div>
 
       {scheduledSplit === null ? (
         <>
-          <p className="text-[17px] leading-[1.45] font-medium text-muted-foreground">
-            Rest day. It counts toward your streak. Finish a task to keep the day active.
-          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-hair bg-card px-3 text-[13px] font-bold text-green">
+              <Moon className="size-3.5 text-muted-foreground" strokeWidth={2} aria-hidden />
+              Rest day
+            </span>
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-lime-line bg-lime-tint px-3 text-[13px] font-bold text-green">
+              <Flame className="size-3.5 text-green" strokeWidth={2} aria-hidden />
+              Streak safe
+            </span>
+          </div>
           <Button
             type="button"
             variant="outline"
             disabled={starting}
             onClick={() => setPickSplitOpen(true)}
-            className="mt-9 h-primary w-full rounded-full border-hair bg-card text-row font-bold text-green"
+            className="mt-5 h-primary w-full rounded-full border-hair bg-card text-row font-bold text-green"
           >
+            <Dumbbell className="size-[18px]" strokeWidth={2} aria-hidden />
             {starting ? "Starting…" : "Train anyway"}
           </Button>
         </>
       ) : doneToday ? (
         <>
-          <p className="text-[17px] leading-[1.45] font-medium text-muted-foreground">
-            Done for today.
-            {todayDurationMinutes ? ` ${formatDurationMinutes(todayDurationMinutes)} logged.` : ""} Rest well.
-          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-lime-line bg-lime-tint px-3 text-[13px] font-bold text-green">
+              <Check className="size-3.5 text-green" strokeWidth={2.6} aria-hidden />
+              Done
+            </span>
+            {todayDurationMinutes && (
+              <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-hair bg-card px-3 text-[13px] font-bold text-green tabular-nums">
+                <Clock className="size-3.5 text-muted-foreground" strokeWidth={2} aria-hidden />
+                {formatDurationMinutes(todayDurationMinutes)}
+              </span>
+            )}
+          </div>
           <Button
             type="button"
             variant="outline"
             disabled={starting || activeCount === 0}
             onClick={() => handleStart(scheduledSplit)}
-            className="mt-9 h-primary w-full rounded-full border-hair bg-card text-row font-bold text-green"
+            className="mt-5 h-primary w-full rounded-full border-hair bg-card text-row font-bold text-green"
           >
+            <Repeat className="size-[18px]" strokeWidth={2} aria-hidden />
             {starting ? "Starting…" : "Train again"}
           </Button>
         </>
       ) : (
         <>
-          <p className="text-[17px] leading-[1.45] font-medium text-muted-foreground">
-            {activeCount} {activeCount === 1 ? "exercise" : "exercises"} queued
-            {skippedCount > 0 ? ` · ${skippedCount} skipped` : ""}.
-            {lastDurationMinutes ? ` Last session ran ${formatDurationMinutes(lastDurationMinutes)}.` : ""}
-          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-hair bg-card px-3 text-[13px] font-bold text-green tabular-nums">
+              <Dumbbell className="size-3.5 text-muted-foreground" strokeWidth={2} aria-hidden />
+              {activeCount} {activeCount === 1 ? "exercise" : "exercises"}
+            </span>
+            {lastDurationMinutes && (
+              <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-hair bg-card px-3 text-[13px] font-bold text-green tabular-nums">
+                <Clock className="size-3.5 text-muted-foreground" strokeWidth={2} aria-hidden />
+                Last {lastDurationMinutes}m
+              </span>
+            )}
+            {skippedCount > 0 && (
+              <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-hair bg-card px-3 text-[13px] font-bold text-muted-foreground tabular-nums">
+                {skippedCount} skipped
+              </span>
+            )}
+          </div>
           <Button
             type="button"
             disabled={starting || activeCount === 0}
             onClick={() => handleStart(scheduledSplit)}
-            className="mt-9 h-primary w-full rounded-full text-row font-bold disabled:bg-[#ECECE7] disabled:text-[#B9BBB4] disabled:opacity-100"
+            className="mt-5 h-primary w-full rounded-full text-row font-bold disabled:bg-[#ECECE7] disabled:text-muted-2 disabled:opacity-100"
           >
+            <Play className="size-[17px] fill-current" aria-hidden />
             {starting ? "Starting…" : "Start Session"}
           </Button>
-          <button
-            type="button"
-            disabled={starting}
-            onClick={() => setPickSplitOpen(true)}
-            className="mx-auto mt-[18px] block text-[16px] font-semibold text-green-soft underline decoration-1 underline-offset-[5px]"
-          >
-            Train something else instead
-          </button>
         </>
       )}
 
@@ -210,48 +257,58 @@ export function TrainIdle({
         </p>
       )}
 
-      {/* Today's plan: shown on scheduled and done days (not rest days) */}
+      {/* Today's plan: pulled cleanly above the fold on scheduled & done days */}
       {scheduledSplit !== null && (
         <section aria-label="Today's plan">
-          <div className="mt-10 mb-3 flex items-center justify-between">
+          <div className="mt-7 mb-3 flex items-center justify-between">
             <h2 className="text-eyebrow text-muted-foreground uppercase">Today&apos;s plan</h2>
             <button
               type="button"
               onClick={() => setEditPlan((v) => !v)}
               aria-pressed={editPlan}
-              className="px-0.5 py-1.5 text-[15px] font-bold text-green-soft"
+              className="-my-2.5 min-h-[44px] px-2 text-[15px] font-bold text-green-soft"
             >
               {editPlan ? "Done" : "Edit"}
             </button>
           </div>
 
-          <div className="rounded-card border border-hair bg-card px-[18px]">
+          <div className="rounded-card border border-hair bg-card px-4">
             {plan.length === 0 && (
-              <p className="py-[14px] text-[14px] font-medium text-muted-foreground">No exercises. Add one below.</p>
+              <p className="py-3.5 text-[14px] font-medium text-muted-foreground">No exercises. Add one below.</p>
             )}
             {plan.map((item, index) => {
               const ex = byId.get(item.exerciseId);
               if (!ex) return null;
               const heading = headings[index];
               const showHeading = heading !== null && heading !== headings[index - 1];
-              const sub = item.skipped
-                ? "Skipped today"
-                : `Target ${formatTarget(ex, unit)}${item.added ? " · today only" : ""}`;
               const body = (
                 <span className="min-w-0">
                   <span
                     className={cn(
-                      "block text-[17px] font-bold tracking-[-0.02em]",
+                      "block text-[16px] font-bold tracking-[-0.015em]",
                       item.skipped && "text-muted-2 line-through",
                     )}
                   >
                     {ex.name}
                   </span>
-                  <span className="mt-0.5 block text-[14px] font-medium text-muted-foreground">{sub}</span>
+                  <span className="mt-0.5 flex items-center gap-1.5 text-[14px] font-medium text-muted-foreground tabular-nums">
+                    {item.skipped ? (
+                      "Skipped"
+                    ) : (
+                      <>
+                        <span>{formatTarget(ex, unit)}</span>
+                        {item.added && (
+                          <span className="rounded-full bg-lime-tint px-2 py-0.5 text-[11px] font-bold text-green">
+                            Today
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </span>
                 </span>
               );
               const rowClass = cn(
-                "flex w-full items-center justify-between gap-3 py-[14px] text-left",
+                "flex w-full items-center justify-between gap-3 py-3 text-left",
                 index > 0 && !showHeading && "border-t border-hair",
               );
 
@@ -306,7 +363,7 @@ export function TrainIdle({
           <button
             type="button"
             onClick={() => setAddOpen(true)}
-            className="mt-3.5 flex h-[60px] w-full items-center justify-center gap-2 rounded-card border-[1.5px] border-dashed border-[#CDD1C4] text-[16px] font-bold text-[#55594F]"
+            className="mt-3 flex h-[52px] w-full items-center justify-center gap-2 rounded-card border-[1.5px] border-dashed border-border-strong text-[15px] font-bold text-ink-soft transition-transform active:scale-[0.98]"
           >
             <Plus className="size-[18px]" strokeWidth={2.2} />
             Add exercise
@@ -315,12 +372,12 @@ export function TrainIdle({
       )}
 
       {/* This week strip */}
-      <hr className="mt-10 mb-6 border-0 border-t border-hair" />
+      <hr className="mt-7 mb-5 border-0 border-t border-hair" />
       <section aria-label="This week" className="pb-6">
         <div className="flex items-center justify-between">
           <h2 className="text-eyebrow text-muted-foreground uppercase">This week</h2>
-          <span className="text-[15px] font-bold tabular-nums">
-            {week.done} of {week.scheduled} done
+          <span className="inline-flex h-7 items-center rounded-full bg-chip px-3 text-[13px] font-bold text-green tabular-nums">
+            {week.done}/{week.scheduled}
           </span>
         </div>
         <div className="mt-4 grid grid-cols-7 gap-1.5 text-center">
@@ -449,7 +506,7 @@ function PlanControlButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="grid size-[34px] place-items-center rounded-full border border-hair bg-card text-green disabled:opacity-35 [&_svg]:size-3.5 [&_svg]:stroke-[2.4]"
+      className="relative grid size-9 place-items-center rounded-full border border-hair bg-card text-green after:absolute after:-inset-1 disabled:opacity-35 [&_svg]:size-3.5 [&_svg]:stroke-[2.4]"
     >
       {children}
     </button>

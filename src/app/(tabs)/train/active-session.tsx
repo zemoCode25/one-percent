@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronUp, CloudOff, Minus, Plus, Repeat } from "lucide-react";
+import { Check, ChevronDown, Clock, CloudOff, Dumbbell, Minus, Plus, Repeat, Zap } from "lucide-react";
 import Link from "next/link";
 import { useOffline } from "next/offline";
 import { useRef, useState, useTransition } from "react";
@@ -312,27 +312,40 @@ export function ActiveSessionView({
   return (
     <main className="flex flex-1 flex-col">
       {/* Deep-green active session header */}
-      <header className="rounded-b-[26px] bg-green px-gutter pt-[calc(env(safe-area-inset-top)+14px)] pb-[30px] text-white">
-        <div className="flex items-center justify-between">
+      <header className="rounded-b-sheet bg-green px-gutter pt-[calc(env(safe-area-inset-top)+12px)] pb-5 text-white">
+        <div className="flex items-center justify-between gap-2">
           <Link
             href="/"
             aria-label="Minimise session"
-            className="grid size-10 place-items-center rounded-full bg-white/12 text-white"
+            className="grid size-10 place-items-center rounded-full bg-white/12 text-white transition-transform active:scale-95"
           >
             <ChevronDown className="size-[18px]" strokeWidth={2.4} />
           </Link>
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-[16px] font-bold tabular-nums">
-            <span
-              aria-hidden
-              className="size-[11px] rounded-full bg-lime animate-breathe motion-reduce:animate-none"
-            />
-            <SessionTimer startedAt={session.startedAt} initialNow={initialNow} />
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/12 px-4 py-2 text-[15px] font-bold tabular-nums">
+              <span
+                aria-hidden
+                className="size-2.5 rounded-full bg-lime animate-breathe motion-reduce:animate-none"
+              />
+              <SessionTimer startedAt={session.startedAt} initialNow={initialNow} />
+            </span>
+            {totalLogged > 0 && (
+              <button
+                type="button"
+                disabled={finishing || waitingToSync}
+                onClick={handleFinish}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white/14 px-3.5 text-[14px] font-bold text-white transition-transform active:scale-95 disabled:opacity-50"
+              >
+                <Check className="size-[15px]" strokeWidth={2.6} aria-hidden />
+                Finish
+              </button>
+            )}
+          </div>
         </div>
 
-        <h1 className="mt-7 text-session text-white">{SPLIT_LABEL[session.split]}</h1>
-        <p className="mt-2.5 text-[16px] font-medium text-[#A8C49A]">
-          Session in progress · {items.length} {items.length === 1 ? "exercise" : "exercises"}
+        <h1 className="mt-4 text-session text-white">{SPLIT_LABEL[session.split]}</h1>
+        <p className="mt-1.5 text-[15px] font-medium text-[#CFE3C2] tabular-nums">
+          {items.length} {items.length === 1 ? "exercise" : "exercises"}
           {totalLogged > 0 ? ` · ${totalLogged} ${totalLogged === 1 ? "set" : "sets"}` : ""}
         </p>
 
@@ -369,14 +382,16 @@ export function ActiveSessionView({
           const showHeading = heading !== null && heading !== headings[index - 1];
           const draft = getDraft(ex);
 
+          const doneEx = exSets.length >= ex.targetSets;
+
           return (
             <div key={ex.id}>
               {showHeading && (
-                <p className="mt-[22px] mb-1 text-eyebrow text-muted-foreground uppercase">{heading}</p>
+                <p className="mt-5 mb-1 text-eyebrow text-muted-foreground uppercase">{heading}</p>
               )}
               <section
                 className={cn(
-                  "mt-3.5 overflow-hidden rounded-card border bg-card transition-colors",
+                  "mt-3 overflow-hidden rounded-card border bg-card transition-colors",
                   isOpen ? "border-lime-line" : "border-hair",
                 )}
               >
@@ -384,63 +399,76 @@ export function ActiveSessionView({
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpenId(isOpen ? null : ex.id)}
-                  className="flex w-full items-center justify-between gap-3 px-[22px] py-5 text-left"
+                  className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left"
                 >
                   <div className="min-w-0">
-                    <div className="text-[18px] font-bold tracking-[-0.02em]">{ex.name}</div>
-                    <div className="mt-0.5 text-[14px] font-medium text-muted-foreground">
+                    <div className="flex items-center gap-2 text-[17px] font-bold tracking-[-0.02em]">
+                      {doneEx && (
+                        <span
+                          aria-hidden
+                          className="grid size-5 flex-none place-items-center rounded-full bg-lime text-green"
+                        >
+                          <Check className="size-3" strokeWidth={3} />
+                        </span>
+                      )}
+                      <span className="truncate">{ex.name}</span>
+                    </div>
+                    <div className="mt-0.5 text-[14px] font-medium text-muted-foreground tabular-nums">
                       {exSets.length > 0
-                        ? `${exSets.length} of ${ex.targetSets} sets logged`
-                        : `Target ${formatTarget(ex, unit)}`}
+                        ? `${exSets.length}/${ex.targetSets} sets`
+                        : formatTarget(ex, unit)}
                     </div>
                   </div>
                   <span
                     aria-hidden
                     className={cn(
-                      "grid size-[30px] flex-none place-items-center rounded-full",
-                      isOpen ? "bg-lime-tint text-green" : "bg-chip text-green",
+                      "grid size-8 flex-none place-items-center rounded-full transition-all duration-200",
+                      isOpen ? "rotate-180 bg-lime-tint text-green" : "bg-chip text-green",
                     )}
                   >
-                    {isOpen ? (
-                      <ChevronUp className="size-4" strokeWidth={2.4} />
-                    ) : (
-                      <ChevronDown className="size-4" strokeWidth={2.4} />
-                    )}
+                    <ChevronDown className="size-4" strokeWidth={2.4} />
                   </span>
                 </button>
 
                 {isOpen && (
-                  <div className="px-[22px] pb-[22px]">
+                  <div className="px-5 pb-5">
                     {/* Logged sets */}
-                    <div className="mb-[18px] border-t border-hair">
+                    <div className="mb-4 border-t border-hair">
                       {exSets.map((st, idx) => {
                         const main =
-                          `${st.reps} reps` +
-                          (st.weightKg !== null ? ` · ${formatWeight(st.weightKg, unit)}` : "");
-                        const metaParts = [
-                          st.toFailure && "to failure",
-                          formatRestMinutes(st.restSeconds),
-                          st.pending && (isOffline ? "will sync" : "saving…"),
-                        ].filter(Boolean);
+                          st.weightKg !== null
+                            ? `${st.reps} × ${formatWeight(st.weightKg, unit)}`
+                            : `${st.reps} reps`;
+                        const restLabel = formatRestMinutes(st.restSeconds);
                         return (
                           <div
                             key={st.key}
                             className={cn(
-                              "flex min-h-[52px] items-center gap-3 border-b border-hair py-2",
+                              "flex min-h-[48px] items-center gap-3 border-b border-hair py-2",
                               st.key === lastAnimatedKey && "animate-slide motion-reduce:animate-none",
                             )}
                           >
                             <span className="grid size-6 flex-none place-items-center rounded-full bg-chip text-[12px] font-bold text-muted-foreground tabular-nums">
                               {idx + 1}
                             </span>
-                            <span className="flex-1 text-[17px] font-bold tracking-[-0.01em] tabular-nums">
+                            <span className="flex-1 text-[16px] font-bold tracking-[-0.01em] tabular-nums">
                               {main}
                             </span>
-                            {metaParts.length > 0 && (
-                              <span className="text-right text-[14px] font-medium text-muted-foreground">
-                                {metaParts.join(" · ")}
-                              </span>
-                            )}
+                            <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-muted-foreground tabular-nums">
+                              {st.toFailure && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-lime-tint px-2 py-0.5 text-[11px] font-bold text-green">
+                                  <Zap className="size-3" strokeWidth={2.2} aria-hidden />
+                                  Failure
+                                </span>
+                              )}
+                              {restLabel && (
+                                <span className="inline-flex items-center gap-1">
+                                  <Clock className="size-3" strokeWidth={2} aria-hidden />
+                                  {restLabel.replace(" min rest", "m")}
+                                </span>
+                              )}
+                              {st.pending && <span>{isOffline ? "sync…" : "saving…"}</span>}
+                            </span>
                           </div>
                         );
                       })}
@@ -451,14 +479,17 @@ export function ActiveSessionView({
                       <span className="text-eyebrow text-muted-foreground uppercase">
                         Set {exSets.length + 1}
                       </span>
-                      <span className="text-eyebrow text-green-soft uppercase">
+                      <span className="text-eyebrow text-green-soft uppercase tabular-nums">
                         Target {formatTarget(ex, unit)}
                       </span>
                     </div>
 
-                    {/* Reps stepper */}
-                    <div className="mt-2 flex items-center rounded-field border border-[#ECEDE7] bg-field py-2.5 pr-3 pl-[18px]">
-                      <span className="flex-1 text-[15px] font-semibold text-[#55594F]">Reps</span>
+                    {/* Reps stepper (flat tonal well, no double border) */}
+                    <div className="mt-2 flex items-center rounded-field bg-field py-2 pr-3 pl-4">
+                      <span className="inline-flex flex-1 items-center gap-2 text-[15px] font-semibold text-ink-soft">
+                        <Repeat className="size-4 text-muted-foreground" strokeWidth={2} aria-hidden />
+                        Reps
+                      </span>
                       <StepperButton
                         label="Fewer reps"
                         onClick={() =>
@@ -472,7 +503,7 @@ export function ActiveSessionView({
                       </StepperButton>
                       <b
                         aria-label="Reps"
-                        className="w-[86px] text-center text-[32px] leading-none font-extrabold tracking-[-0.03em] tabular-nums"
+                        className="w-[80px] text-center text-[30px] leading-none font-extrabold tracking-[-0.03em] tabular-nums"
                       >
                         {draft.reps}
                       </b>
@@ -491,8 +522,11 @@ export function ActiveSessionView({
 
                     {/* Weight stepper (capability-driven: tracksWeight) */}
                     {ex.tracksWeight && (
-                      <div className="mt-2 flex items-center rounded-field border border-[#ECEDE7] bg-field py-2.5 pr-3 pl-[18px]">
-                        <span className="flex-1 text-[15px] font-semibold text-[#55594F]">Weight</span>
+                      <div className="mt-2 flex items-center rounded-field bg-field py-2 pr-3 pl-4">
+                        <span className="inline-flex flex-1 items-center gap-2 text-[15px] font-semibold text-ink-soft">
+                          <Dumbbell className="size-4 text-muted-foreground" strokeWidth={2} aria-hidden />
+                          Weight
+                        </span>
                         <StepperButton
                           label="Less weight"
                           onClick={() => {
@@ -547,65 +581,74 @@ export function ActiveSessionView({
                       </div>
                     )}
 
-                    {/* Rest (min) — manual typed input, no live rest timer */}
-                    <label className="mt-4 block">
-                      <span className="text-eyebrow text-muted-foreground uppercase">Rest (min)</span>
-                      <div className="mt-2 flex h-[56px] items-center rounded-field bg-field px-[18px]">
-                        <input
-                          inputMode="decimal"
-                          value={draft.restText}
-                          onChange={(e) =>
-                            updateDraft(ex.id, (prev) => ({ ...prev, restText: e.target.value }))
-                          }
-                          className="min-w-0 flex-1 border-0 bg-transparent text-[20px] font-bold tabular-nums outline-none"
-                        />
-                        <span className="text-[14px] font-semibold text-muted-foreground">min</span>
-                      </div>
-                    </label>
+                    {/* Compact Rest (min) + To-failure side-by-side row (stacks <340px) */}
+                    <div className="mt-3 grid grid-cols-1 gap-2 min-[340px]:grid-cols-2">
+                      <label className="flex h-[52px] min-w-0 items-center justify-between gap-2 rounded-field bg-field px-3.5">
+                        <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold whitespace-nowrap text-ink-soft">
+                          <Clock className="size-[15px] text-muted-foreground" strokeWidth={2} aria-hidden />
+                          Rest
+                        </span>
+                        <span className="flex min-w-0 items-baseline gap-1">
+                          <input
+                            aria-label="Rest minutes"
+                            inputMode="decimal"
+                            value={draft.restText}
+                            onChange={(e) =>
+                              updateDraft(ex.id, (prev) => ({ ...prev, restText: e.target.value }))
+                            }
+                            className="min-h-[28px] w-10 border-0 bg-transparent text-right text-[18px] font-extrabold text-green tabular-nums outline-none"
+                          />
+                          <span className="text-[13px] font-semibold text-muted-foreground">m</span>
+                        </span>
+                      </label>
 
-                    {/* To-failure switch */}
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={draft.toFailure}
-                      onClick={() =>
-                        updateDraft(ex.id, (prev) => ({ ...prev, toFailure: !prev.toFailure }))
-                      }
-                      className="mt-4 flex w-full items-center justify-between rounded-field bg-field px-[18px] py-3.5 text-[15px] font-semibold text-[#55594F]"
-                    >
-                      <span>To failure</span>
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "relative h-7 w-[46px] rounded-full transition-colors",
-                          draft.toFailure ? "bg-lime" : "bg-[#D9DBD3]",
-                        )}
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={draft.toFailure}
+                        onClick={() =>
+                          updateDraft(ex.id, (prev) => ({ ...prev, toFailure: !prev.toFailure }))
+                        }
+                        className="flex h-[52px] min-w-0 items-center justify-between gap-2 rounded-field bg-field px-3.5 text-[14px] font-semibold text-ink-soft"
                       >
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                          <Zap className="size-[15px] text-muted-foreground" strokeWidth={2} aria-hidden />
+                          Failure
+                        </span>
                         <span
+                          aria-hidden
                           className={cn(
-                            "absolute top-[3px] left-[3px] size-[22px] rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.15)] transition-transform",
-                            draft.toFailure && "translate-x-[18px]",
+                            "relative h-7 w-[46px] flex-none rounded-full transition-colors",
+                            draft.toFailure ? "bg-lime" : "bg-border-strong",
                           )}
-                        />
-                      </span>
-                    </button>
+                        >
+                          <span
+                            className={cn(
+                              "absolute top-[3px] left-[3px] size-[22px] rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.15)] transition-transform",
+                              draft.toFailure && "translate-x-[18px]",
+                            )}
+                          />
+                        </span>
+                      </button>
+                    </div>
 
-                    {/* Repeat Last Set + Log Set */}
-                    <div className="mt-5 grid grid-cols-2 gap-2.5">
+                    {/* Repeat + Log Set */}
+                    <div className="mt-4 grid grid-cols-2 gap-3">
                       <Button
                         type="button"
                         disabled={exSets.length === 0}
                         onClick={() => handleRepeatLast(ex)}
-                        className="h-logger rounded-full border border-lime-line bg-lime-tint px-2.5 text-[16px] font-bold text-green hover:bg-lime-tint/80 disabled:border-transparent disabled:bg-[#ECECE7] disabled:text-[#B9BBB4] disabled:opacity-100"
+                        className="h-logger rounded-full border border-lime-line bg-lime-tint px-3 text-[16px] font-bold text-green hover:bg-lime-tint/80 disabled:border-transparent disabled:bg-[#ECECE7] disabled:text-muted-2 disabled:opacity-100"
                       >
-                        <Repeat className="size-[18px]" strokeWidth={2} />
-                        Repeat Last Set
+                        <Repeat className="size-[17px]" strokeWidth={2} aria-hidden />
+                        Repeat
                       </Button>
                       <Button
                         type="button"
                         onClick={() => handleLogDraft(ex)}
-                        className="h-logger rounded-full bg-lime px-2.5 text-[16px] font-bold text-green hover:bg-lime/90"
+                        className="h-logger rounded-full bg-lime px-3 text-[16px] font-bold text-green hover:bg-lime/90"
                       >
+                        <Check className="size-[18px]" strokeWidth={2.6} aria-hidden />
                         Log Set
                       </Button>
                     </div>
@@ -619,7 +662,7 @@ export function ActiveSessionView({
         <button
           type="button"
           onClick={() => setAddOpen(true)}
-          className="mt-3.5 flex h-[60px] w-full items-center justify-center gap-2 rounded-card border-[1.5px] border-dashed border-[#CDD1C4] text-[16px] font-bold text-[#55594F]"
+          className="mt-3 flex h-[52px] w-full items-center justify-center gap-2 rounded-card border-[1.5px] border-dashed border-border-strong text-[15px] font-bold text-ink-soft transition-transform active:scale-[0.98]"
         >
           <Plus className="size-[18px]" strokeWidth={2.2} />
           Add exercise
@@ -635,12 +678,13 @@ export function ActiveSessionView({
           type="button"
           disabled={finishing || waitingToSync}
           onClick={handleFinish}
-          className="mt-[22px] h-primary w-full rounded-full bg-green text-row font-bold text-white hover:bg-green/90 disabled:bg-[#ECECE7] disabled:text-[#B9BBB4] disabled:opacity-100"
+          className="mt-5 h-primary w-full rounded-full bg-green text-row font-bold text-white hover:bg-green/90 disabled:bg-[#ECECE7] disabled:text-muted-2 disabled:opacity-100"
         >
+          <Check className="size-[18px]" strokeWidth={2.6} aria-hidden />
           {finishing
             ? "Finishing…"
             : waitingToSync
-              ? "Waiting to sync before finishing…"
+              ? "Waiting to sync…"
               : "Finish Session"}
         </Button>
       </div>
@@ -675,7 +719,7 @@ function StepperButton({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="grid size-[46px] flex-none place-items-center rounded-full border border-hair bg-card text-green active:scale-95 [&_svg]:size-[18px] [&_svg]:stroke-[2.4]"
+      className="grid size-11 flex-none place-items-center rounded-full border border-hair bg-card text-green active:scale-95 [&_svg]:size-[18px] [&_svg]:stroke-[2.4]"
     >
       {children}
     </button>
