@@ -15,10 +15,10 @@ export function Screen({
   children?: ReactNode;
 }) {
   return (
-    <main className="flex flex-1 flex-col px-gutter pt-[calc(env(safe-area-inset-top)+28px)]">
-      <header className="mb-cards flex items-end justify-between gap-4">
+    <main className="flex flex-1 flex-col px-gutter pt-[calc(env(safe-area-inset-top)+20px)]">
+      <header className="mb-4 flex items-end justify-between gap-4">
         <div>
-          {eyebrow && <p className="text-eyebrow text-muted-foreground uppercase">{eyebrow}</p>}
+          {eyebrow && <p className="mb-1 text-eyebrow text-muted-foreground uppercase">{eyebrow}</p>}
           <h1 className="text-title">{title}</h1>
         </div>
         {action}
