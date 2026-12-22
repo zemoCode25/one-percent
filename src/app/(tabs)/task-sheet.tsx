@@ -162,8 +162,8 @@ function TaskEditor({
           aria-label="Task title"
           enterKeyHint="done"
           className={cn(
-            "mt-4 w-full resize-none overflow-hidden bg-transparent text-task break-words outline-none",
-            "-mx-2 rounded-xl px-2 py-1 transition-colors focus:bg-field",
+            "mt-4 w-full resize-none overflow-hidden bg-transparent text-sheet break-words outline-none",
+            "-mx-2 rounded-field px-2 py-1 transition-colors focus:bg-field",
             todo.done && "text-muted-2 line-through focus:no-underline",
           )}
         />
@@ -230,13 +230,13 @@ function TaskEditor({
                 aria-label="Pick a due date"
                 value={dueDate ?? ""}
                 onChange={(e) => setDueDate(e.target.value || null)}
-                className="h-9 rounded-full border border-[#DFE1D8] bg-card px-3 text-[14px] font-semibold text-[#55594F] outline-none"
+                className="h-10 rounded-full border border-border-strong bg-card px-3 text-[16px] font-semibold text-ink-soft outline-none"
               />
               {dueDate && (
                 <button
                   type="button"
                   onClick={() => setDueDate(null)}
-                  className="h-9 px-1.5 text-[14px] font-bold text-green-soft"
+                  className="h-10 px-2 text-[14px] font-bold text-green-soft"
                 >
                   Clear
                 </button>
@@ -245,7 +245,7 @@ function TaskEditor({
           </Field>
 
           <Field icon={<Tag />} label="Category">
-            <CategoryPicker value={category} onChange={setCategory} />
+            <CategoryPicker value={category} onChange={setCategory} small />
           </Field>
 
           <Field icon={<NotebookPen />} label="Notes">
@@ -257,7 +257,7 @@ function TaskEditor({
               aria-label="Notes"
               maxLength={LIMITS.notes}
               rows={3}
-              className="w-full resize-none rounded-field bg-field px-4 py-3 text-[16px] font-medium outline-none placeholder:text-[#7C7F78]"
+              className="w-full resize-none rounded-field bg-field px-4 py-3 text-[16px] font-medium outline-none placeholder:text-muted-2"
             />
           </Field>
         </div>
@@ -288,7 +288,7 @@ function TaskEditor({
         <Button
           type="submit"
           disabled={!dirty || !title.trim() || pending}
-          className="h-primary flex-1 rounded-full text-row font-bold disabled:bg-[#ECECE7] disabled:text-[#B9BBB4] disabled:opacity-100"
+          className="h-primary flex-1 rounded-full text-row font-bold disabled:bg-[#ECECE7] disabled:text-muted-2 disabled:opacity-100"
         >
           {pending ? "Saving…" : dirty ? "Save changes" : "No changes"}
         </Button>

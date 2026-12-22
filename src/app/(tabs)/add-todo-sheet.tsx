@@ -16,12 +16,9 @@ import { cn } from "@/lib/utils";
 import { createTodo, type CreateTodoState } from "./todo-actions";
 import { CategoryPicker, PrioritySegment } from "./todo-fields";
 
-// The lime FAB and the Add Todo sheet (DESIGN.md "07 · Add Todo sheet"):
-// eyebrow + close, a large borderless title input (auto-focused; Enter
-// submits), category chips plus a dashed "+" for a custom one, a priority
-// segmented control with a white thumb (an attribute, not a state, so no
-// lime), "Add due date" / "Add notes" rows that expand inline, and "Add Task",
-// disabled until the title has text.
+// The lime FAB and Add Todo sheet (Impeccable v2): title input leads directly
+// beside the close button (no redundant kicker), tinted category icons,
+// pastel priority segment, and expandable due date / notes.
 export function AddTodoSheet({ raised = false }: { raised?: boolean }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
@@ -48,7 +45,6 @@ export function AddTodoSheet({ raised = false }: { raised?: boolean }) {
       try {
         result = await createTodo(prev, form);
       } catch {
-        // Offline: keep the sheet open with what was typed.
         return { ok: false as const, error: "No connection. The task wasn't added." };
       }
       if (result?.ok) {
@@ -65,55 +61,55 @@ export function AddTodoSheet({ raised = false }: { raised?: boolean }) {
       <DrawerTrigger
         aria-label="Add task"
         className={cn(
-          "fixed right-[26px] z-40 grid size-16 place-items-center rounded-full bg-lime text-green shadow-[0_12px_26px_-10px_rgba(90,170,40,.9)] transition-all active:scale-95",
+          "fixed right-5 z-40 grid size-[60px] place-items-center rounded-full bg-lime text-green shadow-[0_12px_26px_-10px_rgba(90,170,40,.9)] transition-all active:scale-95",
           raised
             ? "bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+84px)]"
-            : "bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+18px)]",
+            : "bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+16px)]",
         )}
       >
-        <Plus className="size-7" strokeWidth={2.4} />
+        <Plus className="size-[26px]" strokeWidth={2.4} />
       </DrawerTrigger>
 
       <DrawerContent>
         <form
           ref={formRef}
           action={formAction}
-          className="overflow-y-auto px-gutter pb-[calc(env(safe-area-inset-bottom)+28px)]"
+          className="overflow-y-auto px-gutter pb-[calc(env(safe-area-inset-bottom)+24px)]"
         >
-          <div className="flex items-center justify-between">
-            <DrawerTitle className="text-eyebrow text-muted-foreground uppercase">New task</DrawerTitle>
+          <DrawerTitle className="sr-only">New task</DrawerTitle>
+          <DrawerDescription className="sr-only">Add a task to today&apos;s list.</DrawerDescription>
+
+          <div className="flex items-start justify-between gap-3">
+            <input
+              name="title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="What needs doing?"
+              aria-label="Task title"
+              autoComplete="off"
+              autoFocus
+              maxLength={LIMITS.title}
+              enterKeyHint="done"
+              className="min-w-0 flex-1 border-0 border-b border-hair bg-transparent pt-1 pb-4 text-task outline-none placeholder:text-muted-2 focus:border-b-2 focus:border-green focus:pb-[15px]"
+            />
             <DrawerClose
               type="button"
               aria-label="Close"
-              className="grid size-10 flex-none place-items-center rounded-full bg-chip text-green"
+              className="grid size-10 flex-none place-items-center rounded-full bg-chip text-green transition-transform active:scale-95"
             >
               <X className="size-[18px]" strokeWidth={2.4} />
             </DrawerClose>
           </div>
-          <DrawerDescription className="sr-only">Add a task to today&apos;s list.</DrawerDescription>
 
-          <input
-            name="title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="What needs doing?"
-            aria-label="Task title"
-            autoComplete="off"
-            autoFocus
-            maxLength={LIMITS.title}
-            enterKeyHint="done"
-            className="w-full border-0 border-b border-hair bg-transparent pt-3 pb-[18px] text-task outline-none placeholder:text-[#7C7F78]"
-          />
-
-          <p className="mt-[22px] text-eyebrow text-muted-foreground uppercase">Category</p>
-          <div className="mt-2.5">
+          <p className="mt-5 text-eyebrow text-muted-foreground uppercase">Category</p>
+          <div className="mt-2">
             <CategoryPicker key={formKey} value={category} onChange={setCategory} />
           </div>
 
-          <p className="mt-[22px] mb-2.5 text-eyebrow text-muted-foreground uppercase">Priority</p>
+          <p className="mt-5 mb-2 text-eyebrow text-muted-foreground uppercase">Priority</p>
           <PrioritySegment value={priority} onChange={setPriority} />
 
-          <div className="mt-[18px] flex flex-col">
+          <div className="mt-4 flex flex-col">
             <RowLink icon={<CalendarDays />} onClick={() => setShowDue(true)} hidden={showDue}>
               Add due date
             </RowLink>
@@ -151,7 +147,7 @@ export function AddTodoSheet({ raised = false }: { raised?: boolean }) {
           <Button
             type="submit"
             disabled={!title.trim() || pending}
-            className="mt-[22px] h-primary w-full rounded-full text-row font-bold disabled:bg-[#ECECE7] disabled:text-[#B9BBB4] disabled:opacity-100"
+            className="mt-5 h-primary w-full rounded-full text-row font-bold disabled:bg-[#ECECE7] disabled:text-muted-2 disabled:opacity-100"
           >
             {pending ? "Adding…" : "Add Task"}
           </Button>
@@ -177,7 +173,7 @@ function RowLink({
     <button
       type="button"
       onClick={onClick}
-      className="flex h-12 items-center gap-3 text-[16px] font-semibold text-green-soft [&_svg]:size-5"
+      className="flex min-h-[44px] items-center gap-2.5 text-[15px] font-bold text-green-soft [&_svg]:size-[18px]"
     >
       {icon}
       {children}
