@@ -26,7 +26,7 @@ export function TasksTrendCard({ trend }: { trend: TaskTrend }) {
           : `${trend.delta} vs prev 30d`;
 
   return (
-    <section className="rounded-card border border-hair bg-card p-[22px]" aria-labelledby="tasks-trend-h">
+    <section className="rounded-card border border-hair bg-card p-5" aria-labelledby="tasks-trend-h">
       <div className="flex items-center justify-between gap-3">
         <h2 id="tasks-trend-h" className="inline-flex items-center gap-2 text-[18px] font-bold tracking-[-0.02em]">
           <Check className="size-[18px] text-green-soft" strokeWidth={2.4} aria-hidden />

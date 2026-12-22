@@ -19,7 +19,7 @@ export function ActivityGrid({ grid }: { grid: Grid }) {
   }, []);
 
   return (
-    <section className="rounded-card border border-hair bg-card p-[22px]" aria-labelledby="activity-h">
+    <section className="rounded-card border border-hair bg-card p-5" aria-labelledby="activity-h">
       <div className="flex items-center justify-between">
         <h2 id="activity-h" className="inline-flex items-center gap-2 text-[18px] font-bold tracking-[-0.02em]">
           <Calendar className="size-[18px] text-green-soft" strokeWidth={2} aria-hidden />

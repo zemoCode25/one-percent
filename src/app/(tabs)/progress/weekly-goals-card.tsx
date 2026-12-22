@@ -7,7 +7,7 @@ import type { WeeklyGoalsSummary } from "@/lib/progress";
 // active goals; best streak is shown cleanly below as a 12-month summary.
 export function WeeklyGoalsCard({ summary }: { summary: WeeklyGoalsSummary }) {
   return (
-    <section className="rounded-card border border-hair bg-card p-[22px]" aria-labelledby="goals-h">
+    <section className="rounded-card border border-hair bg-card p-5" aria-labelledby="goals-h">
       <div className="flex items-center justify-between gap-3">
         <h2 id="goals-h" className="inline-flex items-center gap-2 text-[18px] font-bold tracking-[-0.02em]">
           <Target className="size-[18px] text-green-soft" strokeWidth={2} aria-hidden />

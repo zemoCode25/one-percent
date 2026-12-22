@@ -43,7 +43,7 @@ export function ExerciseProgressionCard({ progression }: { progression: Progress
   }
 
   return (
-    <section className="rounded-card border border-hair bg-card p-[22px]" aria-labelledby="progression-h">
+    <section className="rounded-card border border-hair bg-card p-5" aria-labelledby="progression-h">
       <div className="flex items-center justify-between gap-3">
         <h2 id="progression-h" className="inline-flex items-center gap-2 text-[18px] font-bold tracking-[-0.02em]">
           <TrendingUp className="size-[18px] text-green-soft" strokeWidth={2} aria-hidden />
@@ -75,7 +75,7 @@ export function ExerciseProgressionCard({ progression }: { progression: Progress
       <div
         role="group"
         aria-label={`${SPLIT_LABEL[split]} exercises`}
-        className="-mx-[22px] mt-3.5 flex gap-2 overflow-x-auto px-[22px] pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-mx-5 mt-3.5 flex gap-2 overflow-x-auto px-5 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {visibleExercises.map((ex) => {
           const active = ex.id === selectedExercise?.id;
