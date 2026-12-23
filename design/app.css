@@ -679,16 +679,23 @@ button.streak:active{transform:scale(.99)}
 
 /* Today card: % of today's tasks done, streak as a pill, the week as small
    shaded squares (two-letter day labels, so Tu/Th and Sa/Su read apart). */
-button.streak{display:grid;grid-template-columns:1fr auto;grid-template-areas:"main main" "pill week";align-items:end;column-gap:var(--s-3);row-gap:var(--s-5)}
-.streak .s-left{grid-area:main;min-width:0}
+/* Glow from the lower left, fading to the upper right, over faint dotted lines
+   (owner request, 2026-12-23: the one decorative use of lime). */
+button.streak{display:grid;grid-template-columns:1fr auto;align-items:end;column-gap:var(--s-3);overflow:hidden;isolation:isolate;
+  background:radial-gradient(130% 120% at 0% 100%,rgba(128,225,66,.24),rgba(128,225,66,.07) 45%,transparent 70%),var(--green)}
+button.streak::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,255,255,.2) .9px,transparent 1.3px) 0 0/7px 12px;
+  -webkit-mask:linear-gradient(to top right,#000 0%,rgba(0,0,0,.45) 40%,transparent 72%);mask:linear-gradient(to top right,#000 0%,rgba(0,0,0,.45) 40%,transparent 72%)}
+.streak .s-left{min-width:0}
+.streak .s-right{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s-2)}
 .streak .num{display:inline-flex;align-items:baseline}
 .streak .num small{font-size:.46em;font-weight:800;margin-left:3px;letter-spacing:-.02em}
 .streak .lbl{display:flex;margin-top:var(--s-2)}
-.s-streak{grid-area:pill;justify-self:start;margin-bottom:22px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;height:26px;padding:0 10px 0 8px;border-radius:999px;background:rgba(128,225,66,.16);color:var(--lime);font-size:12.5px;font-weight:700;transform-origin:left center}
+.s-streak{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;height:24px;padding:0 9px 0 7px;font-variant-numeric:tabular-nums;border-radius:999px;background:rgba(128,225,66,.16);color:var(--lime);font-size:12.5px;font-weight:700;transform-origin:left center}
 .s-streak svg{width:14px;height:14px}
 .s-streak.off{background:rgba(255,255,255,.08);color:var(--on-dark-muted)}
 .s-streak.pulse{animation:pulse calc(600ms * var(--motion-scale)) ease-out}
-.wgrid{grid-area:week;display:grid;grid-template-columns:repeat(7,18px);gap:6px 4px;justify-items:center}
+.wgrid{display:grid;grid-template-columns:repeat(7,18px);gap:6px 4px;justify-items:center}
 .wgrid i{width:16px;height:16px;border-radius:4px;background:rgba(255,255,255,.12)}
 .wgrid i.l1{background:rgba(128,225,66,.38)}
 .wgrid i.l2{background:rgba(128,225,66,.55)}
@@ -698,4 +705,4 @@ button.streak{display:grid;grid-template-columns:1fr auto;grid-template-areas:"m
 .wgrid i.fut{background:rgba(255,255,255,.05)}
 .wgrid i.today{outline:2px solid #fff;outline-offset:1.5px}
 .wgrid span{font-size:10.5px;font-weight:700;color:var(--on-dark-muted);letter-spacing:.01em}
-@media (max-width:340px){button.streak{grid-template-areas:"main main" "pill pill" "week week"}.s-streak{margin-bottom:0}.wgrid{justify-self:start}}
+@media (max-width:340px){button.streak{grid-template-columns:1fr;row-gap:var(--s-4)}}

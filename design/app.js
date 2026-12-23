@@ -259,10 +259,12 @@ function todayScreen(inst){
       <span class="s-more" aria-hidden="true">Progress${ic('right',2.4)}</span>
       <div class="s-left">
         <div class="num">${pct===null?'–':pct}${pct===null?'':'<small>%</small>'}</div>
-        <div class="lbl">${total?`${done} of ${total} tasks done today`:'No tasks today'}</div>
+        <div class="lbl">${total?`${done} of ${total} tasks done`:'No tasks today'}</div>
       </div>
-      <span class="s-streak ${active?'':'off'} ${inst.flash==='streak'?'pulse':''}">${ic('flame',2.2)}${streakOf(s)}-day streak</span>
-      <div class="wgrid" aria-hidden="true">${week}</div>
+      <div class="s-right">
+        <span class="s-streak ${active?'':'off'} ${inst.flash==='streak'?'pulse':''}" title="${streakOf(s)}-day streak">${ic('flame',2.2)}${streakOf(s)}</span>
+        <div class="wgrid" aria-hidden="true">${week}</div>
+      </div>
     </button>
     <button class="card split" data-a="tab" data-x="train"><span class="ring ${ring}">${ring==='on'?ic('check',3):''}</span><div style="flex:1;min-width:0"><b>${title}</b><span>${sub}</span></div><span class="split-chev">${ic('right',2.2)}</span></button>
     ${upNextHTML(s)}

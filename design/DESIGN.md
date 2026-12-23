@@ -110,18 +110,23 @@ still shows while a session runs.
 - Eyebrow date, then the "Today" title.
 - **Today card** (deep green; owner, 2026-12-23):
   - Hero: the **% of today's tasks done** in lime (e.g. "40 %"), with
-    "2 of 5 tasks done today" under it; "–" and "No tasks today" when the list
+    "2 of 5 tasks done" under it; "–" and "No tasks today" when the list
     is empty.
-  - **Streak pill**: flame + "12-day streak". Lime when today already counts,
+  - **Streak pill**: flame + the number only ("🔥 12"), sitting on top of the
+    week squares. Lime when today already counts,
     muted when it doesn't yet; one pulse when the first activity of the day
     raises it. (The streak rule is unchanged: ≥1 task or a workout.)
   - **This week** as 7 small squares, shaded like the activity grid (brighter
     green = busier day), rest days outlined, today ringed in white, future days
     faint. Labels are two letters (Mo Tu We Th Fr Sa Su) so Tue/Thu and
     Sat/Sun read apart.
-  - Layout: hero on top; pill bottom-left, week bottom-right (stacked under
-    the pill below 340 px). The whole card is a button with a quiet
-    "Progress ›" hint top-right; it opens **Task progress** (14).
+  - Layout: one compact row: hero on the left; streak pill above the week
+    squares on the right (the right column stacks under the hero below
+    340 px). The whole card is a button with a quiet "Progress ›" hint
+    top-right; it opens **Task progress** (14).
+  - Surface: a slight lime glow rising from the lower-left corner and fading
+    toward the upper right, over faint dotted lines masked the same way. This
+    is the one decorative use of lime, at the owner's request.
 - **Split card**: ring states are empty (scheduled), breathing lime dot
   (session running), lime check (done, or a rest day). Tapping it opens Train.
 - **Tasks**: header with a ticking "n of m" count; rows with a round check,
