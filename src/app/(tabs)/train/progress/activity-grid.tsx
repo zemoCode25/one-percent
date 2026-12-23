@@ -2,13 +2,11 @@
 
 import { Calendar } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { GridCells, LEVEL_BG, REST_RING } from "@/components/grid-cells";
 import type { Grid } from "@/lib/grid";
 import { cn } from "@/lib/utils";
 
-const LEVEL_BG = ["bg-i0", "bg-i1", "bg-i2", "bg-i3", "bg-i4"] as const;
-const REST_RING = "shadow-[inset_0_0_0_1px_#DEE0D7]";
-
-// Activity card on Progress (DESIGN.md §05). The grid scrolls sideways and
+// Activity card on Training progress (DESIGN.md §05), shaded by sets logged. The grid scrolls sideways and
 // opens on the latest week; everything it shows comes from daily_activity.
 export function ActivityGrid({ grid }: { grid: Grid }) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -25,7 +23,7 @@ export function ActivityGrid({ grid }: { grid: Grid }) {
           <Calendar className="size-[18px] text-green-soft" strokeWidth={2} aria-hidden />
           Activity
         </h2>
-        <span className="text-[14px] font-semibold text-muted-foreground">Last 12 months</span>
+        <span className="text-[14px] font-semibold text-muted-foreground">12 months</span>
       </div>
 
       <div
@@ -34,20 +32,10 @@ export function ActivityGrid({ grid }: { grid: Grid }) {
       >
         <div
           role="img"
-          aria-label={`${grid.activeDays} active ${grid.activeDays === 1 ? "day" : "days"} in the last 12 months`}
+          aria-label={`${grid.activeDays} training ${grid.activeDays === 1 ? "day" : "days"} in the last 12 months`}
           className="grid w-max grid-flow-col grid-rows-[repeat(7,10px)] auto-cols-[10px] gap-[3px] p-[2.5px]"
         >
-          {grid.weeks.flat().map((c) => (
-            <i
-              key={c.date}
-              title={c.future ? undefined : `${c.date}${c.today ? " · today" : ""}${c.rest ? " · rest day" : ""}`}
-              className={cn(
-                "rounded-[2.5px]",
-                c.future ? "bg-transparent" : c.rest ? cn("bg-transparent", REST_RING) : LEVEL_BG[c.level],
-                c.today && "outline-[1.5px] outline-offset-1 outline-green outline-solid",
-              )}
-            />
-          ))}
+          <GridCells grid={grid} className="rounded-[2.5px]" />
         </div>
       </div>
 

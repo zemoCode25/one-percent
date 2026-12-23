@@ -1,11 +1,11 @@
 "use client";
 
-import { TrendingUp } from "lucide-react";
+import { ChevronDown, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import type { ProgressionSummary } from "@/lib/progress";
-import { SPLIT_LABEL, SPLITS, formatTarget, type Split } from "@/lib/training";
+import { formatTarget, type ExerciseInfo } from "@/lib/training";
 import { cn } from "@/lib/utils";
 
 const chartConfig = {
@@ -15,94 +15,56 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
+const GROUPS: { label: string; has: (e: ExerciseInfo) => boolean }[] = [
+  { label: "Upper · Push", has: (e) => e.group === "upper" && e.section !== "pull" },
+  { label: "Upper · Pull", has: (e) => e.group === "upper" && e.section === "pull" },
+  { label: "Lower", has: (e) => e.group === "lower" },
+];
+
 function formatNum(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(1);
 }
 
-// Per-exercise weight progression card on Progress (DESIGN.md §05).
-// Upper/Lower split filter + scrollable exercise picker + Recharts LineChart
+// Per-exercise weight progression card on Training progress (DESIGN.md §05).
+// Exercise dropdown (native select: the phone's own picker) + Recharts LineChart
 // plotted in the user's preferred weight unit (kg/lb cookie).
 export function ExerciseProgressionCard({ progression }: { progression: ProgressionSummary }) {
   const { exercises, seriesById, unit, defaultExerciseId } = progression;
-  const initialExercise = exercises.find((e) => e.id === defaultExerciseId) ?? exercises[0] ?? null;
-  const [split, setSplit] = useState<Split>(initialExercise?.group ?? "upper");
-  const [selectedId, setSelectedId] = useState<number | null>(initialExercise?.id ?? null);
-
-  const visibleExercises = exercises.filter((e) => e.group === split);
-  const selectedExercise =
-    visibleExercises.find((e) => e.id === selectedId) ?? visibleExercises[0] ?? exercises[0] ?? null;
+  const [selectedId, setSelectedId] = useState<number | null>(defaultExerciseId);
+  const selectedExercise = exercises.find((e) => e.id === selectedId) ?? exercises[0] ?? null;
   const series = selectedExercise ? seriesById[selectedExercise.id] : null;
   const points = series?.points ?? [];
   const best = series?.best ?? null;
 
-  function handleSplitChange(nextSplit: Split) {
-    setSplit(nextSplit);
-    const inSplit = exercises.filter((e) => e.group === nextSplit);
-    const firstTracked = inSplit.find((e) => (seriesById[e.id]?.points.length ?? 0) > 0);
-    setSelectedId((firstTracked ?? inSplit[0])?.id ?? null);
-  }
-
   return (
     <section className="rounded-card border border-hair bg-card p-5" aria-labelledby="progression-h">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="progression-h" className="inline-flex items-center gap-2 text-[18px] font-bold tracking-[-0.02em]">
-          <TrendingUp className="size-[18px] text-green-soft" strokeWidth={2} aria-hidden />
-          Progression
-        </h2>
-        <div
-          role="group"
-          aria-label="Filter exercises by split"
-          className="inline-flex rounded-full bg-field p-1"
-        >
-          {SPLITS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={split === s}
-              onClick={() => handleSplitChange(s)}
-              className={cn(
-                "min-h-[30px] rounded-full px-3 text-[13px] font-bold transition-colors",
-                split === s ? "bg-lime text-green" : "text-muted-foreground",
-              )}
-            >
-              {SPLIT_LABEL[s]}
-            </button>
-          ))}
-        </div>
-      </div>
+      <h2 id="progression-h" className="inline-flex items-center gap-2 text-[18px] font-bold tracking-[-0.02em]">
+        <TrendingUp className="size-[18px] text-green-soft" strokeWidth={2} aria-hidden />
+        Progression
+      </h2>
 
-      {/* Horizontal exercise picker */}
-      <div
-        role="group"
-        aria-label={`${SPLIT_LABEL[split]} exercises`}
-        className="-mx-5 mt-3.5 flex gap-2 overflow-x-auto px-5 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {visibleExercises.map((ex) => {
-          const active = ex.id === selectedExercise?.id;
-          const hasData = (seriesById[ex.id]?.points.length ?? 0) > 0;
-          return (
-            <button
-              key={ex.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setSelectedId(ex.id)}
-              className={cn(
-                "inline-flex h-9 flex-none items-center gap-1.5 rounded-full border px-3.5 text-[14px] font-semibold transition-colors",
-                active
-                  ? "border-lime bg-lime font-bold text-green"
-                  : "border-hair bg-card text-foreground active:bg-field",
-              )}
-            >
-              {hasData && (
-                <span
-                  aria-hidden
-                  className={cn("size-1.5 rounded-full", active ? "bg-green" : "bg-lime")}
-                />
-              )}
-              {ex.name}
-            </button>
-          );
-        })}
+      <div className="relative mt-3">
+        <select
+          aria-label="Exercise"
+          value={selectedExercise?.id ?? ""}
+          onChange={(event) => setSelectedId(Number(event.target.value))}
+          className="h-12 w-full cursor-pointer appearance-none rounded-field border border-ring-border bg-card pr-11 pl-4 text-[16px] font-bold tracking-[-0.01em] text-green focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
+        >
+          {GROUPS.map(({ label, has }) => (
+            <optgroup key={label} label={label}>
+              {exercises.filter(has).map((ex) => (
+                <option key={ex.id} value={ex.id}>
+                  {ex.name}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <ChevronDown
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 right-4 size-[18px] -translate-y-1/2 text-green-soft"
+          strokeWidth={2.2}
+        />
       </div>
 
       {selectedExercise && (

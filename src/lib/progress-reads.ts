@@ -1,35 +1,55 @@
-// Server-only Drizzle read for the Progress tab (Phase 7):
-// - 12-month daily_activity rollup (grid, 30-day tasks trend, weekly goals, streaks)
-// - Active weekly goals + exercise catalog from training setup
-// - Finished workout sets joined with workout_sessions for per-exercise progression
+// Server-only reads for the two progress pages. Each reads only what it shows:
+// - Task progress: daily_activity rollup + goals
+// - Training progress: the same, plus finished sets and the latest session
 import "server-only";
-import { and, asc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
 import { getDb } from "@/db";
 import { workoutSessions, workoutSets } from "@/db/schema";
 import { getActivity } from "./activity-reads";
-import { buildGrid, type Grid } from "./grid";
+import { buildTrainingGrid, type Grid } from "./grid";
 import { getWeightUnit } from "./prefs";
 import {
   buildExerciseProgression,
   buildTaskTrend,
   buildWeeklyGoals,
+  countActiveDays,
+  type GoalProgress,
   type LoggedSetRow,
   type ProgressionSummary,
   type TaskTrend,
   type WeeklyGoalsSummary,
 } from "./progress";
+import { durationMinutes } from "./session-reads";
 import { getTrainingSetup } from "./training-reads";
 
-export type ProgressPageData = {
-  grid: Grid;
+export type TaskProgressData = {
   taskTrend: TaskTrend;
   weeklyGoals: WeeklyGoalsSummary;
+  /** Days in the last 30 with a task or a session. */
+  activeDays: number;
+};
+
+export async function getTaskProgress(now: Date = new Date()): Promise<TaskProgressData> {
+  const [activity, training] = await Promise.all([getActivity(now), getTrainingSetup(now)]);
+  return {
+    taskTrend: buildTaskTrend(activity.rows, activity.today),
+    weeklyGoals: buildWeeklyGoals(activity.rows, activity.today, training.goals, activity.restDaysOfWeek),
+    activeDays: countActiveDays(activity.rows, activity.today),
+  };
+}
+
+export type TrainingProgressData = {
+  grid: Grid;
+  /** Finished sessions within the grid's 12 months. */
+  sessions: number;
+  workouts: GoalProgress;
+  lastDurationMinutes: number | null;
   progression: ProgressionSummary;
 };
 
-export async function getProgressData(now: Date = new Date()): Promise<ProgressPageData> {
+export async function getTrainingProgress(now: Date = new Date()): Promise<TrainingProgressData> {
   const db = getDb();
-  const [activity, training, unit, rawSets] = await Promise.all([
+  const [activity, training, unit, rawSets, lastDone] = await Promise.all([
     getActivity(now),
     getTrainingSetup(now),
     getWeightUnit(),
@@ -46,6 +66,12 @@ export async function getProgressData(now: Date = new Date()): Promise<ProgressP
       .innerJoin(workoutSessions, eq(workoutSets.sessionId, workoutSessions.id))
       .where(and(eq(workoutSessions.status, "done"), isNotNull(workoutSets.weightKg)))
       .orderBy(asc(workoutSessions.date), asc(workoutSets.sessionId), asc(workoutSets.setIndex)),
+    db
+      .select({ startedAt: workoutSessions.startedAt, endedAt: workoutSessions.endedAt })
+      .from(workoutSessions)
+      .where(eq(workoutSessions.status, "done"))
+      .orderBy(desc(workoutSessions.endedAt), desc(workoutSessions.id))
+      .limit(1),
   ]);
 
   const loggedSets: LoggedSetRow[] = rawSets
@@ -60,9 +86,9 @@ export async function getProgressData(now: Date = new Date()): Promise<ProgressP
     }));
 
   return {
-    grid: buildGrid(activity.rows, activity.today, activity.restDaysOfWeek),
-    taskTrend: buildTaskTrend(activity.rows, activity.today),
-    weeklyGoals: buildWeeklyGoals(activity.rows, activity.today, training.goals, activity.restDaysOfWeek),
+    ...buildTrainingGrid(activity.rows, activity.today, activity.restDaysOfWeek),
+    workouts: buildWeeklyGoals(activity.rows, activity.today, training.goals, activity.restDaysOfWeek).workouts,
+    lastDurationMinutes: lastDone[0] ? durationMinutes(lastDone[0].startedAt, lastDone[0].endedAt) : null,
     progression: buildExerciseProgression(loggedSets, training.exercises, unit),
   };
 }

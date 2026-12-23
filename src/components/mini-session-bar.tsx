@@ -8,7 +8,7 @@ import type { ActiveSessionSummary } from "@/lib/workout";
 import { SessionTimer } from "./session-timer";
 
 // Floating pill above the tab bar whenever an active workout session is
-// minimised (i.e. on Today or Progress, not on /train). Tapping it resumes.
+// minimised (everywhere except /train itself). Tapping it resumes.
 export function MiniSessionBar({
   session,
   initialNow,
@@ -17,7 +17,7 @@ export function MiniSessionBar({
   initialNow: number;
 }) {
   const pathname = usePathname();
-  if (!session || pathname === "/train" || pathname.startsWith("/train/")) return null;
+  if (!session || pathname === "/train") return null;
 
   return (
     <Link

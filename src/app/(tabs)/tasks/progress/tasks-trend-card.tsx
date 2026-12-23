@@ -13,7 +13,7 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-// 30-day tasks-completed trend card on Progress (DESIGN.md §05).
+// 30-day tasks-completed trend card on Task progress (DESIGN.md §14).
 // Reads exclusively from daily_activity via buildTaskTrend().
 export function TasksTrendCard({ trend }: { trend: TaskTrend }) {
   const deltaText =
@@ -30,7 +30,7 @@ export function TasksTrendCard({ trend }: { trend: TaskTrend }) {
       <div className="flex items-center justify-between gap-3">
         <h2 id="tasks-trend-h" className="inline-flex items-center gap-2 text-[18px] font-bold tracking-[-0.02em]">
           <Check className="size-[18px] text-green-soft" strokeWidth={2.4} aria-hidden />
-          Tasks
+          Tasks completed
         </h2>
         <span className="text-[14px] font-semibold text-muted-foreground">30 days</span>
       </div>
@@ -38,7 +38,7 @@ export function TasksTrendCard({ trend }: { trend: TaskTrend }) {
       <div className="mt-2.5 flex flex-wrap items-baseline gap-2.5">
         <b className="text-[44px] leading-none font-extrabold tracking-[-0.035em] tabular-nums">{trend.total}</b>
         <span className="text-[14px] font-semibold text-muted-foreground">
-          {trend.total === 1 ? "task" : "tasks"} · {trend.activeDays}/30 active days
+          {trend.total === 1 ? "task" : "tasks"}
         </span>
         {deltaText && (
           <span
