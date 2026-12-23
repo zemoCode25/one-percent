@@ -185,12 +185,15 @@ without a migration. `to_failure` is a per-set switch, off by default.
 
 ## Screens
 
-Bottom tab bar, 3 tabs: **Today**, **Train**, **Progress**.
+Bottom tab bar, 2 tabs: **Today**, **Train**. Progress has no tab; each tab
+opens its own progress page.
 
-- **Today** — todo list, streak count, today's scheduled split as a line
-  (reads as complete on rest days). Floating add button opens the Add Todo
+- **Today** — a card with the % of today's tasks done, the streak and this
+  week as activity squares (tap: Task progress); today's scheduled split as a
+  line (reads as complete on rest days); todo list. Floating add button opens the Add Todo
   bottom sheet.
-- **Train** — opens on today's scheduled split with a Start button; "train
+- **Train** — a 17-week training grid card on top (tap: Training progress;
+  hidden during a session), then today's scheduled split with a Start button; "train
   something else" is a secondary link. Below it, **Today's plan** lists the
   day's exercises with their targets: tap a row to edit the target
   (permanent); Edit mode reorders and skips (today only); "Add exercise" adds
@@ -200,9 +203,11 @@ Bottom tab bar, 3 tabs: **Today**, **Train**, **Progress**.
   split regardless of today), kg/lb, goal targets, password/theme. Active
   session = dark `#163300` header + scrollable exercise cards, each expanding
   into the set logger.
-- **Progress** — contribution grid (7×53, white→lime intensity), completion
-  trend line, goal bars/rings (Q7), per-exercise progression chart with an
-  exercise picker.
+- **Task progress** (`/tasks/progress`) — streak, best streak and active days;
+  30-day completion trend; goal bars for tasks this week and streak to record.
+- **Training progress** (`/train/progress`) — session stats; training grid
+  (7×53, white→lime by sets logged); weekly workouts goal; per-exercise
+  progression chart with an exercise dropdown.
 
 The **set logger** is the screen that decides whether the app gets used. One
 tap to repeat the previous set's values ("Repeat Last Set"). Never require

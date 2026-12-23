@@ -32,13 +32,20 @@ long-lived decisions and ruled-out ideas live in
   unit tests + `next build` green, live Chrome CDP against Neon `dev` verified
   at `390×844` and `320×568` with 0 overflow and 0 console errors).
 
+- **Progress moved into Today and Train:** built on
+  `feat/progress-into-tabs` (2026-12-24), pushed for the owner's review,
+  **not merged**. 2 tabs, new Today card, `/tasks/progress`,
+  `/train/progress`, exercise dropdown; no database change. tsc, eslint and
+  build clean; Chrome checks against Neon `dev` pass at 390, 360 and 320 px.
+
 > **⏰ Reminder for the owner (from 2026-12-20): confirm the install check**
 > (Add to Home Screen, opens full-screen, tab bar clear of the bottom edge)
 > on Android or iPhone, then confirm Phase 2 done.
 
 ## Active branch & environments
 
-- **Branch:** `main` (Phase 7 + Design v2 merged and pushed).
+- **Branch:** `feat/progress-into-tabs` (awaiting review); `main` holds
+  Phase 7 + Design v2.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
   (migrated through `0001_intensity_generated` and seeded).
 - **Local (`dev`):** `.env.development.local` points `DATABASE_URL` /
@@ -69,11 +76,12 @@ long-lived decisions and ruled-out ideas live in
 
 ## Next steps
 
+0. **Owner: review `feat/progress-into-tabs`**, then merge to `main` (deploys).
 1. **Owner: Phase 2 install check** — Add to Home Screen on Android or iPhone,
    verify standalone launch and bottom tab-bar clearance, then confirm Phase 2
    done.
 2. **Phase 6, Phase 7 & Design v2 phone check** — Test logging a session,
-   viewing `/progress` (30-day Tasks trend, Weekly goals bars, Per-exercise
+   viewing the progress pages (30-day Tasks trend, Weekly goals bars, Per-exercise
    progression), and checking the Design v2 UI (Today pastel priority groups,
    sort dropdown, split tap-to-edit, Train & Active Session) on the phone at
    https://one-percent-cyan.vercel.app, then confirm Phases 6 & 7 done.

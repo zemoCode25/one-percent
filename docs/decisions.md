@@ -105,6 +105,14 @@ this before changing an established pattern. Live status lives in
 - **Active tab is deep green, not lime:** lime is reserved for state.
 - **Tab screens in a `(tabs)` route group:** `/login` sits outside it without
   a second root layout.
+- **No Progress tab (owner, 2026-12-23):** the owner wants as few tabs as
+  possible. Task progress opens from the Today card, training progress from
+  the grid on Train; `/progress` redirects to `/train/progress`.
+- **Training grid shades by sets logged** (0 / 1–4 / 5–8 / 9–13 / 14+), not
+  the stored `intensity`, which mixes in todos. A full Lower day (14 sets)
+  and a full Upper day (18) are both brightest.
+- **The Today card's lime glow is a deliberate exception** to "lime only
+  signals state", at the owner's request. Don't repeat it elsewhere.
 - **Light theme only:** dark theme is a roadmap "Later" item.
 - **One roadmap file (`docs/roadmap.md`):** phases are short; kept in one
   file.
