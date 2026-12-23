@@ -38,13 +38,18 @@ long-lived decisions and ruled-out ideas live in
   `/train/progress`, exercise dropdown; no database change. tsc, eslint and
   build clean; Chrome checks against Neon `dev` pass at 390, 360 and 320 px.
 
+- **Phase 8 — Calendar, events and reminders:** **planned** (2026-12-24) on
+  `feat/calendar`; nothing built yet. 8A = calendar, 8B = push reminders.
+  Plan in [docs/roadmap.md](docs/roadmap.md).
+
 > **⏰ Reminder for the owner (from 2026-12-20): confirm the install check**
 > (Add to Home Screen, opens full-screen, tab bar clear of the bottom edge)
 > on Android or iPhone, then confirm Phase 2 done.
 
 ## Active branch & environments
 
-- **Branch:** `main` (Phase 7, Design v2 and the Progress move merged).
+- **Branch:** `feat/calendar` (Phase 8 plan only), off `main` (Phase 7,
+  Design v2 and the Progress move merged).
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
   (migrated through `0001_intensity_generated` and seeded).
 - **Local (`dev`):** `.env.development.local` points `DATABASE_URL` /
@@ -54,7 +59,7 @@ long-lived decisions and ruled-out ideas live in
 
 ## Open blockers & notes
 
-- **Open questions:** Q1–Q7, Q10–Q12 in [docs/open-questions.md](docs/open-questions.md).
+- **Open questions:** Q1–Q4, Q7, Q10–Q14 in [docs/open-questions.md](docs/open-questions.md).
 - **App password:** `APP_PASSWORD` is in `.env.development.local` and Vercel
   (Production, Preview). Changing it in both + redeploying signs out all
   devices.
@@ -83,3 +88,5 @@ long-lived decisions and ruled-out ideas live in
    progression), and checking the Design v2 UI (Today pastel priority groups,
    sort dropdown, split tap-to-edit, Train & Active Session) on the phone at
    https://one-percent-cyan.vercel.app, then confirm Phases 6 & 7 done.
+3. **Phase 8** — Owner reviews the plan and answers Q13 (QStash). Then start
+   8A.0: check the calendar prototype against Design v2.
