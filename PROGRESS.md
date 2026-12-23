@@ -33,8 +33,8 @@ long-lived decisions and ruled-out ideas live in
   at `390×844` and `320×568` with 0 overflow and 0 console errors).
 
 - **Progress moved into Today and Train:** built on
-  `feat/progress-into-tabs` (2026-12-24), pushed for the owner's review,
-  **not merged**. 2 tabs, new Today card, `/tasks/progress`,
+  `feat/progress-into-tabs`, **merged to `main`** with the owner's OK
+  (2026-12-24). 2 tabs, new Today card, `/tasks/progress`,
   `/train/progress`, exercise dropdown; no database change. tsc, eslint and
   build clean; Chrome checks against Neon `dev` pass at 390, 360 and 320 px.
 
@@ -44,8 +44,7 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** `feat/progress-into-tabs` (awaiting review); `main` holds
-  Phase 7 + Design v2.
+- **Branch:** `main` (Phase 7, Design v2 and the Progress move merged).
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
   (migrated through `0001_intensity_generated` and seeded).
 - **Local (`dev`):** `.env.development.local` points `DATABASE_URL` /
@@ -76,7 +75,6 @@ long-lived decisions and ruled-out ideas live in
 
 ## Next steps
 
-0. **Owner: review `feat/progress-into-tabs`**, then merge to `main` (deploys).
 1. **Owner: Phase 2 install check** — Add to Home Screen on Android or iPhone,
    verify standalone launch and bottom tab-bar clearance, then confirm Phase 2
    done.
