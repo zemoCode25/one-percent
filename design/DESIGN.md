@@ -129,7 +129,8 @@ still shows while a session runs.
     is the one decorative use of lime, at the owner's request.
 - **Split card**: ring states are empty (scheduled), breathing lime dot
   (session running), lime check (done, or a rest day). Tapping it opens Train.
-- **Tasks**: header with a ticking "n of m" count; rows with a round check,
+- **Tasks**: a plain "Tasks" header (no n/m count: the Today card already
+  shows it; owner, 2026-12-23); rows with a round check,
   title and category tag. Done rows get a strikethrough in `--muted-2`.
   High priority shows as a small deep-green dot. A tap on the row checks it
   off; a **›** button on its right edge (or press-and-hold) opens the task
@@ -212,8 +213,10 @@ still shows while a session runs.
   horizontally and opens on the latest week. Today's cell is outlined in deep
   green, rest days are outlined. Legend: Less → More, plus Rest.
 - **Goal bar**: workouts this week.
-- **Exercise progression**: a horizontal chip picker covering all 16
-  exercises, the best weight, and a 10-week line.
+- **Exercise progression**: an exercise **dropdown** (native select, so phones
+  open their own picker) covering all 16 exercises, grouped Upper · Push /
+  Upper · Pull / Lower; then the best weight and a 10-week line. It replaced
+  a sideways chip scroller that cut names off (owner, 2026-12-23).
 
 ### 14 · Task progress (from the streak card)
 - "‹ Today" back link, then the title.
