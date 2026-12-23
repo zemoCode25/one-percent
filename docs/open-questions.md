@@ -26,8 +26,8 @@ reused. Settled on 2026-12-16: Q8 (update the design files: done) and Q9
    events, reminders and web push. That needs `events`, `event_reminders`
    and `push_subscriptions` tables and a `todos.due_time` column, none of
    which are in the `AGENTS.md` data model. Build it now, later, or not at all?
-6. **Tab count.** `AGENTS.md` says 3 tabs; DESIGN.md says 4 (with Calendar).
-   Depends on question 5.
+6. **Tab count.** 2 tabs (Today, Train) since the Progress tab was removed;
+   3 if Calendar is built. Depends on question 5.
 7. **Goals: rings or bars.** `AGENTS.md` says rings; DESIGN.md and the canvas
    use bars.
 
