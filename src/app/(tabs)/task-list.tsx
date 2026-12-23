@@ -43,7 +43,7 @@ function getSortSnapshot(): TaskSort {
 const getServerSortSnapshot = (): TaskSort => "priority";
 
 // Today's tasks (Impeccable v2):
-// - Compact Priority / Created dropdown beside the Tasks heading & count pill
+// - Compact Priority / Created dropdown beside the Tasks heading
 // - Priority mode: High -> Medium -> Low groups with soft pastel full borders
 // - Created mode: newest-first chronological list with neutral hairline borders
 // - Split interaction: tap the checkbox zone to check off; tap anywhere else
@@ -90,7 +90,6 @@ export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }
     sortListeners.forEach((fn) => fn());
   }
 
-  const doneCount = items.filter((t) => t.done).length;
   const selected = items.find((t) => t.id === selectedId) ?? null;
   const setSelected = (todo: TodayTodo | null) => setSelectedId(todo?.id ?? null);
 
@@ -237,21 +236,9 @@ export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }
   return (
     <section aria-labelledby="tasks-heading" className="mt-7">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <h2 id="tasks-heading" className="text-section">
-            Tasks
-          </h2>
-          {items.length > 0 && (
-            <span className="inline-flex h-7 items-center overflow-hidden rounded-full bg-chip px-3 text-[13px] font-bold text-green tabular-nums">
-              <span
-                key={`${doneCount}/${items.length}`}
-                className="inline-block animate-tick motion-reduce:animate-none"
-              >
-                {doneCount}/{items.length}
-              </span>
-            </span>
-          )}
-        </div>
+        <h2 id="tasks-heading" className="text-section">
+          Tasks
+        </h2>
 
         {items.length > 0 && (
           <div ref={sortMenuRef} className="relative flex-none">

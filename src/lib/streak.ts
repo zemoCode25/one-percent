@@ -56,22 +56,3 @@ export function computeStreak(
   }
   return { streak, activeToday };
 }
-
-export type WeekDot = { date: string; label: string; active: boolean; future: boolean; today: boolean };
-
-/** The Mon–Sun dots on the streak card for the week containing `today`. */
-export function weekDots(rows: readonly ActivityDay[], today: string): WeekDot[] {
-  const byDate = new Map(rows.map((r) => [r.date, r]));
-  const monday = addDays(today, -((dayOfWeek(today) + 6) % 7));
-  return ["M", "T", "W", "T", "F", "S", "S"].map((label, i) => {
-    const date = addDays(monday, i);
-    const row = byDate.get(date);
-    return {
-      date,
-      label,
-      active: row ? isActiveDay(row) : false,
-      future: date > today,
-      today: date === today,
-    };
-  });
-}
