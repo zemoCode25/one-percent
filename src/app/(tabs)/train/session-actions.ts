@@ -341,7 +341,8 @@ export async function closeSession(sessionIdInput: unknown): Promise<CloseSessio
     if (!session || session.status !== "active") {
       revalidatePath("/train");
       revalidatePath("/");
-      revalidatePath("/progress");
+      revalidatePath("/tasks/progress");
+      revalidatePath("/train/progress");
       return { ok: true, discarded: false, setCount: 0 };
     }
 
@@ -354,7 +355,8 @@ export async function closeSession(sessionIdInput: unknown): Promise<CloseSessio
       await db.delete(workoutSessions).where(eq(workoutSessions.id, sessionId));
       revalidatePath("/train");
       revalidatePath("/");
-      revalidatePath("/progress");
+      revalidatePath("/tasks/progress");
+      revalidatePath("/train/progress");
       return { ok: true, discarded: true, setCount: 0 };
     }
 
@@ -369,7 +371,8 @@ export async function closeSession(sessionIdInput: unknown): Promise<CloseSessio
 
     revalidatePath("/train");
     revalidatePath("/");
-    revalidatePath("/progress");
+    revalidatePath("/tasks/progress");
+    revalidatePath("/train/progress");
     return { ok: true, discarded: false, setCount };
   } catch (error) {
     console.error("[sessions] closeSession failed", error);

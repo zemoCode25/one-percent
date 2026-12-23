@@ -35,6 +35,7 @@ async function write(label: string, run: () => Promise<unknown>): Promise<TodoRe
     return { ok: false, error: SAVE_FAILED };
   }
   revalidatePath("/");
+  revalidatePath("/tasks/progress");
   return { ok: true };
 }
 

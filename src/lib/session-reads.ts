@@ -115,7 +115,7 @@ export type TrainPageData = {
   week: { days: WeekDaySummary[]; done: number; scheduled: number };
 };
 
-function durationMinutes(startedAt: Date | null, endedAt: Date | null): number | null {
+export function durationMinutes(startedAt: Date | null, endedAt: Date | null): number | null {
   if (!startedAt || !endedAt) return null;
   const mins = Math.round((endedAt.getTime() - startedAt.getTime()) / 60000);
   return Math.max(1, mins);

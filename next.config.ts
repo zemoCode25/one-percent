@@ -23,6 +23,10 @@ const nextConfig: NextConfig = {
     // useOffline() from next/offline for an "offline, will sync" status state.
     useOffline: true,
   },
+  async redirects() {
+    // The Progress tab was split into /tasks/progress and /train/progress.
+    return [{ source: "/progress", destination: "/train/progress", permanent: false }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

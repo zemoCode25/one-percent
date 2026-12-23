@@ -25,9 +25,11 @@ async function write(label: string, run: () => Promise<unknown>): Promise<Settin
     console.error(`[settings] ${label} failed`, error);
     return { ok: false, error: SAVE_FAILED };
   }
-  // Train and Today's split card both read these settings.
+  // Train, Today's split card and both progress pages read these settings.
   revalidatePath("/train");
   revalidatePath("/");
+  revalidatePath("/tasks/progress");
+  revalidatePath("/train/progress");
   return { ok: true };
 }
 
@@ -139,5 +141,6 @@ export async function setWeightUnit(unit: unknown): Promise<SettingsResult> {
   if (unit !== "kg" && unit !== "lb") return { ok: false, error: "Unknown unit." };
   await setWeightUnitCookie(unit);
   revalidatePath("/train");
+  revalidatePath("/train/progress");
   return { ok: true };
 }
