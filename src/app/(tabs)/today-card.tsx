@@ -58,7 +58,7 @@ export function TodayCard({
 
       <span className="min-w-0">
         {/* Three digits step down a size so 100% still fits beside the week. */}
-        <span className={cn("flex items-baseline text-hero text-lime tabular-nums", pct === 100 && "text-[52px]")}>
+        <span className={cn("flex items-baseline text-hero text-lime tabular-nums", pct === 100 && "text-[52px] leading-none font-extrabold tracking-[-0.045em]")}>
           {pct ?? "–"}
           {pct !== null && <span className="ml-[3px] text-[0.46em] tracking-[-0.02em]">%</span>}
         </span>
