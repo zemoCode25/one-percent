@@ -108,10 +108,20 @@ still shows while a session runs.
 
 ### 01 · Today
 - Eyebrow date, then the "Today" title.
-- **Streak card** (deep green): lime hero number, a "live" dot that is filled
-  when today is already active and an outlined ring when it isn't, and a
-  Mon–Sun dot row. The whole card is a button with a quiet "Progress ›" hint
-  top-right; it opens **Task progress** (14).
+- **Today card** (deep green; owner, 2026-12-23):
+  - Hero: the **% of today's tasks done** in lime (e.g. "40 %"), with
+    "2 of 5 tasks done today" under it; "–" and "No tasks today" when the list
+    is empty.
+  - **Streak pill**: flame + "12-day streak". Lime when today already counts,
+    muted when it doesn't yet; one pulse when the first activity of the day
+    raises it. (The streak rule is unchanged: ≥1 task or a workout.)
+  - **This week** as 7 small squares, shaded like the activity grid (brighter
+    green = busier day), rest days outlined, today ringed in white, future days
+    faint. Labels are two letters (Mo Tu We Th Fr Sa Su) so Tue/Thu and
+    Sat/Sun read apart.
+  - Layout: hero on top; pill bottom-left, week bottom-right (stacked under
+    the pill below 340 px). The whole card is a button with a quiet
+    "Progress ›" hint top-right; it opens **Task progress** (14).
 - **Split card**: ring states are empty (scheduled), breathing lime dot
   (session running), lime check (done, or a rest day). Tapping it opens Train.
 - **Tasks**: header with a ticking "n of m" count; rows with a round check,
@@ -125,7 +135,8 @@ still shows while a session runs.
 - The date eyebrow is tappable and opens Calendar on today.
 - **FAB** (lime, bottom-right) opens Add Todo. It moves up above the mini
   session bar when a session is running.
-- Completing the first task of the day increments the streak, with one pulse.
+- Completing a task ticks the % up; the first activity of the day also
+  increments the streak pill, with one pulse.
 
 ### 02 · Train
 - "Train" title + gear icon button (opens the settings sheet).

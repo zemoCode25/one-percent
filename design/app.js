@@ -203,6 +203,7 @@ function openOverlay(s,x,o){
 const doneCount=s=>s.todos.filter(t=>t.done).length;
 const isActive=s=>doneCount(s)>0||s.sessionDone||(s.session&&s.session.items.some(i=>i.sets.length));
 const streakOf=s=>BASE_STREAK+(isActive(s)?1:0);
+const WEEK_PAST=[3,2,4,1,3];   // Mon–Fri intensity this week (Thu is a rest day that still had a task)
 
 /* ───────── Screens ───────── */
 function todayScreen(inst){
@@ -212,7 +213,15 @@ function todayScreen(inst){
   else if(s.session){ring='live';title=`${SPLIT[s.session.split]} day`;sub=`Live · <span class="js-timer">${fmtTime(Date.now()-s.session.startedAt)}</span>`}
   else if(s.sessionDone){ring='on';title=`${SPLIT[split]} day`;sub='Done today'}
   else {ring='';title=`${SPLIT[split]} day`;sub=`${planActive(planFor(s)).length} exercises`}
-  const dots=DAYS.map((d,i)=>`<i class="${i<TODAY||(i===TODAY&&active)?'':'off'}"></i>`).join('')+DAYS.map(d=>`<span>${d[0]}</span>`).join('');
+  // This week as small squares, shaded like the activity grid (Mon → Sun).
+  const total=s.todos.length, pct=total?Math.round(done/total*100):null;
+  const todayLvl=Math.min(4,done+(s.sessionDone?2:0));
+  const week=DAYS.map((d,i)=>{
+    const rest=!s.schedule[i], lvl=i<TODAY?WEEK_PAST[i]:i===TODAY?todayLvl:0;
+    const cls=i>TODAY?'fut':lvl?'l'+lvl:rest?'rest':'';
+    const what=i>TODAY?'not yet':lvl?['','light','some','busy','very busy'][lvl]+' day':rest?'rest day':'no activity';
+    return `<i class="${cls} ${i===TODAY?'today':''}" title="${d}: ${what}"></i>`;
+  }).join('')+DAYS.map(d=>`<span>${d.slice(0,2)}</span>`).join('');
   const sort=s.taskSort||'priority';
   const byCreated=(a,b)=>((b.added??0)-(a.added??0))||(b.id-a.id);
   const todoRow=(t,withBorder)=>{
@@ -246,10 +255,14 @@ function todayScreen(inst){
   return `<div class="pad" style="padding-top:14px">
     <button class="eyebrow" data-a="calJump" data-x="0" title="Open calendar">${ic('cal',2.1)}Saturday 6 September</button>
     <h1 class="title" style="margin-top:8px">Today</h1>
-    <button class="streak" data-a="go" data-x="taskProgress" aria-label="${streakOf(s)} day streak. Open task progress">
+    <button class="streak" data-a="go" data-x="taskProgress" aria-label="${pct===null?'No tasks today':pct+'% of today\'s tasks done'}, ${streakOf(s)} day streak. Open task progress">
       <span class="s-more" aria-hidden="true">Progress${ic('right',2.4)}</span>
-      <div><div class="num ${inst.flash==='streak'?'pulse':''}">${streakOf(s)}<span class="live ${active?'':'off'}"></span></div><div class="lbl">${ic('flame',2)}day streak</div></div>
-      <div class="wdots">${dots}</div>
+      <div class="s-left">
+        <div class="num">${pct===null?'–':pct}${pct===null?'':'<small>%</small>'}</div>
+        <div class="lbl">${total?`${done} of ${total} tasks done today`:'No tasks today'}</div>
+      </div>
+      <span class="s-streak ${active?'':'off'} ${inst.flash==='streak'?'pulse':''}">${ic('flame',2.2)}${streakOf(s)}-day streak</span>
+      <div class="wgrid" aria-hidden="true">${week}</div>
     </button>
     <button class="card split" data-a="tab" data-x="train"><span class="ring ${ring}">${ring==='on'?ic('check',3):''}</span><div style="flex:1;min-width:0"><b>${title}</b><span>${sub}</span></div><span class="split-chev">${ic('right',2.2)}</span></button>
     ${upNextHTML(s)}

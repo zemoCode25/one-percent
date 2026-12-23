@@ -676,3 +676,26 @@ button.streak:active{transform:scale(.99)}
 .pstats div+div{border-left:1px solid var(--hair)}
 .pstats b{display:block;font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
 .pstats span{display:block;margin-top:2px;font-size:12.5px;font-weight:600;color:var(--muted)}
+
+/* Today card: % of today's tasks done, streak as a pill, the week as small
+   shaded squares (two-letter day labels, so Tu/Th and Sa/Su read apart). */
+button.streak{display:grid;grid-template-columns:1fr auto;grid-template-areas:"main main" "pill week";align-items:end;column-gap:var(--s-3);row-gap:var(--s-5)}
+.streak .s-left{grid-area:main;min-width:0}
+.streak .num{display:inline-flex;align-items:baseline}
+.streak .num small{font-size:.46em;font-weight:800;margin-left:3px;letter-spacing:-.02em}
+.streak .lbl{display:flex;margin-top:var(--s-2)}
+.s-streak{grid-area:pill;justify-self:start;margin-bottom:22px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;height:26px;padding:0 10px 0 8px;border-radius:999px;background:rgba(128,225,66,.16);color:var(--lime);font-size:12.5px;font-weight:700;transform-origin:left center}
+.s-streak svg{width:14px;height:14px}
+.s-streak.off{background:rgba(255,255,255,.08);color:var(--on-dark-muted)}
+.s-streak.pulse{animation:pulse calc(600ms * var(--motion-scale)) ease-out}
+.wgrid{grid-area:week;display:grid;grid-template-columns:repeat(7,18px);gap:6px 4px;justify-items:center}
+.wgrid i{width:16px;height:16px;border-radius:4px;background:rgba(255,255,255,.12)}
+.wgrid i.l1{background:rgba(128,225,66,.38)}
+.wgrid i.l2{background:rgba(128,225,66,.55)}
+.wgrid i.l3{background:rgba(128,225,66,.78)}
+.wgrid i.l4{background:var(--lime)}
+.wgrid i.rest{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3)}
+.wgrid i.fut{background:rgba(255,255,255,.05)}
+.wgrid i.today{outline:2px solid #fff;outline-offset:1.5px}
+.wgrid span{font-size:10.5px;font-weight:700;color:var(--on-dark-muted);letter-spacing:.01em}
+@media (max-width:340px){button.streak{grid-template-areas:"main main" "pill pill" "week week"}.s-streak{margin-bottom:0}.wgrid{justify-self:start}}
