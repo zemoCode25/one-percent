@@ -268,7 +268,7 @@ function todayScreen(inst){
     </button>
     <button class="card split" data-a="tab" data-x="train"><span class="ring ${ring}">${ring==='on'?ic('check',3):''}</span><div style="flex:1;min-width:0"><b>${title}</b><span>${sub}</span></div><span class="split-chev">${ic('right',2.2)}</span></button>
     ${upNextHTML(s)}
-    <div class="rb tasks-h" style="margin:34px 0 14px"><div class="tasks-hl"><h2 class="h-sec">Tasks</h2><span class="count-pill ${inst.flash==='tasks'||inst.flash==='streak'?'tick':''}"><span>${done}/${s.todos.length}</span></span></div><div class="sort-dd"><button class="sort-btn ${inst.sortMenu?'open':''}" data-a="toggleSortMenu" aria-haspopup="menu" aria-expanded="${Boolean(inst.sortMenu)}" aria-label="Sort tasks">${ic(sort==='priority'?'flag':'clock',2.1)}<span>${sort==='priority'?'Priority':'Created'}</span>${ic('down',2.2)}</button>${inst.sortMenu?`<div class="sort-menu" role="menu"><button role="menuitemradio" aria-checked="${sort==='priority'}" class="${sort==='priority'?'on':''}" data-a="taskSort" data-x="priority">${ic('flag',2)}<span class="sm-l"><b>Priority</b><small>High to low</small></span>${sort==='priority'?ic('check',2.6):''}</button><button role="menuitemradio" aria-checked="${sort==='created'}" class="${sort==='created'?'on':''}" data-a="taskSort" data-x="created">${ic('clock',2)}<span class="sm-l"><b>Created</b><small>Newest first</small></span>${sort==='created'?ic('check',2.6):''}</button></div>`:''}</div></div>
+    <div class="rb tasks-h" style="margin:34px 0 14px"><div class="tasks-hl"><h2 class="h-sec">Tasks</h2></div><div class="sort-dd"><button class="sort-btn ${inst.sortMenu?'open':''}" data-a="toggleSortMenu" aria-haspopup="menu" aria-expanded="${Boolean(inst.sortMenu)}" aria-label="Sort tasks">${ic(sort==='priority'?'flag':'clock',2.1)}<span>${sort==='priority'?'Priority':'Created'}</span>${ic('down',2.2)}</button>${inst.sortMenu?`<div class="sort-menu" role="menu"><button role="menuitemradio" aria-checked="${sort==='priority'}" class="${sort==='priority'?'on':''}" data-a="taskSort" data-x="priority">${ic('flag',2)}<span class="sm-l"><b>Priority</b><small>High to low</small></span>${sort==='priority'?ic('check',2.6):''}</button><button role="menuitemradio" aria-checked="${sort==='created'}" class="${sort==='created'?'on':''}" data-a="taskSort" data-x="created">${ic('clock',2)}<span class="sm-l"><b>Created</b><small>Newest first</small></span>${sort==='created'?ic('check',2.6):''}</button></div>`:''}</div></div>
     ${tasksHTML}
   </div>`;
 }
@@ -460,6 +460,11 @@ function tasksTrendCard(){
       <div class="axis"><span>8 Aug</span><span>22 Aug</span><span>6 Sep</span></div>
     </div>`;
 }
+const EX_GROUPS=[
+  ['Upper · Push',EX.filter(e=>e.group==='upper'&&e.section==='push')],
+  ['Upper · Pull',EX.filter(e=>e.group==='upper'&&e.section==='pull')],
+  ['Lower',EX.filter(e=>e.group==='lower')],
+];
 function progressionCard(s){
   const W=300, pv=progValues(s.progEx);
   const mn=Math.min(...pv)-1, mx=Math.max(...pv)+1;
@@ -467,7 +472,7 @@ function progressionCard(s){
   const best=Math.max(...pv), bestDisp=s.unit==='kg'?best:Math.round(best*2.20462);
   return `<div class="card pcard">
       <h2 class="ic-h">${ic('trending',2)}Progression</h2>
-      <div class="pchips">${EX.map(e=>`<button class="chip ${e.id===s.progEx?'on':''}" data-a="progEx" data-x="${e.id}">${e.name}</button>`).join('')}</div>
+      <label class="ex-select"><select data-in="progEx" aria-label="Exercise">${EX_GROUPS.map(([label,list])=>`<optgroup label="${label}">${list.map(e=>`<option value="${e.id}" ${e.id===s.progEx?'selected':''}>${e.name}</option>`).join('')}</optgroup>`).join('')}</select>${ic('down',2.2)}</label>
       <div class="prog-stat"><b>${bestDisp}</b><span>best · ${s.unit}</span></div>
       <svg viewBox="0 0 ${W} 120" width="100%" style="display:block;margin-top:8px;overflow:visible">
         ${[20,65,110].map(y=>`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--hair)" stroke-dasharray="3 4"/>`).join('')}
@@ -893,6 +898,7 @@ function mount(el){
   el.addEventListener('input',e=>{
     const k=e.target.dataset.in; if(!k) return;
     const s=inst.state, v=e.target.value;
+    if(k==='progEx'){if(EXM[v]){s.progEx=v;render(inst)}return}
     if(k.startsWith('ev.')){
       const f=s.ev, p=k.slice(3);
       if(p==='title'){f.title=v;const b=el.querySelector('.js-evsave');if(b)b.disabled=!v.trim();return}
