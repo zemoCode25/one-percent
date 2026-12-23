@@ -153,9 +153,264 @@ single taps, and finishing it counts toward the streak.
 
 **Done when:** each chart reads real data from a few weeks of use.
 
+### Phase 8 — Calendar, events and reminders
+
+Added by the owner on 2026-12-24 (settles Q5: build it; Q6: 3 tabs,
+**Today · Calendar · Train**). Branch: `feat/calendar`. Design:
+`design/DESIGN.md` §09–12 and `design/prototype.html` (`design/calendar.js`),
+except where this plan says otherwise.
+
+**Goal:** see events, timed tasks and workouts on one timeline, and get a
+phone notification before the ones that matter.
+
+Two milestones, each merged and usable on its own. **8A** is the calendar and
+needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
+
+**Scope rules**
+
+- Events never count toward the streak, grid or goals, and never write
+  `daily_activity`. Completing a task from the calendar does, through the
+  existing todo actions.
+- Dates and times are local wall-clock values (`date` + `time`) in
+  `APP_TIMEZONE`, so a daily 7:00 event stays at 7:00. Only `fire_at` is an
+  instant.
+- An event starts and ends on the same day (latest end 23:59).
+- Repeat is None / Daily / Weekly with no end date. Edit and delete affect
+  every occurrence.
+- **Out of scope:** 7-day week view, multi-day events, editing one occurrence,
+  drag to move or resize, Google/Apple calendar sync, inviting people,
+  repeating tasks.
+
+#### 8A — Calendar
+
+**8A.0 Design check**
+
+- [ ] Compare the prototype's calendar with Design v2 (4px spacing, 3-tier
+      radii, AA tokens) and fix differences in `design/` first
+- [ ] Prototype what it lacks: loading, empty and save-failed states, and the
+      calendar with the mini session bar showing
+- [ ] Owner tries it at phone size and approves before any app UI is built
+
+**8A.1 Data** (migration `0002_calendar`, additive only)
+
+- [ ] `events` table:
+
+      | Column | Type | Null | Default | Notes |
+      | ------ | ---- | ---- | ------- | ----- |
+      | `id` | integer identity | no | | PK |
+      | `title` | text | no | | |
+      | `notes` | text | yes | | |
+      | `date` | date | no | | first (or only) day |
+      | `start_time` | time | yes | | null = all day |
+      | `end_time` | time | yes | | null = all day |
+      | `repeat` | `event_repeat` | no | `'none'` | `none`, `daily`, `weekly` |
+      | `color` | `event_color` | no | `'sage'` | `sage`, `stone`, `sand`, `mist` |
+      | `created_at` | timestamptz | no | `now()` | |
+
+      `CHECK`: both times null, or both set with `end_time > start_time`.
+      Index on `(date)`
+- [ ] `todos.due_time` (`time`, nullable). `CHECK`: needs a `due_date`.
+      Index on `(due_date)`
+- [ ] Update `docs/schema.md` and the `AGENTS.md` data model in the same
+      commit; apply to Neon `dev` only
+
+**8A.2 Pure logic** (`src/lib/calendar.ts`, `src/lib/event-input.ts`)
+
+- [ ] `npm test`: Node's built-in test runner through `tsx`, no new
+      dependency. The repo has no committed tests, and this logic is easy to
+      break without noticing
+- [ ] Expand repeating events over a date range; merge events, tasks and
+      workouts into all-day and timed items per day
+- [ ] Overlap layout: group, take the first free column, stretch into free
+      columns, 25-minute minimum height
+- [ ] Month grid (Monday start, 4–6 weeks), 14-day agenda, 30-minute slot
+      snapping, "in 19 min" labels, view/date URL parsing
+- [ ] `parseEventInput`: title, real date, valid times, end after start,
+      known repeat and color. Postgres returns `HH:MM:SS`; normalise to
+      `HH:MM` in one place
+- [ ] Tests: month and year ends, 29 Feb, weekly repeats that start mid-week,
+      3+ overlapping events, back-to-back events, 23:59 ends
+
+**8A.3 Reads and actions**
+
+- [ ] `getCalendarRange(from, to)` (`src/lib/calendar-reads.ts`): events in
+      range plus repeating ones that started earlier, tasks by `due_date`,
+      done and active sessions, and the weekly schedule. Fixed number of
+      queries, not one per day
+- [ ] `createEvent`, `updateEvent`, `deleteEvent`
+      (`src/app/(tabs)/calendar/event-actions.ts`): `requireAuth()`,
+      validation, failures returned as results like `todo-actions.ts`
+- [ ] `createTodo` / `updateTodo` accept `dueTime`; clearing the date clears
+      the time. The existing task sheet must send `dueTime` too, or saving
+      there would silently erase it
+- [ ] Todo, session and schedule actions also revalidate `/calendar`
+
+**8A.4 Calendar screen** (`/calendar`)
+
+- [ ] Third tab between Today and Train. State lives in the URL
+      (`?view=day&date=2026-12-24`), so back, reload and notification links
+      work; bad values fall back to today
+- [ ] Load about six weeks around the selected date, so switching view or day
+      is instant inside that window
+- [ ] Header: changing title, Today pill, ‹ ›, Day / 3 Day / Month / List;
+      week strip in Day and 3 Day
+- [ ] Day and 3 Day: all-day strip, 52px-per-hour grid, now line, opens about
+      1.5 h before now (7:30 on other days)
+- [ ] Month: two bars + "+N", workout dot, selected day's agenda below
+- [ ] List: 14 days; tasks can be checked off from the row
+- [ ] Workouts: scheduled split on today and future days, deep-green box for a
+      logged session. Past days show logged sessions only, never "Missed"
+      (a past day with no activity has no stored schedule, and gaps
+      shouldn't read as failure)
+- [ ] Buttons with real labels for every event box and slot; usable at 320px
+      with no sideways scrolling
+
+**8A.5 Sheets**
+
+- [ ] New event / task sheet from the + button (next half hour) or an empty
+      slot (that time). Event/Task toggle, date chips, all-day switch, times,
+      repeat, color, notes. No reminder chips until 8B
+- [ ] Event details sheet with Edit and Delete; Delete takes two taps, and
+      says "every occurrence" when the event repeats
+- [ ] Tasks open the existing task details sheet, which gains a due time,
+      instead of a second task sheet
+- [ ] Workout sheet: Start, Resume or Open Train
+
+**8A.6 Today and merge**
+
+- [ ] "Up next" card under the split card: next timed event or open task
+      today, "Now" while it's happening, hidden when there's nothing left
+- [ ] The date line on Today opens the calendar on today; timed tasks show
+      their time in the list
+- [ ] Update `AGENTS.md` (3 tabs, Calendar screen) and the `tab-bar.tsx`
+      comment
+- [ ] Verify: tests, tsc, eslint, build; browser checks on Neon `dev` at 390,
+      360 and 320px; streak unchanged after adding events. Owner approves the
+      merge
+
+**8A done when:** on the phone, the owner can add, edit and delete one-off and
+repeating events, see them beside timed tasks and workouts in all four views,
+and check a task off from the calendar with the streak updating.
+
+#### 8B — Reminders
+
+**How delivery works.** A web app can't schedule its own notification, so the
+server sends each one:
+
+1. Saving a reminder creates a `reminder_deliveries` row and asks QStash to
+   call the app at that exact time.
+2. QStash calls `/api/reminders/send`, which rechecks the row and pushes to
+   every subscribed device.
+3. A daily Vercel cron calls `/api/reminders/plan` to queue the next 48 hours.
+   That covers repeating events, and a missed run is covered by the next one.
+
+This replaces the per-minute job in `DESIGN.md` §12. Vercel's free plan only
+allows daily cron jobs, and checking every minute would keep Neon awake all
+month: about 182 compute hours against the free plan's 100. QStash's free plan
+(1,000 messages a day, 7-day maximum delay) comfortably covers one user.
+Limits checked 2026-12-24.
+
+**8B.0 Owner setup** (blocks 8B.3 onward)
+
+- [ ] Confirm Q13 (QStash) and create the Upstash account
+- [ ] Add to Vercel **Production**: `QSTASH_TOKEN`,
+      `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY`, `CRON_SECRET`,
+      `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`,
+      `APP_URL`. The agent generates the VAPID keys and cron secret; names go
+      in `.env.example`, values never do. Replacing the VAPID keys later
+      breaks every subscription
+- [ ] Finish the Phase 2 Home Screen install check: iPhone push works only
+      from the installed app (iOS 16.4+)
+
+**8B.1 Data** (migration `0003_reminders`, additive only)
+
+- [ ] `event_reminders`: `id`, `event_id` or `todo_id` (exactly one, cascade),
+      `minutes_before` (0, 5, 10, 30, 60, 1440); unique per item and offset
+- [ ] `reminder_deliveries`: `id`, `reminder_id` (cascade), `occurrence_date`,
+      `snooze` (smallint, default 0), `fire_at`, `queued_at`, `sent_at`;
+      unique `(reminder_id, occurrence_date, snooze)`; index on `(fire_at)`.
+      Separate because a repeating event is sent many times, so one `sent_at`
+      on the reminder isn't enough
+- [ ] `push_subscriptions`: `id`, `endpoint` (unique), `p256dh`, `auth`,
+      `created_at`. One row per device, not the single row in `DESIGN.md`, so
+      a second device doesn't disconnect the first
+- [ ] Update `docs/schema.md` and `AGENTS.md` in the same commit
+
+**8B.2 Planning logic** (`src/lib/reminders.ts`)
+
+- [ ] Work out `fire_at` from local date, time and offset; all-day items count
+      back from 09:00 (Q14). Skip times already past
+- [ ] Changing an item's date, time or repeat rebuilds its deliveries;
+      changing only its title keeps them
+- [ ] Tests: "1 day before" across a month end, all-day items, repeats over
+      48 hours, running the planner twice creates nothing new
+
+**8B.3 Sending**
+
+- [ ] `POST /api/reminders/send`: verify the QStash signature; do nothing if
+      the row is gone, already sent, or the task is done; send with
+      `web-push`; then set `sent_at`. An error response makes QStash retry
+- [ ] A retry may send twice, so notifications share a `tag` and the second
+      replaces the first
+- [ ] Delete a subscription when the push service answers 404 or 410
+- [ ] `GET /api/reminders/plan`: check `CRON_SECRET`; queue unsent deliveries
+      for the next 48 hours; delete sent ones older than 30 days. Daily entry
+      in `vercel.json`
+- [ ] Let only those two exact paths past `src/proxy.ts`; each rejects
+      requests without its own proof
+- [ ] Queue only when `VERCEL_ENV=production`, because previews share
+      production's database. Locally, a script calls the send logic directly
+- [ ] If queueing fails, keep the event and say the reminder may not arrive
+
+**8B.4 Phone side**
+
+- [ ] `src/app/sw.ts`: show the notification; a tap opens
+      `/calendar?date=…&event=…` (or `&task=…`) in the open app if there is one
+- [ ] Android buttons: Snooze 10 min, plus Open (events) or Mark done (tasks).
+      They call a signed-in route handler, because a service worker can't
+      practically call a Server Action. Mark done shares `completeTodo`'s code
+      so `daily_activity` stays right; if it fails, open the app
+- [ ] iPhone doesn't support notification buttons, so opening from a
+      notification shows Snooze and Mark done in the details sheet
+- [ ] `subscribePush` / `unsubscribePush`; refresh the saved subscription when
+      the app opens
+
+**8B.5 Reminder UI**
+
+- [ ] Prototype first: "Install the app to get reminders", blocked and
+      unsupported states, and the iPhone details sheet
+- [ ] Reminder chips in the new event / task sheet and the task details sheet
+- [ ] Ask for permission after the first save with a reminder, from a button
+      tap; never on page load
+- [ ] Settings → Notifications: on/off for this device, default reminder
+      (cookie, as Q12), and "Send test notification"
+- [ ] Bell and offset in List and the details sheets
+
+**8B.6 Verify and merge**
+
+- [ ] Tests, tsc, eslint, build; unsigned calls to both endpoints rejected;
+      service worker tested against a production build, not dev
+- [ ] After deploy, on the owner's phone: test notification; a reminder with
+      the app closed; edited, deleted and completed items don't notify at the
+      old time; snooze; mark done updates the streak
+- [ ] The daily plan runs in production and queues tomorrow's repeating event
+- [ ] Update `PROGRESS.md`, `docs/history.md` and `docs/decisions.md`
+
+**8B done when:** with the app closed, reminders arrive on the owner's phone
+within about a minute of the right time for one-off events, repeating events
+and tasks, and never for something deleted, moved or already done.
+
+**Main risks**
+
+| Risk | Handling |
+| ---- | -------- |
+| Android battery saving delays notifications | Send with high urgency; test with the phone idle |
+| QStash is down or over its limit | Items still save; the daily plan re-queues what it can |
+| Migration reaches production before the code | Both are additive, so the old code keeps working |
+| 8B stalls on setup | 8A ships without it |
+
 ### Later (not scheduled)
 
-- Calendar tab, events, reminders and web push (Q5)
 - Dark theme
 - Replacing the placeholder app icon
 - Neon preview branches per Vercel preview deployment (each preview gets

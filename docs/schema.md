@@ -282,7 +282,8 @@ would overwrite the dev URLs with production's).
 | Would add | Waiting on |
 | --------- | ---------- |
 | `settings` table (kg/lb, theme) | Q12; kg/lb lives in the `op_unit` cookie (`src/lib/prefs.ts`) |
-| `events`, `event_reminders`, `push_subscriptions`, `todos.due_time` | Q5 (Calendar tab) |
+| `events`, `todos.due_time` | Phase 8A (`docs/roadmap.md`) |
+| `event_reminders`, `reminder_deliveries`, `push_subscriptions` | Phase 8B (`docs/roadmap.md`) |
 
 ## Change log
 

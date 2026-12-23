@@ -95,7 +95,8 @@ Load the font with `next/font/google` and map it to `--font-sans`.
 Bottom tab bar, **3 tabs: Today · Calendar · Train**. Calendar sits next to
 Today because both are about planning ("now" and "when"), and push
 notifications need a stable route to open on (`/calendar?event=…`). Calendar
-is still open question Q5: without it the app has two tabs, Today and Train.
+is approved and planned as Phase 8 (`docs/roadmap.md`); until it ships the app
+has two tabs, Today and Train.
 
 **There is no Progress tab** (owner, 2026-12-23: keep the tabs as few as
 possible). Progress lives inside the tab it belongs to:
@@ -331,7 +332,10 @@ still shows while a session runs.
   **Open** (events) or **Mark done** (tasks).
 - **Settings → Notifications**: push on/off, a default reminder for new
   events (None/5/10/30 min), and "Send test notification".
-- **Delivery (build)**: a web app can't schedule a reminder on the phone
+- **Delivery (build)**: superseded by Phase 8B in `docs/roadmap.md` (one
+  scheduled QStash call per reminder instead of a per-minute job, one
+  subscription per device, no notification buttons on iPhone). Original
+  idea: a web app can't schedule a reminder on the phone
   itself, so every reminder is a server push:
   1. A per-minute job (Vercel Cron on Pro, or QStash) finds
      `event_reminders` that are due and have no `sent_at`.
@@ -390,5 +394,5 @@ a flaw. The canvas makes the call shown; change it here if you disagree.
    the unit, goals, theme and password rows that CLAUDE.md puts in this sheet.
 7. **Rest-day grid cells.** CLAUDE.md asks for neutral cells. The canvas uses
    an outlined empty cell, with its own legend entry.
-8. **Fourth tab.** CLAUDE.md says 3 tabs; the canvas shows 4 with Calendar.
-   Still open: see Q5 and Q6 in `docs/open-questions.md`.
+8. **Calendar tab.** Settled 2026-12-24: 3 tabs, Today · Calendar · Train.
+   To be built in Phase 8 (`docs/roadmap.md`).
