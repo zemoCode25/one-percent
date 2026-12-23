@@ -146,7 +146,8 @@ const FRAMES={
   train:{screen:'train'},
   upper:{screen:'train',session:()=>makeSession('upper',1495,UPPER_PRESET,'shoulder-press')},
   lower:{screen:'train',session:()=>makeSession('lower',1495,LOWER_PRESET,'leg-curls')},
-  progress:{screen:'progress'},
+  taskProgress:{screen:'taskProgress',sessionDone:true},
+  trainProgress:{screen:'trainProgress'},
   settings:{screen:'train',overlay:'settings'},
   addTodo:{screen:'today',sessionDone:true,overlay:'addTodo'},
   logset:{screen:'train',session:()=>makeSession('upper',1498,UPPER_PRESET,'lateral-raises')},
@@ -202,7 +203,6 @@ function openOverlay(s,x,o){
 const doneCount=s=>s.todos.filter(t=>t.done).length;
 const isActive=s=>doneCount(s)>0||s.sessionDone||(s.session&&s.session.items.some(i=>i.sets.length));
 const streakOf=s=>BASE_STREAK+(isActive(s)?1:0);
-const todayIntensity=s=>Math.min(4,doneCount(s)+(s.sessionDone?2:0));
 
 /* ───────── Screens ───────── */
 function todayScreen(inst){
@@ -246,10 +246,11 @@ function todayScreen(inst){
   return `<div class="pad" style="padding-top:14px">
     <button class="eyebrow" data-a="calJump" data-x="0" title="Open calendar">${ic('cal',2.1)}Saturday 6 September</button>
     <h1 class="title" style="margin-top:8px">Today</h1>
-    <div class="streak">
+    <button class="streak" data-a="go" data-x="taskProgress" aria-label="${streakOf(s)} day streak. Open task progress">
+      <span class="s-more" aria-hidden="true">Progress${ic('right',2.4)}</span>
       <div><div class="num ${inst.flash==='streak'?'pulse':''}">${streakOf(s)}<span class="live ${active?'':'off'}"></span></div><div class="lbl">${ic('flame',2)}day streak</div></div>
       <div class="wdots">${dots}</div>
-    </div>
+    </button>
     <button class="card split" data-a="tab" data-x="train"><span class="ring ${ring}">${ring==='on'?ic('check',3):''}</span><div style="flex:1;min-width:0"><b>${title}</b><span>${sub}</span></div><span class="split-chev">${ic('right',2.2)}</span></button>
     ${upNextHTML(s)}
     <div class="rb tasks-h" style="margin:34px 0 14px"><div class="tasks-hl"><h2 class="h-sec">Tasks</h2><span class="count-pill ${inst.flash==='tasks'||inst.flash==='streak'?'tick':''}"><span>${done}/${s.todos.length}</span></span></div><div class="sort-dd"><button class="sort-btn ${inst.sortMenu?'open':''}" data-a="toggleSortMenu" aria-haspopup="menu" aria-expanded="${Boolean(inst.sortMenu)}" aria-label="Sort tasks">${ic(sort==='priority'?'flag':'clock',2.1)}<span>${sort==='priority'?'Priority':'Created'}</span>${ic('down',2.2)}</button>${inst.sortMenu?`<div class="sort-menu" role="menu"><button role="menuitemradio" aria-checked="${sort==='priority'}" class="${sort==='priority'?'on':''}" data-a="taskSort" data-x="priority">${ic('flag',2)}<span class="sm-l"><b>Priority</b><small>High to low</small></span>${sort==='priority'?ic('check',2.6):''}</button><button role="menuitemradio" aria-checked="${sort==='created'}" class="${sort==='created'?'on':''}" data-a="taskSort" data-x="created">${ic('clock',2)}<span class="sm-l"><b>Created</b><small>Newest first</small></span>${sort==='created'?ic('check',2.6):''}</button></div>`:''}</div></div>
@@ -315,6 +316,7 @@ function trainScreen(inst){
   }
   return `<div class="pad" style="padding-top:14px">
     <div class="rb"><h1 class="title">Train</h1><button class="icon-btn" data-a="open" data-x="settings" aria-label="Settings">${ic('gear',1.8)}</button></div>
+    ${trainGridCard(s)}
     ${hero}
     <hr class="hair">
     <div class="rb"><span class="eyebrow">This week</span><span class="count-pill">${done}/${scheduled}</span></div>
@@ -388,23 +390,37 @@ function smooth(pts){
   }
   return d;
 }
-function gridHTML(s){
-  const r=rng(42); let cells='';
-  for(let c=0;c<52;c++) for(let row=0;row<7;row++){
-    const ago=(51-c)*7+(TODAY-row);
-    const v=r();
-    if(ago<0){cells+='<i class="c f"></i>';continue}
+/* Activity grid. mode 'train': shaded by workout volume (sets logged); rest days are
+   outlined; a missed training day stays empty. Weeks run left → right, Mon at the top. */
+function gridCells(s,weeks){
+  const r=rng(42), out=[];
+  for(let c=0;c<weeks;c++) for(let row=0;row<7;row++){
+    const ago=(weeks-1-c)*7+(TODAY-row), v=r();
+    if(ago<0){out.push({f:true});continue}
     const rest=!s.schedule[row];
-    let lvl;
-    if(ago===0) lvl=todayIntensity(s);
-    else if(ago<=11) lvl=rest?1+Math.floor(v*2):2+Math.floor(v*3);
-    else if(ago===12) lvl=0;
-    else lvl=rest?(v<.55?0:1):(v<.18?0:1+Math.floor(v*3.99));
-    lvl=Math.min(4,lvl);
-    const cls=lvl?`l${lvl}`:(rest?'rest':'');
-    cells+=`<i class="c ${cls} ${ago===0?'now':''}" title="${ago===0?'Today':ago+' days ago'}${rest?' · rest day':''}"></i>`;
+    let lvl=0;
+    if(ago===0) lvl=s.sessionDone?3:(s.session&&s.session.items.some(i=>i.sets.length)?2:0);
+    else if(ago<=TODAY) lvl=!rest&&s.doneDays.includes(row)?2+Math.floor(v*3):0;
+    else if(!rest) lvl=v<.16?0:Math.min(4,1+Math.floor(v*3.99));
+    else lvl=v<.06?2:0;                      // the odd extra session on a rest day
+    out.push({lvl,rest,ago});
   }
-  return cells;
+  return out;
+}
+function gridHTML(s,weeks=52){
+  return gridCells(s,weeks).map(x=>x.f?'<i class="c f"></i>':
+    `<i class="c ${x.lvl?'l'+x.lvl:(x.rest?'rest':'')} ${x.ago===0?'is-today':''}" title="${x.ago===0?'Today':x.ago+' days ago'}${x.rest?' · rest day':''}"></i>`).join('');
+}
+const sessionsIn=(s,weeks)=>gridCells(s,weeks).filter(x=>!x.f&&x.lvl).length;
+const legendHTML=`<div class="legend">Less <i style="background:var(--i0)"></i><i style="background:var(--i1)"></i><i style="background:var(--i2)"></i><i style="background:var(--i3)"></i><i style="background:var(--i4)"></i> More<span class="gap"></span><i style="box-shadow:inset 0 0 0 1px var(--border-strong)"></i> Rest</div>`;
+// Train screen: compact grid under the header; the whole card opens Training progress.
+const TGRID_WEEKS=17;
+function trainGridCard(s){
+  const n=sessionsIn(s,TGRID_WEEKS);
+  return `<button class="card tgrid" data-a="go" data-x="trainProgress" aria-label="Training progress: ${n} sessions in the last 4 months">
+    <div class="rb"><span class="ic-h tg-h">${ic('cal',2)}Activity</span><span class="tg-r">${n} sessions · 4 mo${ic('right',2.2)}</span></div>
+    <div class="grid fit" style="--w:${TGRID_WEEKS}">${gridHTML(s,TGRID_WEEKS)}</div>
+  </button>`;
 }
 // Best weight per week for 10 weeks, climbing in weight_step_kg jumps to today's target.
 function progValues(id){
@@ -412,53 +428,72 @@ function progValues(id){
   for(let i=0;i<9;i++) v.unshift(Math.max(ex.step,v[0]-(r()<.55?ex.step:0)));
   return v;
 }
-function progressScreen(inst){
-  const s=inst.state;
-  // trend
+const goalRow=(icon,label,a,b)=>`<div class="g-item"><div class="goal-h"><span class="ic-inline">${ic(icon,2)}${label}</span><b>${a}/${b}</b></div><div class="bar"><i style="width:${Math.min(100,a/b*100)}%"></i></div></div>`;
+const pageHead=(back,label,title)=>`<button class="back-link" data-a="tab" data-x="${back}">${ic('left',2.4)}${label}</button><h1 class="title">${title}</h1>`;
+const statsRow=items=>`<div class="card pstats">${items.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+function tasksTrendCard(){
   const W=300,H=110, vals=Array.from({length:30},(_,i)=>.7+.13*Math.sin(i*.62-.9)+i*.004);
   const pts=vals.map((v,i)=>[2+i*(W-4)/29, H-8-(v-.5)*H*1.9]);
   const line=smooth(pts), area=line+` L${pts.at(-1)[0]},${H} L${pts[0][0]},${H} Z`;
-  // progression
-  const pv=progValues(s.progEx), ex=EXM[s.progEx];
-  const mn=Math.min(...pv)-1, mx=Math.max(...pv)+1;
-  const pp=pv.map((v,i)=>[8+i*(W-16)/9, 110-((v-mn)/(mx-mn))*90]);
-  const best=Math.max(...pv);
-  const bestDisp=ex.weight?(s.unit==='kg'?best:Math.round(best*2.20462)):best;
-  const workouts=s.doneDays.length, tasksWeek=27+doneCount(s), streak=streakOf(s);
-  const goalRow=(icon,label,a,b)=>`<div class="g-item"><div class="goal-h"><span class="ic-inline">${ic(icon,2)}${label}</span><b>${a}/${b}</b></div><div class="bar"><i style="width:${Math.min(100,a/b*100)}%"></i></div></div>`;
-  return `<div class="pad" style="padding-top:14px">
-    <h1 class="title">Progress</h1>
-    <div class="card pcard" style="margin-top:16px">
-      <div class="rb"><h2 class="ic-h">${ic('cal',2)}Activity</h2><span class="r">12 mo</span></div>
-      <div class="grid-wrap js-grid"><div class="grid">${gridHTML(s)}</div></div>
-      <div class="legend">Less <i style="background:var(--i0)"></i><i style="background:var(--i1)"></i><i style="background:var(--i2)"></i><i style="background:var(--i3)"></i><i style="background:var(--i4)"></i> More<span class="gap"></span><i style="box-shadow:inset 0 0 0 1px var(--border-strong)"></i> Rest</div>
-    </div>
-    <div class="card pcard">
-      <div class="rb"><h2 class="ic-h">${ic('check',2.4)}Tasks</h2><span class="r">30 days</span></div>
+  return `<div class="card pcard">
+      <div class="rb"><h2 class="ic-h">${ic('check',2.4)}Tasks completed</h2><span class="r">30 days</span></div>
       <div class="stat"><b>84%</b><span class="delta">+9 pts</span></div>
       <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin-top:12px;overflow:visible">
         <path d="${area}" fill="var(--lime-tint)"/><path d="${line}" fill="none" stroke="var(--lime)" stroke-width="2.6" stroke-linecap="round"/>
         <circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="4.5" fill="var(--green)" stroke="#fff" stroke-width="2"/>
       </svg>
       <div class="axis"><span>8 Aug</span><span>22 Aug</span><span>6 Sep</span></div>
-    </div>
-    <div class="card pcard">
-      <div class="rb" style="margin-bottom:4px"><h2 class="ic-h">${ic('target',2)}Goals</h2><span class="r">This week</span></div>
-      ${goalRow('train','Workouts',workouts,s.goals.workouts)}
-      ${goalRow('today','Tasks',tasksWeek,s.goals.tasks)}
-      ${goalRow('flame','Best streak',streak,21)}
-    </div>
-    <div class="card pcard">
+    </div>`;
+}
+function progressionCard(s){
+  const W=300, pv=progValues(s.progEx);
+  const mn=Math.min(...pv)-1, mx=Math.max(...pv)+1;
+  const pp=pv.map((v,i)=>[8+i*(W-16)/9, 110-((v-mn)/(mx-mn))*90]);
+  const best=Math.max(...pv), bestDisp=s.unit==='kg'?best:Math.round(best*2.20462);
+  return `<div class="card pcard">
       <h2 class="ic-h">${ic('trending',2)}Progression</h2>
       <div class="pchips">${EX.map(e=>`<button class="chip ${e.id===s.progEx?'on':''}" data-a="progEx" data-x="${e.id}">${e.name}</button>`).join('')}</div>
-      <div class="prog-stat"><b>${bestDisp}</b><span>best · ${ex.weight?s.unit:'reps'}</span></div>
+      <div class="prog-stat"><b>${bestDisp}</b><span>best · ${s.unit}</span></div>
       <svg viewBox="0 0 ${W} 120" width="100%" style="display:block;margin-top:8px;overflow:visible">
         ${[20,65,110].map(y=>`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--hair)" stroke-dasharray="3 4"/>`).join('')}
         <path d="${smooth(pp)}" fill="none" stroke="var(--lime)" stroke-width="2.6" stroke-linecap="round"/>
         ${pp.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i===9?5:3}" fill="${i===9?'var(--green)':'#fff'}" stroke="${i===9?'#fff':'var(--lime)'}" stroke-width="2"/>`).join('')}
       </svg>
       <div class="axis"><span>10 wks</span><span>Now</span></div>
+    </div>`;
+}
+// Task progress: opened from the streak card on Today.
+const BEST_STREAK=21;
+function taskProgressScreen(inst){
+  const s=inst.state, streak=streakOf(s), tasksWeek=27+doneCount(s);
+  return `<div class="pad" style="padding-top:6px">
+    ${pageHead('today','Today','Task progress')}
+    ${statsRow([[streak,'day streak'],[BEST_STREAK,'best streak'],['26/30','active days']])}
+    ${tasksTrendCard()}
+    <div class="card pcard">
+      <div class="rb" style="margin-bottom:4px"><h2 class="ic-h">${ic('target',2)}Goals</h2><span class="r">This week</span></div>
+      ${goalRow('today','Tasks',tasksWeek,s.goals.tasks)}
+      ${goalRow('flame','Streak to record',streak,BEST_STREAK)}
     </div>
+  </div>`;
+}
+// Training progress: opened from the activity grid on Train.
+function trainProgressScreen(inst){
+  const s=inst.state;
+  const scheduled=s.schedule.filter(Boolean).length, doneWeek=s.doneDays.filter(i=>s.schedule[i]).length;
+  return `<div class="pad" style="padding-top:6px">
+    ${pageHead('train','Train','Training progress')}
+    ${statsRow([[sessionsIn(s,52),'sessions'],[`${doneWeek}/${scheduled}`,'this week'],[`${s.lastDuration}m`,'last session']])}
+    <div class="card pcard">
+      <div class="rb"><h2 class="ic-h">${ic('cal',2)}Activity</h2><span class="r">12 months</span></div>
+      <div class="grid-wrap js-grid"><div class="grid">${gridHTML(s,52)}</div></div>
+      ${legendHTML}
+    </div>
+    <div class="card pcard">
+      <div class="rb" style="margin-bottom:4px"><h2 class="ic-h">${ic('target',2)}Goals</h2><span class="r">This week</span></div>
+      ${goalRow('train','Workouts',doneWeek,s.goals.workouts)}
+    </div>
+    ${progressionCard(s)}
   </div>`;
 }
 
@@ -584,8 +619,10 @@ function taskSheetHTML(s){
     <div class="te-foot"><button class="te-del ${e.confirm?'armed':''}" data-a="teDel" aria-label="${e.confirm?'Tap again to delete this task':'Delete task'}">${ic('trash',2.2)}${e.confirm?'Delete?':''}</button><button class="btn primary js-tesave" data-a="teSave" ${dirty&&e.title.trim()?'':'disabled'}>${dirty?'Save changes':'No changes'}</button></div>`;
 }
 
+const TAB_OF={taskProgress:'today',trainProgress:'train'};   // progress pages sit under a tab
 function tabbar(s){
-  return `<nav class="tabbar">${['today','calendar','train','progress'].map(t=>`<button class="tab ${s.screen===t?'on':''}" data-a="tab" data-x="${t}">${ic(t,1.9)}${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}<span class="home"></span></nav>`;
+  const on=TAB_OF[s.screen]||s.screen;
+  return `<nav class="tabbar">${['today','calendar','train'].map(t=>`<button class="tab ${on===t?'on':''}" data-a="tab" data-x="${t}">${ic(t,1.9)}${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}<span class="home"></span></nav>`;
 }
 
 /* ───────── Instance + render ───────── */
@@ -596,7 +633,8 @@ function render(inst){
   const keep={sc:sc&&inst.keepScroll?sc.scrollTop:0, sh:sh&&s.overlay&&!inst.anim?sh.scrollTop:0, gw:gw?gw.scrollLeft:null, cb:cb?cb.scrollTop:0};
   const inSession=s.screen==='train'&&s.session;
   const showMini=s.session&&!inSession;
-  const screen=s.screen==='today'?todayScreen(inst):s.screen==='calendar'?calendarScreen(inst):s.screen==='train'?(s.session?sessionScreen(inst):trainScreen(inst)):progressScreen(inst);
+  const SCREENS={today:todayScreen,calendar:calendarScreen,taskProgress:taskProgressScreen,trainProgress:trainProgressScreen,train:i=>s.session?sessionScreen(i):trainScreen(i)};
+  const screen=(SCREENS[s.screen]||todayScreen)(inst);
   const fab=s.screen==='today'?['addTodo','Add task']:s.screen==='calendar'?['event','New event']:null;
   el.innerHTML=`
     <div class="status"><span>${hm(s.nowMin)}</span><span class="sb"><i></i><i></i><b><em></em></b></span></div>
@@ -632,6 +670,7 @@ function toast(inst,msg,code){
 
 const A={
   tab(i,x){const s=i.state;s.screen=x;s.overlay=null;i.sortMenu=false;i.keepScroll=false;if(x==='calendar')i.calAnchor=true},
+  go(i,x){const s=i.state;s.screen=x;s.overlay=null;i.sortMenu=false;i.keepScroll=false},   // open a progress page
   open(i,x){const s=i.state;s.backs=[];s.addFor=null;i.sortMenu=false;openOverlay(s,x);i.anim=true},
   // Open a sheet on top of the current one; close returns to it.
   pushOv(i,x,d){
@@ -778,6 +817,7 @@ function mount(el){
   const restored=window.restoreAppState&&window.restoreAppState(key);
   const inst={el,key,state:restored||initState(key),keepScroll:false,calAnchor:true};
   if(!inst.state.program) inst.state.program=defaultProgram(); // states saved before programs existed
+  if(inst.state.screen==='progress') inst.state.screen='trainProgress'; // the Progress tab was removed
   if(inst.state.targets) for(const [id,t] of Object.entries(inst.state.targets)) if(EXM[id]) EXM[id].target=t; // saved target edits
   INST.push(inst);
   if(!restored&&FRAMES[key]&&FRAMES[key].boot) FRAMES[key].boot(inst);

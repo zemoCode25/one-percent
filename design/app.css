@@ -200,7 +200,7 @@ button.eyebrow svg{width:14px;height:14px}
 .fab svg{width:26px;height:26px}
 
 /* Tab bar */
-.tabbar{position:absolute;left:0;right:0;bottom:0;height:100px;background:#fff;border-top:1px solid var(--hair);display:grid;grid-template-columns:repeat(4,1fr);padding:14px 14px 0;z-index:5}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:100px;background:#fff;border-top:1px solid var(--hair);display:grid;grid-template-columns:repeat(3,1fr);padding:14px 14px 0;z-index:5}
 .fab.raised{bottom:184px}
 .tab{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--muted-2);height:fit-content;transition:color calc(150ms * var(--motion-scale)) ease-out,transform calc(150ms * var(--motion-scale)) ease-out}
 .tab:active{transform:scale(.96)}
@@ -403,7 +403,7 @@ textarea.soft-in{resize:none;height:76px;font-weight:500}
 .c.l1{background:var(--i1)}.c.l2{background:var(--i2)}.c.l3{background:var(--i3)}.c.l4{background:var(--i4)}
 .c.rest{background:transparent;box-shadow:inset 0 0 0 1px var(--border-strong)}
 .c.f{background:transparent}
-.c.now{outline:1.5px solid var(--green);outline-offset:1px}
+.c.is-today{outline:1.5px solid var(--green);outline-offset:1px}
 .legend{display:flex;align-items:center;gap:5px;margin-top:var(--s-3);font-size:13px;color:var(--muted);font-weight:600}
 .legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
 .legend .gap{width:10px}
@@ -630,7 +630,7 @@ textarea.soft-in{resize:none;height:76px;font-weight:500}
 .te-del svg{width:20px;height:20px}
 
 /* Train & Active Session controls (modern default) */
-.train-hero-row{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-3);margin-top:var(--s-5)}
+.train-hero-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;column-gap:var(--s-3);margin-top:var(--s-5)}
 .switch-pill{position:relative;display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--hair);background:#fff;font-size:13px;font-weight:700;color:var(--green-soft);flex:none;transition:transform calc(150ms * var(--motion-scale)) ease-out}
 .switch-pill::after{content:"";position:absolute;inset:-4px}
 .switch-pill:active{transform:scale(.96)}
@@ -654,3 +654,25 @@ textarea.soft-in{resize:none;height:76px;font-weight:500}
   .sheet,.backdrop{transition:opacity 140ms ease-out!important}
   .ov-exit .sheet{transform:none!important}
 }
+
+/* Progress lives inside the tabs: the streak card opens Task progress, the
+   Train activity grid opens Training progress (the Progress tab is gone). */
+button.streak{width:100%;text-align:left;color:inherit;position:relative;transition:transform calc(150ms * var(--motion-scale)) ease-out}
+button.streak:active{transform:scale(.99)}
+.streak .s-more{position:absolute;top:var(--s-4);right:var(--s-4);display:inline-flex;align-items:center;gap:2px;font-size:13px;font-weight:700;color:var(--on-dark-muted)}
+.streak .s-more svg{width:14px;height:14px}
+.tgrid{display:block;width:100%;text-align:left;padding:var(--s-4) var(--s-4) var(--s-4) var(--s-5);margin-top:var(--s-4);transition:transform calc(150ms * var(--motion-scale)) ease-out}
+.tgrid:active{transform:scale(.99)}
+.tgrid .rb{margin-bottom:var(--s-3)}
+.tg-h{font-size:16px;font-weight:700;letter-spacing:-.015em}
+.tg-r{display:inline-flex;align-items:center;gap:2px;font-size:13px;font-weight:600;color:var(--muted)}
+.tg-r svg{width:16px;height:16px}
+.grid.fit{width:calc(100% - var(--s-1));grid-template-columns:repeat(var(--w),1fr);grid-template-rows:repeat(7,auto);grid-auto-columns:auto;gap:3px}
+.grid.fit .c{aspect-ratio:1;border-radius:3px}
+.back-link{display:inline-flex;align-items:center;gap:2px;height:44px;margin-left:-8px;padding:0 8px;font-size:16px;font-weight:700;color:var(--green-soft)}
+.back-link svg{width:20px;height:20px}
+.pstats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:var(--s-4)}
+.pstats div{padding:var(--s-4) var(--s-3) var(--s-4) var(--s-4);min-width:0}
+.pstats div+div{border-left:1px solid var(--hair)}
+.pstats b{display:block;font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.pstats span{display:block;margin-top:2px;font-size:12.5px;font-weight:600;color:var(--muted)}
