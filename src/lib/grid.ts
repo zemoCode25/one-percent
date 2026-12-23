@@ -1,10 +1,13 @@
-// The Progress contribution grid (DESIGN.md §05): one column per week,
+// The activity grids (DESIGN.md §02 and §05): one column per week,
 // Monday at the top, the latest week on the right. Pure: it only shapes
 // daily_activity rows, so it can be unit-tested without a database.
 import { addDays, dayOfWeek } from "./day";
 
 /** 53 columns always cover the last 12 months, whatever weekday today is. */
 export const GRID_WEEKS = 53;
+
+/** Columns on the compact grid at the top of Train (about four months). */
+export const TRAIN_CARD_WEEKS = 17;
 
 export type GridRow = { date: string; intensity: number; isRestDay: boolean };
 
@@ -54,4 +57,37 @@ export function buildGrid(
     columns.push(column);
   }
   return { weeks: columns, activeDays };
+}
+
+/**
+ * Training-only intensity 0–4 for a day, from the sets in finished sessions.
+ * A full Lower day (7 × 2 = 14 sets) and a full Upper day (9 × 2 = 18) both
+ * reach the brightest level.
+ */
+export function trainingLevel(setsLogged: number): 0 | 1 | 2 | 3 | 4 {
+  if (setsLogged >= 14) return 4;
+  if (setsLogged >= 9) return 3;
+  if (setsLogged >= 5) return 2;
+  if (setsLogged >= 1) return 1;
+  return 0;
+}
+
+export type TrainingRow = { date: string; setsLogged: number; sessionCount: number; isRestDay: boolean };
+
+/** The same grid shaded by training alone, plus the sessions it covers. */
+export function buildTrainingGrid(
+  rows: readonly TrainingRow[],
+  today: string,
+  restDaysOfWeek: ReadonlySet<number>,
+  weeks: number = GRID_WEEKS,
+): { grid: Grid; sessions: number } {
+  const grid = buildGrid(
+    rows.map((r) => ({ date: r.date, intensity: trainingLevel(r.setsLogged), isRestDay: r.isRestDay })),
+    today,
+    restDaysOfWeek,
+    weeks,
+  );
+  const start = grid.weeks[0][0].date;
+  const sessions = rows.reduce((n, r) => (r.date >= start && r.date <= today ? n + r.sessionCount : n), 0);
+  return { grid, sessions };
 }

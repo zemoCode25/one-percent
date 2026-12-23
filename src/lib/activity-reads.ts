@@ -11,7 +11,7 @@ import type { ActivityDay } from "./streak";
 /** Enough for the 7 × 53 grid; also the streak's look-back limit. */
 export const ACTIVITY_WINDOW_DAYS = 371;
 
-export type ActivityRow = ActivityDay & { intensity: number };
+export type ActivityRow = ActivityDay & { intensity: number; setsLogged: number };
 
 export type Activity = {
   today: string;
@@ -30,6 +30,7 @@ export async function getActivity(now: Date = new Date()): Promise<Activity> {
         date: dailyActivity.date,
         todosCompleted: dailyActivity.todosCompleted,
         sessionCount: dailyActivity.sessionCount,
+        setsLogged: dailyActivity.setsLogged,
         isRestDay: dailyActivity.isRestDay,
         intensity: dailyActivity.intensity,
       })

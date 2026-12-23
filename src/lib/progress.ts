@@ -1,4 +1,4 @@
-// Pure aggregation helpers for the Progress screen (Phase 7):
+// Pure aggregation helpers for the Task and Training progress pages:
 // - 30-day tasks-completed trend (from daily_activity)
 // - Weekly goals rollup + best 12-month streak (from daily_activity + goals)
 // - Per-exercise weight progression (from finished workout_sets)
@@ -95,6 +95,16 @@ export function buildTaskTrend(
     activeDays,
     axisLabels,
   };
+}
+
+/** Days in the last `windowDays` that count for the streak (a task or a session). */
+export function countActiveDays(
+  rows: readonly ActivityDay[],
+  today: string,
+  windowDays: number = TASK_TREND_DAYS,
+): number {
+  const start = addDays(today, -(windowDays - 1));
+  return rows.filter((r) => r.date >= start && r.date <= today && isActiveDay(r)).length;
 }
 
 // ───────── 2. Weekly goals + Best streak ─────────
