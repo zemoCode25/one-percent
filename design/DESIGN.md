@@ -8,7 +8,7 @@ the rules behind it so the build matches. It sits alongside
 ## 1. Principles
 
 1. **Type carries the hierarchy.** Each screen gets one display word (Today,
-   Upper, Progress). Everything else steps down sharply in size.
+   Upper). Everything else steps down sharply in size.
 2. **Lime means "on".** `#80E142` marks state only: active streak, completed
    cells, a running session, primary fills, a selected option. If removing the
    lime wouldn't hide a state change, it's decoration, so use a neutral color.
@@ -63,7 +63,7 @@ Primary buttons put deep green text on a lime fill.
 | Hero number   | 78 / 800 / −6%, lime     | Streak "12"              |
 | Session title | 56 / 800 / −5.5%, white  | Session header           |
 | Big stat      | 46–54 / 800 / −5%        | "84%", best set          |
-| Screen title  | 40 / 800 / −4.5%         | Today / Train / Progress |
+| Screen title  | 40 / 800 / −4.5%         | Today / Train / Task progress |
 | Sheet title   | 28 / 800 / −4%           | Weekly Schedule          |
 | Task input    | 32 / 800 / −4%           | "What needs doing?"      |
 | Section       | 22 / 800 / −3%           | Tasks                    |
@@ -92,15 +92,26 @@ Load the font with `next/font/google` and map it to `--font-sans`.
 
 ## 5. Screens
 
-Bottom tab bar, **4 tabs: Today · Calendar · Train · Progress**. Calendar sits
-next to Today because both are about planning ("now" and "when"), and push
-notifications need a stable route to open on (`/calendar?event=…`).
+Bottom tab bar, **3 tabs: Today · Calendar · Train**. Calendar sits next to
+Today because both are about planning ("now" and "when"), and push
+notifications need a stable route to open on (`/calendar?event=…`). Calendar
+is still open question Q5: without it the app has two tabs, Today and Train.
+
+**There is no Progress tab** (owner, 2026-12-23: keep the tabs as few as
+possible). Progress lives inside the tab it belongs to:
+- the **streak card** on Today opens **Task progress** (14);
+- the **activity grid** at the top of Train opens **Training progress** (05).
+
+Both are pushed pages: a "‹ Today" / "‹ Train" back link above the title, the
+tab bar stays visible with the parent tab highlighted, and the mini session bar
+still shows while a session runs.
 
 ### 01 · Today
 - Eyebrow date, then the "Today" title.
 - **Streak card** (deep green): lime hero number, a "live" dot that is filled
   when today is already active and an outlined ring when it isn't, and a
-  Mon–Sun dot row.
+  Mon–Sun dot row. The whole card is a button with a quiet "Progress ›" hint
+  top-right; it opens **Task progress** (14).
 - **Split card**: ring states are empty (scheduled), breathing lime dot
   (session running), lime check (done, or a rest day). Tapping it opens Train.
 - **Tasks**: header with a ticking "n of m" count; rows with a round check,
@@ -118,6 +129,11 @@ notifications need a stable route to open on (`/calendar?event=…`).
 
 ### 02 · Train
 - "Train" title + gear icon button (opens the settings sheet).
+- **Activity grid card** directly under the title: the last 17 weeks of
+  training as small squares that fill the card width, brighter green for more
+  sets logged. Rest days are outlined; a missed training day stays empty;
+  today is outlined in deep green. Header: "Activity" and "N sessions · 4 mo ›".
+  The whole card opens **Training progress** (05).
 - Eyebrow "TODAY" → display word for today's split (Upper / Lower) → lede
   ("9 exercises queued. Last session ran 42 minutes.").
 - **Start Session** (primary) + "Train something else instead" link, which
@@ -172,15 +188,23 @@ notifications need a stable route to open on (`/calendar?event=…`).
 - **Finish Session** (dark) closes the session. An empty session is thrown
   away and never counted.
 
-### 05 · Progress
-- **Activity grid**: 7 × 52, scrolls horizontally and opens on the latest
-  week. Today's cell is outlined in deep green. Rest days with no activity
-  are outlined cells. Legend: Less → More, plus Rest.
-- **Tasks completed** (30 days): big %, a tinted delta pill, and a lime area
-  chart whose last point is a deep-green dot.
-- **Goal bars**: workouts this week, tasks this week, streak to record.
+### 05 · Training progress (from the Train activity grid)
+- "‹ Train" back link, then the title.
+- **Stats row**: sessions in the last 12 months · this week (done / scheduled)
+  · last session length.
+- **Activity grid**: 7 × 52 of *training* days, shaded by sets logged; scrolls
+  horizontally and opens on the latest week. Today's cell is outlined in deep
+  green, rest days are outlined. Legend: Less → More, plus Rest.
+- **Goal bar**: workouts this week.
 - **Exercise progression**: a horizontal chip picker covering all 16
   exercises, the best weight, and a 10-week line.
+
+### 14 · Task progress (from the streak card)
+- "‹ Today" back link, then the title.
+- **Stats row**: current streak · best streak · active days in the last 30.
+- **Tasks completed** (30 days): big %, a tinted delta pill, and a lime area
+  chart whose last point is a deep-green dot.
+- **Goal bars**: tasks this week, streak to record.
 
 ### 06 · Settings sheet (from the Train gear)
 - Weekly Schedule: 7 rows, each an Upper/Lower/Rest segmented control.
