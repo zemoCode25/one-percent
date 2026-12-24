@@ -182,15 +182,22 @@ export function isLoaded(data: Pick<CalendarData, "from" | "to">, view: Calendar
   return need.from >= data.from && need.to <= data.to;
 }
 
-/** Reads ?view=&date=; anything unusable falls back to Day and today. */
+type Param = string | string[] | null | undefined;
+
+/**
+ * Reads ?view=&date=; anything unusable falls back to Day and today. A
+ * repeated parameter counts once, as its first value: the page gets repeats as
+ * an array and useSearchParams() gives only the first, and both have to land
+ * on the same day or the screen waits for days that were never loaded.
+ */
 export function parseCalendarParams(
-  params: { view?: unknown; date?: unknown },
+  params: { view?: Param; date?: Param },
   today: string,
 ): { view: CalendarView; date: string } {
-  const view = (VIEWS as readonly unknown[]).includes(params.view) ? (params.view as CalendarView) : "day";
-  const { date } = params;
-  const usable = typeof date === "string" && isRealDate(date) && date >= "2000-01-01" && date <= "2100-12-31";
-  return { view, date: usable ? date : today };
+  const first = (param: Param) => (Array.isArray(param) ? param[0] : param) ?? "";
+  const date = first(params.date);
+  const usable = isRealDate(date) && date >= "2000-01-01" && date <= "2100-12-31";
+  return { view: VIEWS.find((v) => v === first(params.view)) ?? "day", date: usable ? date : today };
 }
 
 export function calendarHref(view: CalendarView, date: string): string {
