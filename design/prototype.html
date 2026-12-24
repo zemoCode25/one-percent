@@ -423,10 +423,25 @@
           <button class="nav-b" data-go="newEvent">
             <span class="n">11</span>New event sheet
           </button>
+          <button class="sw-row" data-toggle="calMini">
+            Workout running (mini bar)<span class="sw-t js-calmini"></span>
+          </button>
+          <button class="sw-row" data-toggle="calLoading">
+            Loading<span class="sw-t js-calloading"></span>
+          </button>
+          <button class="sw-row" data-toggle="calEmpty">
+            Empty calendar<span class="sw-t js-calempty"></span>
+          </button>
+          <button class="sw-row" data-toggle="saveFails">
+            Saving fails<span class="sw-t js-savefails"></span>
+          </button>
         </div>
 
         <div class="grp">
-          <span class="eyebrow">Notifications</span>
+          <span class="eyebrow">Reminders (Phase 8B)</span>
+          <button class="sw-row" data-toggle="remUI">
+            Show reminders<span class="sw-t js-remui"></span>
+          </button>
           <button class="nav-b" data-go="nextReminder">
             <span class="n">12</span>Simulate next reminder<span class="sub"
               >clock <b class="js-clock">9:41</b></span
@@ -492,8 +507,10 @@
           <b>activity grid</b> at the top of Train for training progress.
         </p>
         <p class="hint">
-          <b>Calendar:</b> tap an empty time slot to create an event there. Add
-          one with a reminder and you'll see the iOS permission prompt. Then use
+          <b>Calendar:</b> tap an empty time slot to create an event there; tap
+          an event to edit or delete it. Reminders come later (8B): turn on
+          <b>Show reminders</b>, add an event with one, and you'll see the iOS
+          permission prompt. Then use
           <b>Simulate next reminder</b> to move the clock forward and receive
           the push banner, and try Snooze or Open.
         </p>
@@ -577,6 +594,12 @@
         set(".js-rest", !s.schedule[TODAY]);
         set(".js-done", s.sessionDone);
         set(".js-lb", s.unit === "lb");
+        set(".js-remui", !!s.remUI);
+        set(".js-calmini", !!s.session);
+        set(".js-calempty", !!s.eventsKept);
+        const I = typeof INST !== "undefined" && INST[0];
+        set(".js-calloading", !!I && I.calState === "loading");
+        set(".js-savefails", !!I && !!I.saveFails);
       }
     </script>
     <script src="calendar.js"></script>
@@ -643,6 +666,7 @@
         },
         nextReminder(s) {
           inst.sticky = false;
+          s.remUI = true;
           A.nextReminder(inst);
         },
         demoUpper(s) {
@@ -674,6 +698,42 @@
             s.doneDays = s.sessionDone
               ? [...new Set([...s.doneDays, TODAY])]
               : s.doneDays.filter((d) => d !== TODAY);
+          }
+          const k = b.dataset.toggle;
+          if (k === "remUI") s.remUI = !s.remUI;
+          if (k === "saveFails") inst.saveFails = !inst.saveFails;
+          if (k === "calLoading" || k === "calEmpty" || k === "calMini") {
+            s.overlay = null;
+            s.screen = "calendar";
+            inst.calAnchor = true;
+          }
+          if (k === "calLoading")
+            inst.calState = inst.calState === "loading" ? null : "loading";
+          if (k === "calMini")
+            s.session = s.session
+              ? null
+              : makeSession("upper", 1495, UPPER_PRESET, "shoulder-press");
+          if (k === "calEmpty") {
+            if (s.eventsKept) {
+              s.events = [...s.eventsKept.events, ...s.events];
+              s.todos.forEach((t) => {
+                const d = s.eventsKept.due[t.id];
+                if (d) [t.day, t.time] = d;
+              });
+              s.eventsKept = null;
+            } else {
+              s.eventsKept = {
+                events: s.events,
+                due: Object.fromEntries(
+                  s.todos.map((t) => [t.id, [t.day, t.time]]),
+                ),
+              };
+              s.events = [];
+              s.todos.forEach((t) => {
+                t.day = undefined;
+                t.time = null;
+              });
+            }
           }
           if (b.dataset.toggle === "lb") s.unit = s.unit === "lb" ? "kg" : "lb";
           if (b.dataset.toggle === "push") {
@@ -722,6 +782,8 @@
           localStorage.removeItem(STORE);
         } catch (e) {}
         inst.state = initState("proto");
+        inst.calState = null;
+        inst.saveFails = false;
         inst.keepScroll = false;
         inst.toast = null;
         inst.notif = null;

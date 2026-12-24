@@ -283,7 +283,8 @@ still shows while a session runs.
   events.
 - **All-day strip** (sticks above the grid): the scheduled workout as a chip
   (white = scheduled, lime tint = done, dashed "Rest"), plus all-day events
-  and tasks without a time.
+  and tasks without a time. Past days have no workout chip: a logged session
+  shows as its box, and nothing is ever marked "missed".
 - **Time grid**: 52px per hour, scrolled on open so the current time is about
   1.5h from the top (or to 7:30 on other days). Tap an empty slot to create
   an event there, snapped to 30 minutes.
@@ -292,23 +293,29 @@ still shows while a session runs.
   - tasks are white boxes with a round checkbox (lime when done);
   - logged workouts are deep-green boxes;
   - an event happening now gets a 3px lime left edge;
-  - past events fade to 55%;
-  - the "now" line is lime with a dot.
+  - past events turn neutral (`--field` fill, muted text);
+  - the "now" line is lime with a dot and runs behind the boxes, so it never
+    crosses a title.
 - **Overlap rule**: events that overlap are grouped. Each gets the first
   column that's free at its start time, and stretches right into columns that
   stay free for its whole duration. Minimum box height is 25 min so titles
   stay readable. This is the same approach Google Calendar uses.
 - **Month**: a 7-column grid with up to 2 tinted bars per day plus "+N". A
-  small dot by the date shows the workout (lime = done, ring = scheduled).
+  small dot by the date shows the workout (lime = done, ring = scheduled);
+  workouts don't also take a bar.
   Today is a lime circle and the selected day is deep green. The selected
   day's agenda is listed under the grid.
 - **List**: 14 days, grouped by day: time, a colored bar, title, then meta
   (end time · reminder · repeat). Tasks can be checked off straight from the
   row.
 - **Event detail sheet**: color swatch + type eyebrow, title, then rows for
-  time, reminders, repeat and notes, with Delete (ghost) and Edit (primary).
-  The task detail adds "Mark done". Workout chips open a sheet with Start,
-  Resume or Open Train.
+  time, reminders, repeat and notes, with a red-tint delete button (two taps;
+  "Delete every occurrence?" when it repeats) and Edit (primary). Tasks open
+  the task details sheet (13), which has an optional due time. Workout chips
+  open a sheet with Start, Resume or Open Train.
+- **States**: loading keeps the header and shows breathing placeholder blocks;
+  an empty day says "Nothing planned. Tap a time to add something." on the
+  grid; with a session running, the grid scrolls clear of the mini bar.
 
 ### 11 · New event / task sheet
 - Large title input. Event/Task toggle (white thumb). Date chips (Today,
@@ -316,7 +323,11 @@ still shows while a session runs.
   and end time wells. Reminder chips that can be combined (At start, 5 min,
   10 min, 30 min, 1 hr, 1 day). Repeat (None/Daily/Weekly). Color swatches,
   where the selected one gets a deep-green ring. Notes. A primary save button
-  that stays disabled until there's a title.
+  in a fixed footer, disabled until there's a title and the end is after the
+  start. If saving fails, the sheet stays open with the message above the
+  button. Moving the start keeps the event's length.
+- Reminder chips, bells and the notification settings are hidden until 8B
+  (the prototype's "Show reminders" switch).
 - A task created here is saved as a `todo` with `due_date` (+ `due_time`), so
   it also appears in the Today list.
 - Editing a repeating event changes **all** occurrences. Google's choice of

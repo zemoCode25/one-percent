@@ -184,6 +184,7 @@ function initState(key){
     nowMin:581,                       // simulated clock: 9:41
     notif:{enabled:!c.fresh,asked:!c.fresh,denied:false,default:10},
     snoozes:[],
+    remUI:!c.fresh,                   // reminders are Phase 8B; the prototype hides them by default
   };
   s.todos.forEach(t=>Object.assign(t,JSON.parse(JSON.stringify(TODO_DUE[t.title]||{}))));
   s.todos.forEach((t,k)=>t.added=[-3,-1,-2,-5,0][k]??0);       // created_at, as a day offset
@@ -230,6 +231,7 @@ function todayScreen(inst){
     const priTag=!t.done?`<span class="pri-ic ${pc}" title="${t.pri} priority">${ic('flag',2.2)}${PRI_SHORT[t.pri]||t.pri}</span>`:'';
     const age=ageShort(t.added??0);
     const due=dueInline(t.day,t.done);
+    if(due&&t.time!=null&&due.k!=='over') due.t=t.day===0?`Due ${hm(t.time)}`:`${due.t} ${hm(t.time)}`;
     const bCls=withBorder&&!t.done?`pri-b ${pc}`:'';
     return `<div class="todo ${bCls} ${t.done?'done':''} ${inst.popTodo===t.id?'pop':''}">
       <button class="todo-check" data-a="toggleTodo" data-x="${t.id}" role="checkbox" aria-checked="${t.done}" aria-label="Mark ${esc(t.title)} as ${t.done?'not done':'done'}"><span class="cb">${t.done?ic('check',3):''}</span></button>
@@ -608,7 +610,7 @@ const addedTxt=off=>off===0?'Added today':off===-1?'Added yesterday':`Added ${da
 const nextMonday=()=>TODAY===0?7:7-TODAY;     // TODAY is Mon-based
 function teDirty(s){
   const e=s.te,t=s.todos.find(x=>x.id===e.id);if(!t)return false;
-  return e.title.trim()!==t.title||(e.cat||null)!==(t.cat||null)||(e.icon||null)!==(taskIconOf(t)||null)||e.pri!==t.pri||e.day!==(t.day??null)||e.notes.trim()!==(t.notes||'');
+  return e.title.trim()!==t.title||(e.cat||null)!==(t.cat||null)||(e.icon||null)!==(taskIconOf(t)||null)||e.pri!==t.pri||e.day!==(t.day??null)||(e.time??null)!==(t.time??null)||e.notes.trim()!==(t.notes||'');
 }
 function teSync(el,s){
   const b=el.querySelector('.js-tesave');if(!b)return;
@@ -626,10 +628,11 @@ function taskSheetHTML(s){
     <div class="te-card">
       <div class="te-f"><div class="te-h"><span>${ic('flag')}Priority</span></div>
         <div class="seg white sm pri-seg">${['Low','Medium','High'].map(p=>`<button class="${PRI_CLS[p]} ${e.pri===p?'on':''}" data-a="tePri" data-x="${p}"><i class="pri-dot"></i>${p}</button>`).join('')}</div></div>
-      <div class="te-f"><div class="te-h"><span>${ic('cal')}Due date</span>${due?`<em class="te-due ${due.k}">${due.t}</em>`:'<em class="te-none">None</em>'}</div>
+      <div class="te-f"><div class="te-h"><span>${ic('cal')}Due date</span>${due?`<em class="te-due ${due.k}">${due.t}${e.time!=null?` · ${hm(e.time)}`:''}</em>`:'<em class="te-none">None</em>'}</div>
         <div class="te-row">${picks.map(([l,o])=>`<button class="chip sm ${e.day===o?'on':''}" data-a="teDue" data-x="${o}">${l}</button>`).join('')}
           <input type="date" class="te-date" data-in="te.due" value="${e.day==null?'':isoOf(e.day)}" aria-label="Pick a due date">
-          ${e.day!=null?'<button class="te-clear" data-a="teDue" data-x="">Clear</button>':''}</div></div>
+          ${e.day!=null?'<button class="te-clear" data-a="teDue" data-x="">Clear</button>':''}</div>
+        ${e.day==null?'':e.time==null?`<button class="rowlink" data-a="teTime" data-x="540">${ic('clock',2)}Add a time</button>`:`<div class="te-row" style="margin-top:8px"><input type="time" class="te-date" data-in="te.time" value="${toHHMM(e.time)}" aria-label="Due time"><button class="te-clear" data-a="teTime" data-x="">Remove time</button></div>`}</div>
       <div class="te-f"><div class="te-h"><span>${ic('tag')}Category &amp; icon</span></div>
         <div class="chips" style="margin-top:0">${TE_CATS.map(c=>`<button class="chip sm ic-chip tone-${CAT_TONE[c]} ${e.cat===c?'on':''}" data-a="teCat" data-x="${c}">${ic(CAT_ICON[c],2.1)}${c}</button>`).join('')}${custom?`<button class="chip sm on" data-a="teCat" data-x="${esc(e.cat)}">${esc(e.cat)}</button>`:''}<button class="chip sm add" data-a="teCustom" aria-label="New category">${ic('plus',2.2)}</button></div>
         ${e.customOpen?'<input class="soft-in" data-in="te.cat" aria-label="Custom category" placeholder="New category" maxlength="40" style="margin:10px 0 0">':''}
@@ -800,7 +803,7 @@ const A={
   // Task details sheet
   taskOpen(i,x){
     const s=i.state,t=s.todos.find(t=>t.id==x);if(!t)return;
-    s.backs=[];s.te={id:t.id,title:t.title,cat:t.cat||null,icon:taskIconOf(t),pri:t.pri,day:t.day??null,notes:t.notes||'',confirm:false,customOpen:false};
+    s.backs=[];s.te={id:t.id,title:t.title,cat:t.cat||null,icon:taskIconOf(t),pri:t.pri,day:t.day??null,time:t.time??null,notes:t.notes||'',confirm:false,customOpen:false};
     s.overlay='task';i.anim=true;
   },
   teDone(i){A.toggleTodo(i,i.state.te.id)},
@@ -808,7 +811,8 @@ const A={
   teCat(i,x){const e=i.state.te;e.cat=e.cat===x?null:x;if(e.cat&&CAT_ICON[e.cat])e.icon=CAT_ICON[e.cat];e.customOpen=false},
   teIcon(i,x){const e=i.state.te;e.icon=e.icon===x?null:x},
   teCustom(i){const e=i.state.te;e.customOpen=!e.customOpen;if(e.customOpen)i.focus='[data-in="te.cat"]'},
-  teDue(i,x){const e=i.state.te;if(x===''){e.day=null;return}const o=+x;e.day=e.day===o?null:o},
+  teDue(i,x){const e=i.state.te;if(x===''){e.day=e.time=null;return}const o=+x;e.day=e.day===o?null:o;if(e.day==null)e.time=null},
+  teTime(i,x){i.state.te.time=x===''?null:+x},
   teDel(i){
     const s=i.state,e=s.te;
     if(!e.confirm){
@@ -821,8 +825,7 @@ const A={
   },
   teSave(i){
     const s=i.state,e=s.te,t=s.todos.find(t=>t.id===e.id);if(!t||!e.title.trim()||!teDirty(s))return;
-    Object.assign(t,{title:e.title.trim(),cat:e.cat,icon:e.icon||null,pri:e.pri,day:e.day??undefined,notes:e.notes.trim()});
-    if(e.day==null)t.time=null;
+    Object.assign(t,{title:e.title.trim(),cat:e.cat,icon:e.icon||null,pri:e.pri,day:e.day??undefined,time:e.time??null,notes:e.notes.trim()});
     s.overlay=null;
     toast(i,'Task updated','updateTodo() → todos (completed_at untouched)');
   },
@@ -901,10 +904,13 @@ function mount(el){
     if(k==='progEx'){if(EXM[v]){s.progEx=v;render(inst)}return}
     if(k.startsWith('ev.')){
       const f=s.ev, p=k.slice(3);
-      if(p==='title'){f.title=v;const b=el.querySelector('.js-evsave');if(b)b.disabled=!v.trim();return}
+      const sync=()=>{const bad=f.kind==='event'&&!f.allDay&&f.end<=f.start,b=el.querySelector('.js-evsave'),x=el.querySelector('.js-everr');if(b)b.disabled=!f.title.trim()||bad;if(x)x.hidden=!bad};
+      if(p==='title'){f.title=v;sync();return}
       if(p==='start'||p==='end'){
-        const m=parseHM(v); if(m==null) return; f[p]=m;
-        if(p==='start'&&f.end<=m){f.end=Math.min(1439,m+60);const e2=el.querySelector('[data-in="ev.end"]');if(e2)e2.value=toHHMM(f.end)}
+        const m=parseHM(v); if(m==null) return;
+        const len=Math.max(15,f.end-f.start); f[p]=m; // moving the start keeps the length
+        if(p==='start'){f.end=Math.min(1439,m+len);const e2=el.querySelector('[data-in="ev.end"]');if(e2)e2.value=toHHMM(f.end)}
+        sync();
         return;
       }
       if(p==='date'){if(v)f.day=offOf(v);return}
@@ -916,7 +922,7 @@ function mount(el){
       if(p==='title'){t.title=v.replace(/\n/g,' ');if(t.title!==v)e.target.value=t.title;grow(e.target)}
       if(p==='notes') t.notes=v;
       if(p==='cat') t.cat=v.trim()||null;
-      if(p!=='due') teSync(el,s);
+      if(p!=='due'&&p!=='time') teSync(el,s);
       return;
     }
     if(k==='title'){s.nt.title=v;const btn=el.querySelector('.js-add');if(btn)btn.disabled=!v.trim();return}
@@ -934,7 +940,8 @@ function mount(el){
   });
   el.addEventListener('change',e=>{
     if(e.target.dataset.in==='ev.date') render(inst);
-    if(e.target.dataset.in==='te.due'){const v=e.target.value;inst.state.te.day=v?offOf(v):null;render(inst)}
+    if(e.target.dataset.in==='te.due'){const v=e.target.value;inst.state.te.day=v?offOf(v):null;if(!v)inst.state.te.time=null;render(inst)}
+    if(e.target.dataset.in==='te.time'){inst.state.te.time=parseHM(e.target.value);render(inst)}
   });
   render(inst);
 }
