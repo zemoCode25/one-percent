@@ -254,15 +254,15 @@ needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
       is instant inside that window
 - [ ] Header: changing title, Today pill, ‹ ›, Day / 3 Day / Month / List;
       week strip in Day and 3 Day
-- [ ] Day and 3 Day: all-day strip, 52px-per-hour grid, now line, opens about
+- [x] Day and 3 Day: all-day strip, 52px-per-hour grid, now line, opens about
       1.5 h before now (7:30 on other days)
 - [ ] Month: two bars + "+N", workout dot, selected day's agenda below
 - [ ] List: 14 days; tasks can be checked off from the row
-- [ ] Workouts: scheduled split on today and future days, deep-green box for a
+- [x] Workouts: scheduled split on today and future days, deep-green box for a
       logged session. Past days show logged sessions only, never "Missed"
       (a past day with no activity has no stored schedule, and gaps
       shouldn't read as failure)
-- [ ] Buttons with real labels for every event box and slot; usable at 320px
+- [x] Buttons with real labels for every event box and slot; usable at 320px
       with no sideways scrolling
 
 **8A.5 Sheets**
