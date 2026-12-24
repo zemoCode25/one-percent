@@ -58,10 +58,12 @@ export function EventForm({
   const missingTime = !allDay && (start === "" || (isEvent && end === ""));
   const ready = title.trim() !== "" && date !== "" && !backwards && !missingTime;
 
-  /** Moving the start keeps the event's length. */
+  /** Moving the start keeps the event's length, or the hour it's given by default. */
   function moveStart(next: string) {
     if (next && start && end) {
-      const length = Math.max(15, toMinutes(end) - toMinutes(start));
+      // A default end cut short by midnight gets its hour back.
+      const byDefault = !editing && toMinutes(end) === defaultEnd(toMinutes(start));
+      const length = byDefault ? 60 : Math.max(15, toMinutes(end) - toMinutes(start));
       setEnd(fromMinutes(Math.min(LAST_MINUTE, toMinutes(next) + length)));
     }
     setStart(next);
