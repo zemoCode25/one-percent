@@ -537,6 +537,7 @@ textarea.soft-in{resize:none;height:76px;font-weight:500}
 .upnext b{display:block;font-size:17px;font-weight:700;letter-spacing:-.015em;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .un-when{font-size:14px;font-weight:700;color:var(--muted);flex:none}
 .un-when.live{color:var(--green);background:var(--lime);padding:4px 10px;border-radius:999px}
+.un-when.over{color:var(--danger);background:var(--danger-tint);padding:4px 10px;border-radius:999px}
 /* event sheet */
 .date-in{padding:0 14px;font-size:16px;font-weight:600;font-family:inherit}
 .date-in.on{background:var(--lime);border-color:var(--lime);color:var(--green)}

@@ -213,16 +213,19 @@ function calSkeleton(v){
 }
 function upNextHTML(s){
   const {timed}=itemsForDay(s,0);
-  const nx=timed.find(it=>it.kind!=='work'&&!it.done&&it.end>s.nowMin); if(!nx) return '';
-  const live=nx.start<=s.nowMin, mins=nx.start-s.nowMin;
-  const when=live?'Now':mins<60?`in ${mins} min`:`in ${Math.floor(mins/60)} h${mins%60?` ${mins%60} min`:''}`;
-  return `<button class="card upnext" data-a="calJump" data-x="0"><span class="un-bar ${nx.kind==='task'?'task':'t-'+nx.color} ${live?'live':''}"></span><div><span class="eyebrow">Up next · ${hm(nx.start)}</span><b>${esc(nx.title)}</b></div><span class="un-when ${live?'live':''}">${when}</span></button>`;
+  // An event on now, else the next to start, else the oldest task still open.
+  const m=s.nowMin, open=timed.filter(it=>it.kind!=='work'&&!it.done);
+  const nx=open.find(it=>it.kind==='event'&&it.start<=m&&it.end>m)||open.find(it=>it.start>=m)||open.find(it=>it.kind==='task'); if(!nx) return '';
+  const over=nx.kind==='task'&&nx.start<m, live=!over&&nx.start<=m, mins=nx.start-m;
+  const when=over?'Overdue':live?'Now':mins<60?`in ${mins} min`:`in ${Math.floor(mins/60)} h${mins%60?` ${mins%60} min`:''}`;
+  return `<button class="card upnext" data-a="calJump" data-x="0"><span class="un-bar ${nx.kind==='task'?'task':'t-'+nx.color} ${live?'live':''}"></span><div><span class="eyebrow">Up next · ${hm(nx.start)}</span><b>${esc(nx.title)}</b></div><span class="un-when ${over?'over':live?'live':''}">${when}</span></button>`;
 }
 
 /* ── Sheets ── */
 function newEventForm(s,o={}){
-  const day=o.day??(s.screen==='calendar'?s.cal.day:0);
-  const start=o.start??(day===0?Math.min(1380,Math.ceil((s.nowMin+1)/30)*30):540);
+  let day=o.day??(s.screen==='calendar'?s.cal.day:0), start=o.start??540;
+  // Today with no time picked: the next half hour, which after 23:30 is tomorrow.
+  if(o.start==null&&day===0){start=(Math.floor(s.nowMin/30)+1)*30; if(start===1440){day=1;start=0}}
   return {id:null,editing:false,kind:o.kind||'event',title:'',day,start,end:Math.min(1439,start+60),allDay:false,
     reminders:remOn(s)&&s.notif.default>=0?[s.notif.default]:[],repeat:'none',color:'sage',notes:'',showNotes:false};
 }
@@ -319,7 +322,7 @@ const CAL_ACTIONS={
     if(c.view==='month'){const d=dateOf(c.day);c.day=offOfDate(new Date(d.getFullYear(),d.getMonth()+dir,1))}
     else c.day+=dir*(c.view==='3day'?3:c.view==='list'?7:1);
   },
-  slot(i,x,d){openOverlay(i.state,'event',{day:+x,start:Math.min(1380,+d)});i.anim=true;i.focus='.js-evtitle'},
+  slot(i,x,d){openOverlay(i.state,'event',{day:+x,start:+d});i.anim=true;i.focus='.js-evtitle'},
   evOpen(i,x){const [kind,id,day]=x.split(':');const s=i.state;if(kind==='task'){A.taskOpen(i,+id);return}s.detail={kind,id:+id,day:+day};s.overlay='detail';i.anim=true},
   calTask(i,x){A.toggleTodo(i,x)},
   calTaskDone(i){A.toggleTodo(i,i.state.detail.id)},
