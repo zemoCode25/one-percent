@@ -108,6 +108,14 @@ this before changing an established pattern. Live status lives in
 - **No Progress tab (owner, 2026-12-23):** the owner wants as few tabs as
   possible. Task progress opens from the Today card, training progress from
   the grid on Train; `/progress` redirects to `/train/progress`.
+- **Calendar view and date live in the URL:** back, reload and (later)
+  notification links work. The server loads about six weeks around the date;
+  moving inside that window only rewrites the URL, with no request.
+- **Repeating events are expanded in code, not stored per day:** one row per
+  event, so editing or deleting affects every occurrence.
+- **Past days never show a missed workout:** only logged sessions appear.
+- **No reminders (owner, 2026-12-25):** the calendar ships without push
+  notifications. The 8B plan stays in the roadmap, unbuilt.
 - **Training grid shades by sets logged** (0 / 1–4 / 5–8 / 9–13 / 14+), not
   the stored `intensity`, which mixes in todos. A full Lower day (14 sets)
   and a full Upper day (18) are both brightest.
