@@ -185,9 +185,9 @@ needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
 
 **8A.0 Design check**
 
-- [ ] Compare the prototype's calendar with Design v2 (4px spacing, 3-tier
+- [x] Compare the prototype's calendar with Design v2 (4px spacing, 3-tier
       radii, AA tokens) and fix differences in `design/` first
-- [ ] Prototype what it lacks: loading, empty and save-failed states, and the
+- [x] Prototype what it lacks: loading, empty and save-failed states, and the
       calendar with the mini session bar showing
 - [ ] Owner tries it at phone size and approves before any app UI is built
 

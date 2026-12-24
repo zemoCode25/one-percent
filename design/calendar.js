@@ -24,6 +24,8 @@ const dayLabel=off=>{const d=dateOf(off);return `${DOW[d.getDay()]} ${d.getDate(
 const relDay=off=>off===0?'Today':off===1?'Tomorrow':off===-1?'Yesterday':dayLabel(off);
 const remLabel=m=>m===0?'At start':m>=1440?`${m/1440} day before`:m>=60?`${m/60} hr before`:`${m} min before`;
 const shortRem=m=>m===0?'at start':m>=1440?`${m/1440}d`:m>=60?`${m/60}h`:`${m}m`;
+// Reminders are Phase 8B: hidden until the prototype's switch turns them on.
+const remOn=s=>!!s.remUI;
 const evKey=it=>`${it.kind}:${it.id??0}:${it.day}`;
 
 /* ── Seed data ── */
@@ -52,7 +54,8 @@ function itemsForDay(s,off){
   const all=[],timed=[],now=s.nowMin;
   const sp=s.schedule[wdOf(off)];
   const wdone=off===0?s.sessionDone:(off<0&&off>=-TODAY&&s.doneDays.includes(wdOf(off)));
-  all.push({key:'split'+off,kind:'split',day:off,title:sp?`${SPLIT[sp]} day`:'Rest day',rest:!sp,done:!!(wdone&&sp)});
+  // The schedule shows on today and later only. A past day shows what was logged, never "missed".
+  if(off>=0) all.push({key:'split'+off,kind:'split',day:off,title:sp?`${SPLIT[sp]} day`:'Rest day',rest:!sp,done:!!(wdone&&sp)});
   for(const e of s.events) if(occurs(e,off)){
     const it={kind:'event',id:e.id,day:off,title:e.title,start:e.allDay?null:e.start,end:e.allDay?null:e.end,color:e.color,reminders:e.reminders,repeat:e.repeat};
     if(e.allDay) all.push(it);
@@ -116,7 +119,8 @@ function timeGrid(s,days){
   }).join('');
   const hours=Array.from({length:23},(_,i)=>`<span style="top:${(i+1)*HOUR}px">${i+1}:00</span>`).join('');
   const anchor=days.includes(0)?Math.max(0,s.nowMin-90):450;
-  return `<div class="tg" style="height:${24*HOUR}px"><div class="tg-hours">${hours}</div><div class="tg-cols" style="grid-template-columns:repeat(${days.length},1fr)">${cols}</div><i class="js-anchor" style="position:absolute;top:${anchor/60*HOUR}px"></i></div>`;
+  const none=days.every(off=>{const {all,timed}=itemsForDay(s,off);return !timed.length&&all.every(x=>x.kind==='split')});
+  return `<div class="tg" style="height:${24*HOUR}px">${none?`<p class="tg-none" style="top:${(anchor+150)/60*HOUR}px">Nothing planned.<br>Tap a time to add something.</p>`:''}<div class="tg-hours">${hours}</div><div class="tg-cols" style="grid-template-columns:repeat(${days.length},1fr)">${cols}</div><i class="js-anchor" style="position:absolute;top:${anchor/60*HOUR}px"></i></div>`;
 }
 function allDayRow(s,days){
   const cols=days.map(off=>{
@@ -141,8 +145,8 @@ function agRow(s,it){
   const t=it.kind==='split'?'':it.start==null?'All day':hm(it.start);
   const bar=it.kind==='event'?`t-${it.color}`:it.kind==='split'?`wo${it.done?' done':''}`:it.kind;
   let sub='';
-  if(it.kind==='event') sub=(it.start==null?'All day':`${hm(it.start)}–${hm(it.end)}`)+(it.reminders.length?` · ${ic('bell',2)}${shortRem(it.reminders[0])}`:'')+(it.repeat!=='none'?` · ${ic('repeat',2)}${it.repeat}`:'');
-  else if(it.kind==='task') sub=`Task${it.reminders.length?` · ${ic('bell',2)}${shortRem(it.reminders[0])}`:''}`;
+  if(it.kind==='event') sub=(it.start==null?'All day':`${hm(it.start)}–${hm(it.end)}`)+(remOn(s)&&it.reminders.length?` · ${ic('bell',2)}${shortRem(it.reminders[0])}`:'')+(it.repeat!=='none'?` · ${ic('repeat',2)}${it.repeat}`:'');
+  else if(it.kind==='task') sub=`Task${remOn(s)&&it.reminders.length?` · ${ic('bell',2)}${shortRem(it.reminders[0])}`:''}`;
   else if(it.kind==='split') sub=it.done?'Workout done':'Scheduled workout';
   else sub=it.sub;
   return `<div class="ag-r ${it.past?'past':''} ${it.kind==='task'&&it.done?'done':''}" data-a="evOpen" data-x="${evKey(it)}"><span class="ag-t">${t}</span><span class="ag-bar ${bar}"></span><div class="ag-m"><b>${esc(it.title)}</b><span>${sub}</span></div>${it.kind==='task'?`<span class="cb" data-a="calTask" data-x="${it.id}">${it.done?ic('check',3):''}</span>`:''}</div>`;
@@ -157,7 +161,7 @@ function listView(s){
     const rows=dayAgenda(s,off); if(!rows) continue;
     out+=`<div class="ag-day"><b>${dayLabel(off)}</b>${off===0?'<span class="today">Today</span>':off===1?'<span>Tomorrow</span>':''}</div>${rows}`;
   }
-  return `<div class="ag">${out||'<p class="sheet-sub" style="padding:24px 0">Nothing in the next two weeks.</p>'}</div>`;
+  return `<div class="ag">${out||'<div class="empty" style="margin-top:20px">Nothing in these two weeks. Tap + to add something.</div>'}</div>`;
 }
 function monthView(s){
   const d=dateOf(s.cal.day), y=d.getFullYear(), m=d.getMonth();
@@ -168,8 +172,8 @@ function monthView(s){
     const off=start+i, dd=dateOf(off), inM=dd.getMonth()===m;
     const {all,timed}=itemsForDay(s,off);
     const split=all.find(x=>x.kind==='split');
-    const list=[...all.filter(x=>x.kind!=='split'),...timed];
-    const marker=split.done?'done':(!split.rest&&off>=0)?'sched':'';
+    const list=[...all.filter(x=>x.kind!=='split'),...timed.filter(x=>x.kind!=='work')]; // workouts are the dot, not a bar
+    const marker=timed.some(x=>x.kind==='work')?'done':split&&!split.rest&&!split.done?'sched':'';
     const bars=list.slice(0,2).map(x=>`<span class="mb ${x.kind==='event'?'t-'+x.color:x.kind}">${esc(x.title)}</span>`).join('');
     cells+=`<button class="mc ${inM?'':'out'} ${off===s.cal.day?'sel':''}" data-a="calDay" data-x="${off}"><div class="mc-h"><b class="${off===0?'today':''}">${dd.getDate()}</b>${marker?`<i class="mc-w ${marker}"></i>`:''}</div>${bars}${list.length>2?`<span class="more">+${list.length-2}</span>`:''}</button>`;
   }
@@ -186,7 +190,8 @@ function calendarScreen(inst){
   else {eyebrow=`From ${relDay(c.day).toLowerCase()}`;title='Schedule'}
   const days=v==='3day'?[c.day,c.day+1,c.day+2]:[c.day];
   let body;
-  if(v==='day') body=`<div class="cal-sticky">${allDayRow(s,days)}</div>`+timeGrid(s,days);
+  if(inst.calState==='loading') body=calSkeleton(v);
+  else if(v==='day') body=`<div class="cal-sticky">${allDayRow(s,days)}</div>`+timeGrid(s,days);
   else if(v==='3day') body=`<div class="cal-sticky"><div class="dh">${days.map(off=>{const x=dateOf(off);return `<button class="dh-d ${off===0?'today':''}" data-a="calOpenDay" data-x="${off}"><span>${DOW[x.getDay()]}</span><b>${x.getDate()}</b></button>`}).join('')}</div>`+allDayRow(s,days)+'</div>'+timeGrid(s,days);
   else if(v==='month') body=monthView(s);
   else body=listView(s);
@@ -199,6 +204,12 @@ function calendarScreen(inst){
       ${v==='day'||v==='3day'?weekStrip(s):''}
     </div>
     <div class="cal-body js-calbody">${body}</div>`;
+}
+// Shown while a view's data is on its way; the header stays usable.
+function calSkeleton(v){
+  if(v==='month') return `<div class="mg sk-m">${'<div class="mc"><i class="sk" style="width:24px;height:24px;border-radius:50%"></i><i class="sk" style="height:14px"></i></div>'.repeat(35)}</div>`;
+  if(v==='list') return `<div class="ag" style="padding-top:24px">${'<div class="ag-r"><i class="sk" style="width:46px;height:14px"></i><i class="sk" style="flex:1;height:36px"></i></div>'.repeat(7)}</div>`;
+  return `<div class="ad"><span class="ad-l">all-day</span><div class="ad-cols"><i class="sk" style="height:32px"></i></div></div><div class="sk-t">${[[8,52],[84,78],[196,52],[280,104]].map(([t,h])=>`<i class="sk" style="top:${t}px;height:${h}px"></i>`).join('')}</div>`;
 }
 function upNextHTML(s){
   const {timed}=itemsForDay(s,0);
@@ -213,10 +224,10 @@ function newEventForm(s,o={}){
   const day=o.day??(s.screen==='calendar'?s.cal.day:0);
   const start=o.start??(day===0?Math.min(1380,Math.ceil((s.nowMin+1)/30)*30):540);
   return {id:null,editing:false,kind:o.kind||'event',title:'',day,start,end:Math.min(1439,start+60),allDay:false,
-    reminders:s.notif.default>=0?[s.notif.default]:[],repeat:'none',color:'sage',notes:'',showNotes:false};
+    reminders:remOn(s)&&s.notif.default>=0?[s.notif.default]:[],repeat:'none',color:'sage',notes:'',showNotes:false};
 }
 function eventSheetHTML(s){
-  const f=s.ev, isEv=f.kind==='event', custom=f.day!==0&&f.day!==1;
+  const f=s.ev, isEv=f.kind==='event', custom=f.day!==0&&f.day!==1, bad=isEv&&!f.allDay&&f.end<=f.start;
   return `<div class="grab"></div>
     <div class="rb"><span class="eyebrow">${f.editing?'Edit':'New'} ${isEv?'event':'task'}</span><button class="x-btn" data-a="close" aria-label="Close">${ic('x',2.4)}</button></div>
     <input class="big-input js-evtitle" data-in="ev.title" placeholder="${isEv?'Add title':'What needs doing?'}" value="${esc(f.title)}" autocomplete="off">
@@ -224,13 +235,13 @@ function eventSheetHTML(s){
     <div class="eyebrow" style="margin-top:22px">Date</div>
     <div class="chips"><button class="chip ${f.day===0?'on':''}" data-a="evDay" data-x="0">Today</button><button class="chip ${f.day===1?'on':''}" data-a="evDay" data-x="1">Tomorrow</button><input type="date" class="chip date-in ${custom?'on':''}" data-in="ev.date" value="${isoOf(f.day)}" aria-label="Pick a date"></div>
     <button class="toggle" data-a="evAllDay"><span>${isEv?'All day':'No specific time'}</span><span class="sw-t ${f.allDay?'on':''}"></span></button>
-    ${f.allDay?'':`<div class="fields ${isEv?'two':''}"><label><span class="eyebrow">${isEv?'Starts':'Due at'}</span><div class="input"><input type="time" data-in="ev.start" value="${toHHMM(f.start)}"></div></label>${isEv?`<label><span class="eyebrow">Ends</span><div class="input"><input type="time" data-in="ev.end" value="${toHHMM(f.end)}"></div></label>`:''}</div>`}
-    <div class="eyebrow" style="margin-top:22px">Reminders${s.notif.enabled?'':' · push is off'}</div>
-    <div class="chips">${REMINDER_OPTS.map(([m,l])=>`<button class="chip ${f.reminders.includes(m)?'on':''}" data-a="evRem" data-x="${m}">${l}</button>`).join('')}</div>
+    ${f.allDay?'':`<div class="fields ${isEv?'two':''}"><label><span class="eyebrow">${isEv?'Starts':'Due at'}</span><div class="input"><input type="time" data-in="ev.start" value="${toHHMM(f.start)}"></div></label>${isEv?`<label><span class="eyebrow">Ends</span><div class="input"><input type="time" data-in="ev.end" value="${toHHMM(f.end)}"></div></label>`:''}</div><p class="f-err js-everr" role="alert" ${bad?'':'hidden'}>The end has to be after the start.</p>`}
+    ${remOn(s)?`<div class="eyebrow" style="margin-top:22px">Reminders${s.notif.enabled?'':' · push is off'}</div>
+    <div class="chips">${REMINDER_OPTS.map(([m,l])=>`<button class="chip ${f.reminders.includes(m)?'on':''}" data-a="evRem" data-x="${m}">${l}</button>`).join('')}</div>`:''}
     ${isEv?`<div class="eyebrow" style="margin:22px 0 10px">Repeat</div><div class="seg white sm">${['none','daily','weekly'].map(r=>`<button class="${f.repeat===r?'on':''}" data-a="evRepeat" data-x="${r}">${r[0].toUpperCase()+r.slice(1)}</button>`).join('')}</div>
     <div class="eyebrow" style="margin-top:22px">Color</div><div class="swatches">${Object.keys(TINTS).map(k=>`<button class="t-${k} ${f.color===k?'on':''}" data-a="evColor" data-x="${k}" aria-label="${k}" title="${k}"></button>`).join('')}</div>`:''}
     <div style="margin-top:16px"><button class="rowlink" data-a="evNotes">${ic('notes',2)}${f.notes||f.showNotes?'Notes':'Add notes'}</button>${f.showNotes||f.notes?`<textarea class="soft-in" data-in="ev.notes" placeholder="Notes">${esc(f.notes)}</textarea>`:''}</div>
-    <button class="btn primary block js-evsave" style="margin-top:20px" data-a="evSave" ${f.title.trim()?'':'disabled'}>${f.editing?'Save changes':isEv?'Add Event':'Add Task'}</button>`;
+    <div class="te-foot ev-foot">${f.err?`<p class="f-err" role="alert">${f.err}</p>`:''}<button class="btn primary block js-evsave" data-a="evSave" ${f.title.trim()&&!bad?'':'disabled'}>${f.editing?'Save changes':isEv?'Add Event':'Add Task'}</button></div>`;
 }
 function detailHTML(inst){
   const s=inst.state, d=s.detail;
@@ -240,16 +251,16 @@ function detailHTML(inst){
     const e=s.events.find(x=>x.id===d.id); if(!e) return head('Event','','Deleted');
     return head(e.repeat!=='none'?`Event · repeats ${e.repeat}`:'Event',`<i class="dt-sw t-${e.color}"></i>`,e.title)+
       `<div class="dt-rows">${row('clock',`${relDay(d.day)} · ${e.allDay?'All day':`${hm(e.start)} – ${hm(e.end)}`}`)}
-      ${row('bell',e.reminders.length?e.reminders.map(remLabel).join(', '):'No reminders')}
+      ${remOn(s)?row('bell',e.reminders.length?e.reminders.map(remLabel).join(', '):'No reminders'):''}
       ${e.repeat!=='none'?row('repeat',`Repeats ${e.repeat}. Edits apply to every occurrence`):''}
       ${e.notes?row('notes',esc(e.notes)):''}</div>
-      <div class="actions"><button class="btn ghost" data-a="evDelete">Delete</button><button class="btn primary" data-a="evEdit">Edit</button></div>`;
+      <div class="dt-foot"><button class="te-del ${d.confirm?'armed':''}" data-a="evDelete" aria-label="${d.confirm?'Tap again to delete':'Delete event'}">${ic('trash',2.2)}${d.confirm?(e.repeat!=='none'?'Delete every occurrence?':'Delete?'):''}</button>${d.confirm&&e.repeat!=='none'?'':'<button class="btn primary" data-a="evEdit">Edit</button>'}</div>`;
   }
   if(d.kind==='task'){
     const t=s.todos.find(x=>x.id===d.id); if(!t) return head('Task','','Deleted');
     return head(`Task · ${t.cat}`,'',t.title)+
       `<div class="dt-rows">${row('clock',`${relDay(t.day)} · ${t.time==null?'Any time':`Due ${hm(t.time)}`}`)}
-      ${row('bell',(t.reminders||[]).length?t.reminders.map(remLabel).join(', '):'No reminders')}
+      ${remOn(s)?row('bell',(t.reminders||[]).length?t.reminders.map(remLabel).join(', '):'No reminders'):''}
       ${row('notes',`${t.pri} priority`)}</div>
       <button class="btn ${t.done?'ghost':'primary'} block" style="margin-top:20px" data-a="calTaskDone">${t.done?'Mark not done':'Mark done'}</button>
       <div class="actions" style="margin-top:10px"><button class="btn ghost" data-a="evDelete">Delete</button><button class="btn ghost" data-a="evEdit">Edit</button></div>`;
@@ -258,7 +269,7 @@ function detailHTML(inst){
   const sp=s.schedule[wdOf(d.day)], live=d.kind==='work'&&d.day===0&&s.session;
   const title=live?'Session in progress':d.kind==='work'?`${SPLIT[sp]} session`:sp?`${SPLIT[sp]} day`:'Rest day';
   const done=d.day===0?s.sessionDone:s.doneDays.includes(wdOf(d.day))&&d.day<0;
-  const status=live?'Running now':!sp?'Rest counts as complete for your streak':done?'Workout done':d.day<0?'Missed':'Scheduled workout';
+  const status=live?'Running now':!sp?'Rest counts as complete for your streak':done?'Workout done':'Scheduled workout';
   const btn=live?`<button class="btn primary block" data-a="tab" data-x="train">Resume session</button>`
     :d.day===0&&sp&&!s.sessionDone?`<button class="btn primary block" data-a="start" data-x="${sp}">Start Session</button>`
     :`<button class="btn ghost block" data-a="tab" data-x="train">Open Train</button>`;
@@ -273,6 +284,7 @@ function calOverlayHTML(inst){
 }
 function notifPrefsHTML(s){
   const n=s.notif;
+  if(!remOn(s)) return '';
   return `<div><div class="pref-l"><b>Notifications</b><span>${n.enabled?'Push on':n.denied?'Blocked':'Off'}</span></div>
     <button class="toggle" style="margin-top:0" data-a="notifToggle"><span>Push reminders</span><span class="sw-t ${n.enabled?'on':''}"></span></button>
     <div class="eyebrow" style="margin:14px 0 8px">Default reminder for new events</div>
@@ -308,7 +320,7 @@ const CAL_ACTIONS={
     else c.day+=dir*(c.view==='3day'?3:c.view==='list'?7:1);
   },
   slot(i,x,d){openOverlay(i.state,'event',{day:+x,start:Math.min(1380,+d)});i.anim=true;i.focus='.js-evtitle'},
-  evOpen(i,x){const [kind,id,day]=x.split(':');const s=i.state;s.detail={kind,id:+id,day:+day};s.overlay='detail';i.anim=true},
+  evOpen(i,x){const [kind,id,day]=x.split(':');const s=i.state;if(kind==='task'){A.taskOpen(i,+id);return}s.detail={kind,id:+id,day:+day};s.overlay='detail';i.anim=true},
   calTask(i,x){A.toggleTodo(i,x)},
   calTaskDone(i){A.toggleTodo(i,i.state.detail.id)},
   evKind(i,x){i.state.ev.kind=x},
@@ -320,7 +332,8 @@ const CAL_ACTIONS={
   evNotes(i){const f=i.state.ev;f.showNotes=!f.showNotes;if(f.showNotes)i.focus='[data-in="ev.notes"]'},
   evSave(i){
     const s=i.state,f=s.ev;if(!f.title.trim())return;
-    if(!f.allDay&&f.kind==='event'&&f.end<=f.start) f.end=Math.min(1439,f.start+30);
+    if(!f.allDay&&f.kind==='event'&&f.end<=f.start)return;
+    if(i.saveFails){f.err="Couldn't save. Check your connection and try again.";return}
     if(f.kind==='event'){
       const data={title:f.title.trim(),day:f.day,start:f.allDay?null:f.start,end:f.allDay?null:f.end,allDay:f.allDay,color:f.color,reminders:[...f.reminders],repeat:f.repeat,notes:f.notes};
       if(f.id) Object.assign(s.events.find(e=>e.id===f.id),data); else s.events.push({id:uid(),...data});
@@ -331,7 +344,7 @@ const CAL_ACTIONS={
       toast(i,f.id?'Task updated':'Task added',`${f.id?'updateTodo':'createTodo'}() → todos.due_date${f.allDay?'':' + due_time'}`);
     }
     s.overlay=null;s.cal.day=f.day;
-    if(f.reminders.length&&!s.notif.asked){s.overlay='permission';i.anim=true}
+    if(remOn(s)&&f.reminders.length&&!s.notif.asked){s.overlay='permission';i.anim=true}
   },
   evEdit(i){
     const s=i.state,d=s.detail;
@@ -341,6 +354,12 @@ const CAL_ACTIONS={
   },
   evDelete(i){
     const s=i.state,d=s.detail;
+    if(!d.confirm){ // first tap arms for 3 s, second tap deletes
+      d.confirm=true;clearTimeout(i.teT);
+      i.teT=setTimeout(()=>{if(s.overlay==='detail'&&s.detail===d&&d.confirm){d.confirm=false;render(i)}},3000);
+      return;
+    }
+    clearTimeout(i.teT);
     if(d.kind==='event'){const e=s.events.find(x=>x.id===d.id);s.events=s.events.filter(x=>x.id!==d.id);toast(i,e&&e.repeat!=='none'?'All occurrences deleted':'Event deleted','deleteEvent() → events (cascades event_reminders)')}
     else {s.todos=s.todos.filter(x=>x.id!==d.id);toast(i,'Task deleted','deleteTodo() → todos')}
     s.overlay=null;
