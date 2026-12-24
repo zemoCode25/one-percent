@@ -114,6 +114,12 @@ this before changing an established pattern. Live status lives in
 - **Repeating events are expanded in code, not stored per day:** one row per
   event, so editing or deleting affects every occurrence.
 - **Past days never show a missed workout:** only logged sessions appear.
+- **One `DayRefresh` in the tabs layout refetches when the local day changes:**
+  a hook in each clock user would send one request each. It compares the day the
+  layout was rendered with today in `APP_TIMEZONE`, and skips while hidden or
+  offline (`OnlineRefresh` covers reconnecting).
+- **Up next order:** an event on now, then what starts next, then the oldest
+  overdue task. The task list below still shows the others.
 - **No reminders (owner, 2026-12-25):** the calendar ships without push
   notifications. The 8B plan stays in the roadmap, unbuilt.
 - **Training grid shades by sets logged** (0 / 1–4 / 5–8 / 9–13 / 14+), not
