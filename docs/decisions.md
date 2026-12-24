@@ -133,6 +133,11 @@ this before changing an established pattern. Live status lives in
 - **Centralized agent context (`AGENTS.md`):** canonical rules live in
   `AGENTS.md`; `CLAUDE.md` is a 1-line `@AGENTS.md` shim; `.claude/` is
   gitignored.
+- **Sheets focus a field with `data-sheet-autofocus`, not `autoFocus`:** on
+  Android the keyboard has to wait until the sheet has finished sliding up, or
+  Chrome scrolls the page to reach a field that is still off screen.
+  `DrawerContent` pads the sheet by the keyboard's height; vaul's
+  `repositionInputs` is on for iOS only, because it sizes the sheet mid-animation.
 
 ## Ruled out / didn't work
 
