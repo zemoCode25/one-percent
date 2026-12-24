@@ -267,7 +267,7 @@ needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
 
 **8A.5 Sheets**
 
-- [ ] New event / task sheet from the + button (next half hour) or an empty
+- [x] New event / task sheet from the + button (next half hour) or an empty
       slot (that time). Event/Task toggle, date chips, all-day switch, times,
       repeat, color, notes. No reminder chips until 8B
 - [ ] Event details sheet with Edit and Delete; Delete takes two taps, and
