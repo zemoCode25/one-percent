@@ -1,5 +1,7 @@
+import { DayRefresh } from "@/components/day-refresh";
 import { MiniSessionBar } from "@/components/mini-session-bar";
 import { TabBar } from "@/components/tab-bar";
+import { appTimeZone, localDate } from "@/lib/day";
 import { isAuthenticated } from "@/lib/session";
 import { getActiveSessionSummary } from "@/lib/session-reads";
 import { cn } from "@/lib/utils";
@@ -9,6 +11,7 @@ import { cn } from "@/lib/utils";
 // the home indicator.
 export default async function TabsLayout({ children }: LayoutProps<"/">) {
   const now = new Date();
+  const timeZone = appTimeZone();
   let activeSession = null;
   if (await isAuthenticated()) {
     try {
@@ -33,6 +36,7 @@ export default async function TabsLayout({ children }: LayoutProps<"/">) {
       </div>
       <MiniSessionBar session={activeSession} initialNow={now.getTime()} />
       <TabBar />
+      <DayRefresh timeZone={timeZone} loadedDay={localDate(timeZone, now)} initialNow={now.getTime()} />
     </>
   );
 }

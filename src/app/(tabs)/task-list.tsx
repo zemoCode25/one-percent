@@ -52,7 +52,7 @@ const getServerSortSnapshot = (): TaskSort => "priority";
 export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }) {
   const [, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [opened, setSelected] = useState<TodayTodo | null>(null);
   const sort = useSyncExternalStore(subscribeSort, getSortSnapshot, getServerSortSnapshot);
   const [sortOpen, setSortOpen] = useState(false);
   const sortMenuRef = useRef<HTMLDivElement>(null);
@@ -90,8 +90,8 @@ export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }
     sortListeners.forEach((fn) => fn());
   }
 
-  const selected = items.find((t) => t.id === selectedId) ?? null;
-  const setSelected = (todo: TodayTodo | null) => setSelectedId(todo?.id ?? null);
+  // A task done yesterday leaves the list at midnight; keep its sheet open.
+  const selected = opened && (items.find((t) => t.id === opened.id) ?? opened);
 
   function run(change: Change, action: () => Promise<TodoResult>) {
     startTransition(async () => {
