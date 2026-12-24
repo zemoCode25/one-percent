@@ -256,8 +256,8 @@ needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
       week strip in Day and 3 Day
 - [x] Day and 3 Day: all-day strip, 52px-per-hour grid, now line, opens about
       1.5 h before now (7:30 on other days)
-- [ ] Month: two bars + "+N", workout dot, selected day's agenda below
-- [ ] List: 14 days; tasks can be checked off from the row
+- [x] Month: two bars + "+N", workout dot, selected day's agenda below
+- [x] List: 14 days; tasks can be checked off from the row
 - [x] Workouts: scheduled split on today and future days, deep-green box for a
       logged session. Past days show logged sessions only, never "Missed"
       (a past day with no activity has no stored schedule, and gaps
