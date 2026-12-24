@@ -124,7 +124,7 @@ export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }
     const tone = categoryToneOf(todo.category);
     const priStyle = PRIORITY_STYLES[todo.priority];
     const age = createdAgeShort(todo.createdDate, today);
-    const due = dueInlineLabel(todo.dueDate, today, todo.done);
+    const due = dueInlineLabel(todo.dueDate, todo.dueTime, today, todo.done);
 
     return (
       <li

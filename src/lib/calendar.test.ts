@@ -13,7 +13,6 @@ import {
   parseCalendarParams,
   relativeDay,
   shiftMonth,
-  slotAt,
   stepDate,
   toHM,
   toMinutes,
@@ -240,8 +239,7 @@ describe("times", () => {
     assert.equal(toHM("09:05:00"), "09:05");
     assert.equal(toMinutes("23:59"), 1439);
   });
-  it("snaps taps to half hours and keeps room for an hour", () => {
-    assert.deepEqual([slotAt(0), slotAt(559 / 1440), slotAt(0.999), slotAt(-1)], [0, 540, 1380, 0]);
+  it("starts new events at the next half hour, with room for an hour", () => {
     assert.deepEqual([nextHalfHour(600), nextHalfHour(629), nextHalfHour(1430)], [630, 630, 1380]);
   });
   it("counts down", () => {

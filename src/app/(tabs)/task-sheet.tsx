@@ -1,10 +1,11 @@
 "use client";
 
-import { CalendarDays, Check, Flag, NotebookPen, RotateCcw, Tag, Trash2, X } from "lucide-react";
+import { CalendarDays, Check, Clock, Flag, NotebookPen, RotateCcw, Tag, Trash2, X } from "lucide-react";
 import { useActionState, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
-import { addedLabel, dueLabel, dueQuickPicks } from "@/lib/due";
+import { formatMinutes, toMinutes } from "@/lib/calendar";
+import { addedLabel, dueLabel, dueQuickPicks, formatDay } from "@/lib/due";
 import { LIMITS, type Priority } from "@/lib/todo-input";
 import type { TodayTodo } from "@/lib/todos";
 import { cn } from "@/lib/utils";
@@ -67,6 +68,7 @@ function TaskEditor({
   const [category, setCategory] = useState<string | null>(todo.category);
   const [priority, setPriority] = useState<Priority>(todo.priority);
   const [dueDate, setDueDate] = useState<string | null>(todo.dueDate);
+  const [dueTime, setDueTime] = useState<string | null>(todo.dueTime);
   const [notes, setNotes] = useState(todo.notes ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const titleRef = useRef<HTMLTextAreaElement>(null);
@@ -76,6 +78,7 @@ function TaskEditor({
     (category?.trim() || null) !== todo.category ||
     priority !== todo.priority ||
     dueDate !== todo.dueDate ||
+    dueTime !== todo.dueTime ||
     (notes.trim() || null) !== todo.notes;
 
   const [state, formAction, pending] = useActionState<UpdateTodoState, FormData>(
@@ -91,6 +94,12 @@ function TaskEditor({
     },
     undefined,
   );
+
+  /** A time needs a day, so clearing the date clears it too. */
+  function pickDate(date: string | null) {
+    setDueDate(date);
+    if (date === null) setDueTime(null);
+  }
 
   // Grow the title field with its text (one line to start).
   useLayoutEffect(() => {
@@ -113,7 +122,7 @@ function TaskEditor({
     <form action={formAction} className="flex min-h-0 flex-1 flex-col">
       <input type="hidden" name="id" value={todo.id} />
       <input type="hidden" name="dueDate" value={dueDate ?? ""} />
-      <input type="hidden" name="dueTime" value={(dueDate && todo.dueTime) ?? ""} />
+      <input type="hidden" name="dueTime" value={dueTime ?? ""} />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-gutter pb-5">
         {/* Status, when it was added, close */}
@@ -126,7 +135,11 @@ function TaskEditor({
               )}
             >
               {todo.done && <Check className="size-3.5" strokeWidth={3} />}
-              {todo.done ? "Done today" : "Open"}
+              {!todo.done
+                ? "Open"
+                : todo.doneDate && todo.doneDate !== today
+                  ? `Done ${formatDay(todo.doneDate)}`
+                  : "Done today"}
             </span>
             <span className="truncate text-[13px] font-medium text-muted-foreground">
               {addedLabel(todo.createdDate, today)}
@@ -209,6 +222,7 @@ function TaskEditor({
                   )}
                 >
                   {due.text}
+                  {dueTime && ` · ${formatMinutes(toMinutes(dueTime))}`}
                 </span>
               ) : (
                 <span className="text-[14px] font-medium text-muted-foreground">None</span>
@@ -221,7 +235,7 @@ function TaskEditor({
                   key={pick.label}
                   small
                   on={dueDate === pick.date}
-                  onClick={() => setDueDate(dueDate === pick.date ? null : pick.date)}
+                  onClick={() => pickDate(dueDate === pick.date ? null : pick.date)}
                 >
                   {pick.label}
                 </Chip>
@@ -230,19 +244,47 @@ function TaskEditor({
                 type="date"
                 aria-label="Pick a due date"
                 value={dueDate ?? ""}
-                onChange={(e) => setDueDate(e.target.value || null)}
+                onChange={(e) => pickDate(e.target.value || null)}
                 className="h-10 rounded-full border border-border-strong bg-card px-3 text-[16px] font-semibold text-ink-soft outline-none"
               />
               {dueDate && (
                 <button
                   type="button"
-                  onClick={() => setDueDate(null)}
+                  onClick={() => pickDate(null)}
                   className="h-10 px-2 text-[14px] font-bold text-green-soft"
                 >
                   Clear
                 </button>
               )}
             </div>
+            {dueDate &&
+              (dueTime === null ? (
+                <button
+                  type="button"
+                  onClick={() => setDueTime("09:00")}
+                  className="mt-1 flex min-h-11 items-center gap-2.5 text-[15px] font-bold text-green-soft"
+                >
+                  <Clock className="size-[18px]" />
+                  Add a time
+                </button>
+              ) : (
+                <div className="mt-2 flex items-center gap-2">
+                  <input
+                    type="time"
+                    aria-label="Due time"
+                    value={dueTime}
+                    onChange={(e) => e.target.value && setDueTime(e.target.value.slice(0, 5))}
+                    className="h-10 rounded-full border border-border-strong bg-card px-3 text-[16px] font-semibold text-ink-soft outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setDueTime(null)}
+                    className="h-10 px-2 text-[14px] font-bold text-green-soft"
+                  >
+                    Remove time
+                  </button>
+                </div>
+              ))}
           </Field>
 
           <Field icon={<Tag />} label="Category">

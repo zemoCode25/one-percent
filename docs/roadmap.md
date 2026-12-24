@@ -189,7 +189,7 @@ needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
       radii, AA tokens) and fix differences in `design/` first
 - [x] Prototype what it lacks: loading, empty and save-failed states, and the
       calendar with the mini session bar showing
-- [ ] Owner tries it at phone size and approves before any app UI is built
+- [x] Owner tries it at phone size and approves before any app UI is built
 
 **8A.1 Data** (migration `0002_calendar`, additive only)
 
@@ -272,7 +272,7 @@ needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
       repeat, color, notes. No reminder chips until 8B
 - [ ] Event details sheet with Edit and Delete; Delete takes two taps, and
       says "every occurrence" when the event repeats
-- [ ] Tasks open the existing task details sheet, which gains a due time,
+- [x] Tasks open the existing task details sheet, which gains a due time,
       instead of a second task sheet
 - [ ] Workout sheet: Start, Resume or Open Train
 

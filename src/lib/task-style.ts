@@ -1,5 +1,6 @@
 // Visual tokens and concise date/label helpers for Today's task cards and
 // pickers (prototype Impeccable v2). Pure — safe for both client and server.
+import { formatMinutes, toMinutes } from "./calendar";
 import { addDays } from "./day";
 import { formatDay } from "./due";
 import type { Priority } from "./todo-input";
@@ -100,11 +101,21 @@ export function createdAgeShort(createdDate: string, today: string): string {
 
 export type InlineDue = { text: string; tone: "overdue" | "soon" | "later" };
 
-/** Compact due label for task cards: "Due today", "Due tomorrow", "Overdue", "Due Thu 31 Dec". */
-export function dueInlineLabel(dueDate: string | null, today: string, done: boolean): InlineDue | null {
+/**
+ * Compact due label for task cards: "Due today", "Due 17:00" (today with a
+ * time), "Due tomorrow 9:00", "Overdue", "Due Thu 31 Dec".
+ */
+export function dueInlineLabel(
+  dueDate: string | null,
+  dueTime: string | null,
+  today: string,
+  done: boolean,
+): InlineDue | null {
   if (!dueDate) return null;
   if (dueDate < today && !done) return { text: "Overdue", tone: "overdue" };
-  if (dueDate === today) return { text: "Due today", tone: "soon" };
-  if (dueDate === addDays(today, 1)) return { text: "Due tomorrow", tone: "soon" };
-  return { text: `Due ${formatDay(dueDate)}`, tone: "later" };
+  const time = dueTime ? formatMinutes(toMinutes(dueTime)) : null;
+  if (dueDate === today) return { text: `Due ${time ?? "today"}`, tone: "soon" };
+  const at = time ? ` ${time}` : "";
+  if (dueDate === addDays(today, 1)) return { text: `Due tomorrow${at}`, tone: "soon" };
+  return { text: `Due ${formatDay(dueDate)}${at}`, tone: "later" };
 }
