@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   calendarHeading,
+  defaultEnd,
+  fromMinutes,
   itemPhase,
   itemsForDay,
   layoutDay,
   loadWindow,
   isLoaded,
   monthGrid,
-  nextHalfHour,
+  nextSlot,
   occursOn,
   parseCalendarParams,
   relativeDay,
@@ -267,8 +269,27 @@ describe("times", () => {
     assert.equal(toHM("09:05:00"), "09:05");
     assert.equal(toMinutes("23:59"), 1439);
   });
-  it("starts new events at the next half hour, with room for an hour", () => {
-    assert.deepEqual([nextHalfHour(600), nextHalfHour(629), nextHalfHour(1430)], [630, 630, 1380]);
+  it("starts new events at the next half hour, rolling over to tomorrow", () => {
+    const slot = (time: string, today = "2026-12-24") => {
+      const { date, start } = nextSlot({ today, minute: toMinutes(time) });
+      return `${date} ${fromMinutes(start)}`;
+    };
+    assert.equal(slot("00:00"), "2026-12-24 00:30");
+    assert.equal(slot("10:10"), "2026-12-24 10:30");
+    assert.equal(slot("10:30"), "2026-12-24 11:00");
+    assert.equal(slot("22:50"), "2026-12-24 23:00");
+    assert.equal(slot("23:10"), "2026-12-24 23:30");
+    assert.equal(slot("23:30"), "2026-12-25 00:00");
+    assert.equal(slot("23:59"), "2026-12-25 00:00");
+    // Month end, year end, and February with and without a 29th.
+    assert.equal(slot("23:45", "2026-11-30"), "2026-12-01 00:00");
+    assert.equal(slot("23:45", "2026-12-31"), "2027-01-01 00:00");
+    assert.equal(slot("23:45", "2028-02-28"), "2028-02-29 00:00");
+    assert.equal(slot("23:45", "2027-02-28"), "2027-03-01 00:00");
+  });
+  it("ends new events after they start, on the same day", () => {
+    assert.deepEqual([defaultEnd(0), defaultEnd(1380), defaultEnd(1410)], [60, 1439, 1439]);
+    for (let start = 0; start < 1440; start += 30) assert.ok(defaultEnd(start) > start && defaultEnd(start) < 1440);
   });
   it("counts down", () => {
     assert.deepEqual(

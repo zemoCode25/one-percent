@@ -82,7 +82,7 @@ export function AddTodoSheet({ raised = false }: { raised?: boolean }) {
               placeholder="What needs doing?"
               aria-label="Task title"
               autoComplete="off"
-              autoFocus
+              data-sheet-autofocus=""
               maxLength={LIMITS.title}
               enterKeyHint="done"
               className="min-w-0 flex-1 border-0 border-b border-hair bg-transparent pt-1 pb-4 text-task outline-none placeholder:text-muted-2 focus:border-b-2 focus:border-green focus:pb-[15px]"
