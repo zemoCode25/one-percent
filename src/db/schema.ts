@@ -14,6 +14,7 @@ import {
   pgTable,
   smallint,
   text,
+  time,
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
@@ -28,6 +29,8 @@ export const sessionStatusEnum = pgEnum("session_status", ["planned", "active", 
 export const priorityEnum = pgEnum("priority", ["low", "medium", "high"]);
 export const goalTypeEnum = pgEnum("goal_type", ["todos_completed", "workout_sessions"]);
 export const goalPeriodEnum = pgEnum("goal_period", ["week", "month"]);
+export const eventRepeatEnum = pgEnum("event_repeat", ["none", "daily", "weekly"]);
+export const eventColorEnum = pgEnum("event_color", ["sage", "stone", "sand", "mist"]);
 
 // Shared column helpers
 const id = () => integer().primaryKey().generatedAlwaysAsIdentity();
@@ -160,10 +163,43 @@ export const todos = pgTable(
     category: text(),
     priority: priorityEnum().notNull().default("medium"),
     dueDate: date({ mode: "string" }),
+    dueTime: time(), // local wall-clock time; null = any time that day
     completedAt: timestamptz(),
     createdAt: timestamptz().notNull().defaultNow(),
   },
-  (t) => [index("todos_completed_at_idx").on(t.completedAt)],
+  (t) => [
+    check("todos_due_time_needs_date_ck", sql`${t.dueTime} is null or ${t.dueDate} is not null`),
+    index("todos_completed_at_idx").on(t.completedAt),
+    index("todos_due_date_idx").on(t.dueDate), // calendar range
+  ],
+);
+
+/**
+ * Calendar events (Phase 8). Dates and times are local wall-clock values, so a
+ * daily 7:00 event stays at 7:00. Never counted in daily_activity.
+ */
+export const events = pgTable(
+  "events",
+  {
+    id: id(),
+    title: text().notNull(),
+    notes: text(),
+    date: date({ mode: "string" }).notNull(), // first (or only) day
+    startTime: time(), // null = all day
+    endTime: time(), // null = all day
+    repeat: eventRepeatEnum().notNull().default("none"),
+    color: eventColorEnum().notNull().default("sage"),
+    createdAt: timestamptz().notNull().defaultNow(),
+  },
+  (t) => [
+    // Both null, or both set with the end later the same day. Written out in
+    // full because a CHECK passes when its result is null.
+    check(
+      "events_times_ck",
+      sql`(${t.startTime} is null and ${t.endTime} is null) or (${t.startTime} is not null and ${t.endTime} is not null and ${t.endTime} > ${t.startTime})`,
+    ),
+    index("events_date_idx").on(t.date),
+  ],
 );
 
 export const goals = pgTable("goals", {

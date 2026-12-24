@@ -89,7 +89,7 @@ owner — not multi-tenant.
 - **Rest days are explicit data**, driven by the weekly schedule, so the grid
   renders them as neutral cells rather than gaps that read as failure.
 
-## Data model (9 tables, Drizzle)
+## Data model (10 tables, Drizzle)
 
 No `user_id` on any table (see above). Full column types, constraints,
 indexes and enums are in `docs/schema.md`; keep it and this summary in step.
@@ -117,8 +117,12 @@ indexes and enums are in `docs/schema.md`; keep it and this summary in step.
 - **`workout_sets`** — `id, session_id, exercise_id, set_index, reps,
   weight_kg, rest_seconds, distance, feeling (1-5), to_failure,
   side ('left'|'right'|null), created_at`
-- **`todos`** — `id, title, notes, category, priority, due_date, completed_at,
-  created_at`
+- **`todos`** — `id, title, notes, category, priority, due_date, due_time,
+  completed_at, created_at` — `due_time` needs a `due_date`
+- **`events`** — calendar events; never count toward the streak or goals.
+  `id, title, notes, date, start_time, end_time, repeat
+  ('none'|'daily'|'weekly'), color ('sage'|'stone'|'sand'|'mist'),
+  created_at` — null times mean all day; edits affect every occurrence
 - **`goals`** — `id, type ('todos_completed'|'workout_sessions'),
   period ('week'|'month'), target, active`
 - **`daily_activity`** — denormalized rollup for the grid and streak.
