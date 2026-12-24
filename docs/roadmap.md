@@ -193,7 +193,7 @@ needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
 
 **8A.1 Data** (migration `0002_calendar`, additive only)
 
-- [ ] `events` table:
+- [x] `events` table:
 
       | Column | Type | Null | Default | Notes |
       | ------ | ---- | ---- | ------- | ----- |
@@ -209,9 +209,9 @@ needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
 
       `CHECK`: both times null, or both set with `end_time > start_time`.
       Index on `(date)`
-- [ ] `todos.due_time` (`time`, nullable). `CHECK`: needs a `due_date`.
+- [x] `todos.due_time` (`time`, nullable). `CHECK`: needs a `due_date`.
       Index on `(due_date)`
-- [ ] Update `docs/schema.md` and the `AGENTS.md` data model in the same
+- [x] Update `docs/schema.md` and the `AGENTS.md` data model in the same
       commit; apply to Neon `dev` only
 
 **8A.2 Pure logic** (`src/lib/calendar.ts`, `src/lib/event-input.ts`)

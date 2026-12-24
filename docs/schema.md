@@ -12,7 +12,7 @@ in `AGENTS.md` ("Data model") in step.
   schema (9 tables, from the Neon Auth feature the Vercel integration
   turns on). It is not ours: unused, not in our migrations, leave it alone.
 - Single user: no `user_id` column anywhere.
-- 9 tables. Snake_case column names in the database.
+- 10 tables. Snake_case column names in the database.
 
 ## Conventions
 
@@ -20,6 +20,7 @@ in `AGENTS.md` ("Data model") in step.
 | ----- | ------ | --- |
 | Primary keys | `integer`, generated always as identity | Single user, no need for UUIDs; small and ordered |
 | Timestamps | `timestamp with time zone`, default `now()` | Stored in UTC; day boundaries use `APP_TIMEZONE` (Q11) |
+| Times of day | `time` | Events and due times are local wall-clock values; read back as `HH:MM:SS`, shortened by `toHM()` in `src/lib/calendar.ts` |
 | Calendar days | `date` | The streak, grid and today's plan are about local days, not instants |
 | Weights | `numeric(6,2)`, kg | Exact for 2.5 / 1 kg steps (no float drift); display unit is a preference |
 | Rest | `integer` seconds | The UI types minutes; store seconds |
@@ -39,6 +40,8 @@ in `AGENTS.md` ("Data model") in step.
 | `priority` | `low`, `medium`, `high` | `todos.priority` |
 | `goal_type` | `todos_completed`, `workout_sessions` | `goals.type` |
 | `goal_period` | `week`, `month` | `goals.period` |
+| `event_repeat` | `none`, `daily`, `weekly` | `events.repeat` |
+| `event_color` | `sage`, `stone`, `sand`, `mist` | `events.color` |
 
 ## How the workout tables fit together
 
@@ -189,10 +192,33 @@ One logged set.
 | `category` | text | yes | | free text (Work, Personal, …) |
 | `priority` | `priority` | no | `'medium'` | |
 | `due_date` | date | yes | | |
+| `due_time` | time | yes | | local time; null = any time that day |
 | `completed_at` | timestamptz | yes | | null = open |
 | `created_at` | timestamptz | no | `now()` | |
 
+- `CHECK`: `due_time` needs a `due_date`.
 - Index on `(completed_at)` for the trend chart.
+- Index on `(due_date)` for the calendar.
+
+### `events`
+
+Calendar events. They never count toward the streak, grid or goals. An edit or
+delete applies to every occurrence of a repeating event.
+
+| Column | Type | Null | Default | Notes |
+| ------ | ---- | ---- | ------- | ----- |
+| `id` | integer identity | no | | PK |
+| `title` | text | no | | |
+| `notes` | text | yes | | |
+| `date` | date | no | | first (or only) day |
+| `start_time` | time | yes | | null = all day |
+| `end_time` | time | yes | | null = all day |
+| `repeat` | `event_repeat` | no | `'none'` | no end date |
+| `color` | `event_color` | no | `'sage'` | |
+| `created_at` | timestamptz | no | `now()` | |
+
+- `CHECK`: both times null, or both set with `end_time > start_time`.
+- Index on `(date)`.
 
 ### `goals`
 
@@ -282,10 +308,12 @@ would overwrite the dev URLs with production's).
 | Would add | Waiting on |
 | --------- | ---------- |
 | `settings` table (kg/lb, theme) | Q12; kg/lb lives in the `op_unit` cookie (`src/lib/prefs.ts`) |
-| `events`, `todos.due_time` | Phase 8A (`docs/roadmap.md`) |
 | `event_reminders`, `reminder_deliveries`, `push_subscriptions` | Phase 8B (`docs/roadmap.md`) |
 
 ## Change log
+
+- **2026-12-25:** added `events` and `todos.due_time` for the calendar
+  (migration `0002_calendar`, additive only). 9 → 10 tables.
 
 - **2026-12-20:** `daily_activity.intensity` became a generated column
   (migration `0001_intensity_generated`: drop + re-add, then the CHECK
