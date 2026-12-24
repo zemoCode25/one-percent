@@ -43,6 +43,20 @@ long-lived decisions and ruled-out ideas live in
   check before marking it done. 29/29 unit tests,
   tsc, eslint and `next build` clean; Chrome checks against Neon `dev` pass at
   390, 360 and 320 px, plus a run against the production build.
+- **Phase 8A follow-up fixes:** merged to `main` from `fix/calendar-review`
+  and deployed (`debfda2`, 2026-12-25; 39/39 unit tests, tsc, eslint and
+  `next build` clean).
+  - Sheets no longer jump when the Android keyboard opens (`499977b`):
+    **confirmed by the owner on their phone.** iOS keeps vaul's own keyboard
+    handling and is untested.
+  - Overdue tasks stay in Up next, late-night events get a suggested time that
+    hasn't passed, repeated calendar link parameters are read the same way
+    everywhere, and the screen refreshes when the day changes. Awaiting the
+    owner's phone check.
+  - Three corrections from `fix/calendar-review-followup`, also merged and
+    deployed (`6df5932`): a task finished in its own sheet still shows as done
+    past midnight, a 23:30 event gets its full hour back when moved, and a
+    missing `APP_TIMEZONE` no longer breaks the build or hides the tab bar.
 - **Phase 8B — Push reminders:** **skipped** by the owner (2026-12-25). The plan
   stays in [docs/roadmap.md](docs/roadmap.md); don't start it without asking.
 
@@ -52,9 +66,10 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** none; `feat/calendar` is merged.
+- **Branch:** none; `feat/calendar`, `fix/calendar-review` and
+  `fix/calendar-review-followup` are merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
-  (migrated through `0001_intensity_generated` and seeded).
+  (migrated through `0002_calendar` and seeded).
 - **Local (`dev`):** `.env.development.local` points `DATABASE_URL` /
   `DATABASE_URL_UNPOOLED` at Neon `dev` (migrated through
   `0002_calendar` and seeded; test rows removed after the 8A checks).
@@ -92,5 +107,11 @@ long-lived decisions and ruled-out ideas live in
    sort dropdown, split tap-to-edit, Train & Active Session) on the phone at
    https://one-percent-cyan.vercel.app, then confirm Phases 6 & 7 done.
 3. **Phase 8A phone check** — Add, edit and delete one-off and repeating events,
-   look at all four views, and check a task off from the calendar. Then confirm
-   Phase 8A done.
+   look at all four views, check a task off from the calendar, and look at the
+   follow-up fixes above (the keyboard fix is already confirmed). Then confirm
+   Phase 8A done. Checks for the fixes:
+   - [ ] Let a timed task go past its due time with nothing else left today: Up
+         next shows it as "Overdue".
+   - [ ] Tap + on the calendar after 23:30: it suggests tomorrow at 0:00.
+   - [ ] Leave the app open overnight: in the morning it shows the new day
+         without a manual reload.
