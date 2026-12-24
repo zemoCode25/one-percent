@@ -4,6 +4,7 @@
 //
 // Dates are local YYYY-MM-DD strings; times are minutes since local midnight.
 import { addDays, dayOfWeek, isRealDate } from "./day";
+import { formatDay } from "./due";
 import type { TodayTodo } from "./todos";
 import { SPLIT_LABEL, type Schedule, type Split } from "./training";
 
@@ -62,15 +63,15 @@ export type CalendarData = {
 /** The current local day and minute. */
 export type Now = { today: string; minute: number };
 
-type Timing = { start: number; end: number } | { start: null; end: null };
-export type CalendarItem = { key: string; date: string; title: string } & Timing &
-  (
-    | { kind: "event"; event: CalendarEvent }
-    | { kind: "task"; todo: TodayTodo }
-    | { kind: "split"; split: Split | null; done: boolean }
-    | { kind: "work"; session: CalendarSession }
-  );
-export type TimedItem = CalendarItem & { start: number; end: number };
+type Timed = { start: number; end: number };
+type Untimed = { start: null; end: null };
+export type CalendarItem = { key: string; date: string; title: string } & (
+  | ({ kind: "event"; event: CalendarEvent } & (Timed | Untimed))
+  | ({ kind: "task"; todo: TodayTodo } & (Timed | Untimed))
+  | ({ kind: "split"; split: Split | null; done: boolean } & Untimed)
+  | ({ kind: "work"; session: CalendarSession } & Timed)
+);
+export type TimedItem = Extract<CalendarItem, Timed>;
 
 // ───────── Times ─────────
 
@@ -97,12 +98,6 @@ export function formatMinutes(minutes: number): string {
 
 export function formatTimeRange(start: number, end: number): string {
   return `${formatMinutes(start)}–${formatMinutes(end)}`;
-}
-
-/** The half-hour slot a tap falls in (0–1 down the day), at most 23:00. */
-export function slotAt(fraction: number): number {
-  const slot = Math.floor((fraction * DAY_MINUTES) / SLOT_MINUTES) * SLOT_MINUTES;
-  return Math.min(DAY_MINUTES - 60, Math.max(0, slot));
 }
 
 /** The next half hour after now, at most 23:00. */
@@ -385,5 +380,5 @@ export function calendarHeading(view: CalendarView, date: string, today: string)
 export function relativeDay(date: string, today: string, style: "title" | "lower" = "title"): string {
   const near = { "0": "Today", "1": "Tomorrow", "-1": "Yesterday" }[String(daysBetween(today, date))];
   if (near) return style === "lower" ? near.toLowerCase() : near;
-  return `${weekdayShort(date)} ${dayNumber(date)} ${format(date, { month: "short" })}`;
+  return formatDay(date);
 }
