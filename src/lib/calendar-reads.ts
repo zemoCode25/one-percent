@@ -1,0 +1,78 @@
+// Reads for the Calendar screen and Today's "Up next" card: events, tasks by
+// due date, sessions and the weekly schedule for a span of days, in one round
+// trip whatever the span. Server-only.
+import "server-only";
+import { and, asc, between, inArray, lte, ne, or } from "drizzle-orm";
+import { getDb } from "@/db";
+import { events, todos, workoutSchedule, workoutSessions } from "@/db/schema";
+import { LAST_MINUTE, toHM, type CalendarData } from "./calendar";
+import { appTimeZone, localDate, localMinutes } from "./day";
+import { toTodayTodo, todoColumns } from "./todos";
+import type { Schedule } from "./training";
+
+export async function getCalendarRange(from: string, to: string): Promise<CalendarData> {
+  const tz = appTimeZone();
+  const db = getDb();
+  const [eventRows, todoRows, sessionRows, scheduleRows] = await db.batch([
+    db
+      .select({
+        id: events.id,
+        title: events.title,
+        notes: events.notes,
+        date: events.date,
+        startTime: events.startTime,
+        endTime: events.endTime,
+        repeat: events.repeat,
+        color: events.color,
+      })
+      .from(events)
+      // Repeating events have no end, so any that started by the last day count.
+      .where(or(between(events.date, from, to), and(ne(events.repeat, "none"), lte(events.date, to))))
+      .orderBy(asc(events.date), asc(events.id)),
+    db.select(todoColumns).from(todos).where(between(todos.dueDate, from, to)).orderBy(asc(todos.id)),
+    db
+      .select({
+        id: workoutSessions.id,
+        date: workoutSessions.date,
+        split: workoutSessions.split,
+        status: workoutSessions.status,
+        startedAt: workoutSessions.startedAt,
+        endedAt: workoutSessions.endedAt,
+      })
+      .from(workoutSessions)
+      .where(and(between(workoutSessions.date, from, to), inArray(workoutSessions.status, ["active", "done"])))
+      .orderBy(asc(workoutSessions.id)),
+    db.select().from(workoutSchedule),
+  ]);
+
+  // A session finished after midnight still ends on the day it belongs to.
+  const minuteOn = (date: string, at: Date) => (localDate(tz, at) > date ? LAST_MINUTE : localMinutes(tz, at));
+
+  const schedule: Schedule = Array(7).fill(null);
+  for (const row of scheduleRows) schedule[row.dayOfWeek] = row.split;
+
+  return {
+    from,
+    to,
+    events: eventRows.map((e) => ({
+      ...e,
+      startTime: e.startTime && toHM(e.startTime),
+      endTime: e.endTime && toHM(e.endTime),
+    })),
+    todos: todoRows.map((row) => toTodayTodo(row, tz)),
+    sessions: sessionRows.flatMap(({ startedAt, endedAt, status, ...s }) =>
+      startedAt
+        ? [
+            {
+              ...s,
+              active: status === "active",
+              start: minuteOn(s.date, startedAt),
+              end: status === "active" || !endedAt ? null : minuteOn(s.date, endedAt),
+            },
+          ]
+        : [],
+    ),
+    schedule,
+  };
+}
+

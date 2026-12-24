@@ -28,6 +28,7 @@ async function write(label: string, run: () => Promise<unknown>): Promise<Settin
   // Train, Today's split card and both progress pages read these settings.
   revalidatePath("/train");
   revalidatePath("/");
+  revalidatePath("/calendar");
   revalidatePath("/tasks/progress");
   revalidatePath("/train/progress");
   return { ok: true };

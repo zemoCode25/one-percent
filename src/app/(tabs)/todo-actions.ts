@@ -35,6 +35,7 @@ async function write(label: string, run: () => Promise<unknown>): Promise<TodoRe
     return { ok: false, error: SAVE_FAILED };
   }
   revalidatePath("/");
+  revalidatePath("/calendar");
   revalidatePath("/tasks/progress");
   return { ok: true };
 }
@@ -51,7 +52,7 @@ export async function createTodo(_prev: CreateTodoState, form: FormData): Promis
 
 /**
  * For useActionState in the task sheet: saves title, category, priority, due
- * date and notes. Never touches completed_at, so the streak and grid (and
+ * date and time, and notes. Never touches completed_at, so the streak and grid (and
  * daily_activity) are unaffected by an edit.
  */
 export async function updateTodo(_prev: UpdateTodoState, form: FormData): Promise<UpdateTodoState> {
