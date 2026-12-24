@@ -1,4 +1,4 @@
-import { ChevronLeft } from "lucide-react";
+import { CalendarDays, ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -9,12 +9,15 @@ import type { ReactNode } from "react";
 export function Screen({
   title,
   eyebrow,
+  eyebrowHref,
   action,
   back,
   children,
 }: {
   title: string;
   eyebrow?: string;
+  /** Makes the eyebrow a link (Today's date opens the calendar). */
+  eyebrowHref?: "/calendar";
   action?: ReactNode;
   back?: { href: "/" | "/train"; label: string };
   children?: ReactNode;
@@ -32,7 +35,19 @@ export function Screen({
       )}
       <header className="mb-4 flex items-end justify-between gap-4">
         <div>
-          {eyebrow && <p className="mb-1 text-eyebrow text-muted-foreground uppercase">{eyebrow}</p>}
+          {eyebrow &&
+            (eyebrowHref ? (
+              <Link
+                href={eyebrowHref}
+                aria-label={`${eyebrow}. Open the calendar`}
+                className="relative mb-1 inline-flex items-center gap-1.5 text-eyebrow text-muted-foreground uppercase after:absolute after:-inset-x-2 after:-inset-y-3.5"
+              >
+                <CalendarDays className="size-3.5" strokeWidth={2.1} aria-hidden />
+                {eyebrow}
+              </Link>
+            ) : (
+              <p className="mb-1 text-eyebrow text-muted-foreground uppercase">{eyebrow}</p>
+            ))}
           <h1 className="text-title">{title}</h1>
         </div>
         {action}
