@@ -137,8 +137,10 @@ still shows while a session runs.
   off; a **›** button on its right edge (or press-and-hold) opens the task
   details sheet (13).
 - **Up next** card under the split card: the next timed event or task today,
-  with a tint bar and "in 19 min". It shows a lime "Now" pill while the item
-  is happening. Tapping it opens Calendar.
+  with a tint bar and "in 19 min". An event happening now comes first, with a
+  lime "Now" pill; then whatever starts next; then, once nothing else is left,
+  the oldest unfinished task with a red "Overdue" pill, until it's done or the
+  day ends. Tapping it opens Calendar.
 - The date eyebrow is tappable and opens Calendar on today.
 - **FAB** (lime, bottom-right) opens Add Todo. It moves up above the mini
   session bar when a session is running.
@@ -326,6 +328,8 @@ still shows while a session runs.
   in a fixed footer, disabled until there's a title and the end is after the
   start. If saving fails, the sheet stays open with the message above the
   button. Moving the start keeps the event's length.
+- **+** suggests the next half hour today (at 23:30 or later, tomorrow at
+  0:00), or 9:00 on any other day, for one hour but never past 23:59.
 - Reminder chips, bells and the notification settings are hidden until 8B
   (the prototype's "Show reminders" switch).
 - A task created here is saved as a `todo` with `due_date` (+ `due_time`), so
