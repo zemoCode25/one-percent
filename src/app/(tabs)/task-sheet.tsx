@@ -113,6 +113,7 @@ function TaskEditor({
     <form action={formAction} className="flex min-h-0 flex-1 flex-col">
       <input type="hidden" name="id" value={todo.id} />
       <input type="hidden" name="dueDate" value={dueDate ?? ""} />
+      <input type="hidden" name="dueTime" value={(dueDate && todo.dueTime) ?? ""} />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-gutter pb-5">
         {/* Status, when it was added, close */}

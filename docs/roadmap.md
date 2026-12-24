@@ -233,17 +233,17 @@ needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
 
 **8A.3 Reads and actions**
 
-- [ ] `getCalendarRange(from, to)` (`src/lib/calendar-reads.ts`): events in
+- [x] `getCalendarRange(from, to)` (`src/lib/calendar-reads.ts`): events in
       range plus repeating ones that started earlier, tasks by `due_date`,
       done and active sessions, and the weekly schedule. Fixed number of
       queries, not one per day
-- [ ] `createEvent`, `updateEvent`, `deleteEvent`
+- [x] `createEvent`, `updateEvent`, `deleteEvent`
       (`src/app/(tabs)/calendar/event-actions.ts`): `requireAuth()`,
       validation, failures returned as results like `todo-actions.ts`
-- [ ] `createTodo` / `updateTodo` accept `dueTime`; clearing the date clears
+- [x] `createTodo` / `updateTodo` accept `dueTime`; clearing the date clears
       the time. The existing task sheet must send `dueTime` too, or saving
       there would silently erase it
-- [ ] Todo, session and schedule actions also revalidate `/calendar`
+- [x] Todo, session and schedule actions also revalidate `/calendar`
 
 **8A.4 Calendar screen** (`/calendar`)
 

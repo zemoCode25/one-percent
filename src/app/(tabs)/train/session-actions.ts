@@ -67,6 +67,7 @@ export async function updateTodayPlan(splitInput: unknown, itemsInput: unknown):
       }
       revalidatePath("/train");
       revalidatePath("/");
+      revalidatePath("/calendar");
       return { ok: true };
     }
 
@@ -106,6 +107,7 @@ export async function updateTodayPlan(splitInput: unknown, itemsInput: unknown):
 
   revalidatePath("/train");
   revalidatePath("/");
+  revalidatePath("/calendar");
   return { ok: true };
 }
 
@@ -141,6 +143,7 @@ export async function startSession(splitInput: unknown): Promise<StartSessionRes
     if (activeRows[0]) {
       revalidatePath("/train");
       revalidatePath("/");
+      revalidatePath("/calendar");
       return { ok: true, sessionId: activeRows[0].id };
     }
 
@@ -159,6 +162,7 @@ export async function startSession(splitInput: unknown): Promise<StartSessionRes
         .where(eq(workoutSessions.id, planned.id));
       revalidatePath("/train");
       revalidatePath("/");
+      revalidatePath("/calendar");
       return { ok: true, sessionId: planned.id };
     }
 
@@ -194,6 +198,7 @@ export async function startSession(splitInput: unknown): Promise<StartSessionRes
 
     revalidatePath("/train");
     revalidatePath("/");
+    revalidatePath("/calendar");
     return { ok: true, sessionId: created.id };
   } catch (error) {
     console.error("[sessions] startSession failed", error);
@@ -341,6 +346,7 @@ export async function closeSession(sessionIdInput: unknown): Promise<CloseSessio
     if (!session || session.status !== "active") {
       revalidatePath("/train");
       revalidatePath("/");
+      revalidatePath("/calendar");
       revalidatePath("/tasks/progress");
       revalidatePath("/train/progress");
       return { ok: true, discarded: false, setCount: 0 };
@@ -355,6 +361,7 @@ export async function closeSession(sessionIdInput: unknown): Promise<CloseSessio
       await db.delete(workoutSessions).where(eq(workoutSessions.id, sessionId));
       revalidatePath("/train");
       revalidatePath("/");
+      revalidatePath("/calendar");
       revalidatePath("/tasks/progress");
       revalidatePath("/train/progress");
       return { ok: true, discarded: true, setCount: 0 };
@@ -371,6 +378,7 @@ export async function closeSession(sessionIdInput: unknown): Promise<CloseSessio
 
     revalidatePath("/train");
     revalidatePath("/");
+    revalidatePath("/calendar");
     revalidatePath("/tasks/progress");
     revalidatePath("/train/progress");
     return { ok: true, discarded: false, setCount };
