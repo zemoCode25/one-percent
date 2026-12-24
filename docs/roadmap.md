@@ -270,11 +270,11 @@ needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
 - [x] New event / task sheet from the + button (next half hour) or an empty
       slot (that time). Event/Task toggle, date chips, all-day switch, times,
       repeat, color, notes. No reminder chips until 8B
-- [ ] Event details sheet with Edit and Delete; Delete takes two taps, and
+- [x] Event details sheet with Edit and Delete; Delete takes two taps, and
       says "every occurrence" when the event repeats
 - [x] Tasks open the existing task details sheet, which gains a due time,
       instead of a second task sheet
-- [ ] Workout sheet: Start, Resume or Open Train
+- [x] Workout sheet: Start, Resume or Open Train
 
 **8A.6 Today and merge**
 
