@@ -6,7 +6,8 @@ import { calendarHref, formatMinutes, itemsForDay, untilLabel, upNext, type Cale
 import { EVENT_BAR } from "@/lib/event-style";
 import { cn } from "@/lib/utils";
 
-// Today's next timed event or task, counting down. Hidden when nothing's left.
+// Today's next timed event or task, counting down, or a task that's overdue.
+// Hidden when nothing's left.
 // Tapping it opens the calendar on today.
 export function UpNextCard({
   data,
@@ -18,9 +19,9 @@ export function UpNextCard({
   initialNow: number;
 }) {
   const now = useNow(timeZone, initialNow);
-  const item = upNext(itemsForDay(data, now.today, now).timed, now.minute);
-  if (!item) return null;
-  const live = item.start <= now.minute;
+  const next = upNext(itemsForDay(data, now.today, now).timed, now.minute);
+  if (!next) return null;
+  const { item, state } = next;
 
   return (
     <Link
@@ -31,7 +32,7 @@ export function UpNextCard({
         aria-hidden
         className={cn(
           "min-h-[34px] w-1 flex-none self-stretch rounded-full",
-          live
+          state === "now"
             ? "bg-lime"
             : item.kind === "event"
               ? EVENT_BAR[item.event.color]
@@ -45,10 +46,12 @@ export function UpNextCard({
       <span
         className={cn(
           "flex-none text-[14px] font-bold",
-          live ? "rounded-full bg-lime px-2.5 py-1 text-green" : "text-muted-foreground",
+          state === "later" ? "text-muted-foreground" : "rounded-full px-2.5 py-1",
+          state === "now" && "bg-lime text-green",
+          state === "overdue" && "bg-danger-tint text-destructive",
         )}
       >
-        {untilLabel(item.start, now.minute)}
+        {state === "overdue" ? "Overdue" : untilLabel(item.start, now.minute)}
       </span>
     </Link>
   );

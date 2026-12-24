@@ -286,13 +286,28 @@ export function itemPhase(item: CalendarItem, now: Now): "past" | "live" | null 
   return item.start <= now.minute ? "live" : null;
 }
 
-/** Today's next event or open task: the one on now, else the next to start. */
-export function upNext(timed: TimedItem[], minute: number): TimedItem | null {
-  return (
-    timed.find(
-      (item) => item.kind !== "work" && !(item.kind === "task" && item.todo.done) && item.end > minute,
-    ) ?? null
-  );
+export type UpNext = { item: TimedItem; state: "now" | "later" | "overdue" };
+
+/**
+ * What Today's card shows, from a day's items sorted by start: an event on
+ * now, else the next event or open task to start, else the oldest task that's
+ * overdue. A task has no length here (its box on the grid is only drawn with
+ * one), so it stays until it's done or the day ends.
+ */
+export function upNext(timed: TimedItem[], minute: number): UpNext | null {
+  let next: UpNext | null = null;
+  let overdue: UpNext | null = null;
+  for (const item of timed) {
+    if (item.kind === "work" || (item.kind === "task" && item.todo.done)) continue;
+    if (item.kind === "event" && item.start <= minute) {
+      if (item.end > minute) return { item, state: "now" };
+    } else if (item.start >= minute) {
+      next ??= { item, state: item.start === minute ? "now" : "later" };
+    } else {
+      overdue ??= { item, state: "overdue" };
+    }
+  }
+  return next ?? overdue;
 }
 
 // ───────── Overlap layout ─────────

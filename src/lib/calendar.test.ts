@@ -72,6 +72,10 @@ const box = (start: string, end: string, id = 1): TimedItem => ({
   end: toMinutes(end),
   event: event({ id }),
 });
+const next = (items: TimedItem[], minute: number) => {
+  const found = upNext(items, minute);
+  return found && [found.item.key, found.state];
+};
 const shape = (items: TimedItem[]) => layoutDay(items).map((b) => [b.col, b.cols, b.span]);
 
 describe("repeating events", () => {
@@ -262,8 +266,40 @@ describe("times", () => {
       "2026-12-24",
       now,
     );
-    assert.equal(upNext(timed, 599)?.key, "event:1:2026-12-24");
-    assert.equal(upNext(timed, 600)?.key, "event:2:2026-12-24");
-    assert.equal(upNext(timed, 720), null);
+    assert.deepEqual(next(timed, 599), ["event:1:2026-12-24", "now"]);
+    assert.deepEqual(next(timed, 600), ["event:2:2026-12-24", "later"]);
+    assert.equal(next(timed, 720), null);
+  });
+  it("keeps an unfinished task until the day ends, behind events on now or still to come", () => {
+    const { timed } = itemsForDay(
+      data({
+        events: [event({ id: 1, startTime: "10:00", endTime: "11:00" }), event({ id: 2, startTime: "14:00", endTime: "15:00" })],
+        todos: [todo({ id: 3, dueTime: "09:00" }), todo({ id: 4, dueTime: "09:30" }), todo({ id: 5, dueTime: "12:00" })],
+      }),
+      "2026-12-24",
+      now,
+    );
+    assert.deepEqual(next(timed, 540), ["task:3", "now"]); // the minute it's due
+    assert.deepEqual(next(timed, 580), ["event:1:2026-12-24", "later"]); // 3 and 4 overdue
+    assert.deepEqual(next(timed, 600), ["event:1:2026-12-24", "now"]);
+    assert.deepEqual(next(timed, 660), ["task:5", "later"]);
+    assert.deepEqual(next(timed, 721), ["event:2:2026-12-24", "later"]);
+    assert.deepEqual(next(timed, 900), ["task:3", "overdue"]); // oldest first
+    assert.deepEqual(next(timed, 1439), ["task:3", "overdue"]);
+  });
+  it("puts an event on now before a task due this minute", () => {
+    const { timed } = itemsForDay(
+      data({ events: [event({ startTime: "10:00", endTime: "11:00" })], todos: [todo({ id: 3, dueTime: "10:00" })] }),
+      "2026-12-24",
+      now,
+    );
+    assert.deepEqual(next(timed, 600), ["event:1:2026-12-24", "now"]);
+  });
+  it("drops an overdue task once it's done, but still draws it half an hour tall", () => {
+    const day = (done: boolean) =>
+      itemsForDay(data({ todos: [todo({ id: 3, dueTime: "09:00", done })] }), "2026-12-24", now).timed;
+    assert.deepEqual(next(day(false), 600), ["task:3", "overdue"]);
+    assert.equal(next(day(true), 600), null);
+    assert.equal(day(false)[0].end - day(false)[0].start, 30);
   });
 });
