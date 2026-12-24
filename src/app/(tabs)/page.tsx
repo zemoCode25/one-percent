@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Screen } from "@/components/screen";
 import { getActivity } from "@/lib/activity-reads";
-import { appTimeZone, formatEyebrowDate } from "@/lib/day";
+import { getCalendarRange } from "@/lib/calendar-reads";
+import { appTimeZone, formatEyebrowDate, localDate } from "@/lib/day";
 import { buildGrid } from "@/lib/grid";
 import { requireAuth } from "@/lib/session";
 import { getTodayWorkoutStatus } from "@/lib/session-reads";
@@ -12,20 +13,24 @@ import { AddTodoSheet } from "./add-todo-sheet";
 import { SplitCard } from "./split-card";
 import { TaskList } from "./task-list";
 import { TodayCard } from "./today-card";
+import { UpNextCard } from "./up-next-card";
 
 export const metadata: Metadata = { title: "Today" };
 
 // Today: date eyebrow, title, the Today card, today's split from the weekly
-// schedule (with active/done states), the task list and the Add Todo FAB/sheet.
+// schedule (with active/done states), what's up next, the task list and the Add Todo FAB/sheet.
 export default async function TodayPage() {
   // Also makes the page dynamic (it reads the session cookie), so the data is
   // fetched per request instead of being frozen at build time.
   await requireAuth();
   const now = new Date();
-  const [todos, activity, training] = await Promise.all([
+  const timeZone = appTimeZone();
+  const today = localDate(timeZone, now);
+  const [todos, activity, training, calendar] = await Promise.all([
     getTodayTodos(now),
     getActivity(now),
     getTrainingSetup(now),
+    getCalendarRange(today, today),
   ]);
   const split = training.schedule[training.todayDow];
   const workout = await getTodayWorkoutStatus(split, now);
@@ -33,7 +38,7 @@ export default async function TodayPage() {
   const exerciseCount = split ? (workout.plannedActiveCount ?? training.programs[split].length) : 0;
 
   return (
-    <Screen title="Today" eyebrow={formatEyebrowDate(appTimeZone(), now)}>
+    <Screen title="Today" eyebrow={formatEyebrowDate(timeZone, now)} eyebrowHref="/calendar">
       <TodayCard
         done={todos.filter((t) => t.done).length}
         total={todos.length}
@@ -48,6 +53,7 @@ export default async function TodayPage() {
         doneToday={workout.doneToday}
         initialNow={now.getTime()}
       />
+      <UpNextCard data={calendar} timeZone={timeZone} initialNow={now.getTime()} />
       <TaskList todos={todos} today={activity.today} />
       <AddTodoSheet raised={workout.activeSession !== null} />
     </Screen>

@@ -278,9 +278,9 @@ needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
 
 **8A.6 Today and merge**
 
-- [ ] "Up next" card under the split card: next timed event or open task
+- [x] "Up next" card under the split card: next timed event or open task
       today, "Now" while it's happening, hidden when there's nothing left
-- [ ] The date line on Today opens the calendar on today; timed tasks show
+- [x] The date line on Today opens the calendar on today; timed tasks show
       their time in the list
 - [ ] Update `AGENTS.md` (3 tabs, Calendar screen) and the `tab-bar.tsx`
       comment
