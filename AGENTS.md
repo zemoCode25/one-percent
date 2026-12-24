@@ -252,6 +252,7 @@ animations. iOS safe-area padding on the tab bar.
   `scripts/predeploy.ts` (production only: migrate, then seed if empty), then
   `next build`
 - `npx tsc --noEmit`: typecheck
+- `npm test`: unit tests (`src/**/*.test.ts`, Node's runner through `tsx`)
 - `npm run lint`: ESLint (warnings from `design/*.js` are the prototype, not
   app code)
 - `npm run db:generate -- --name <name>`: new migration in `drizzle/` from

@@ -1,0 +1,271 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  calendarHeading,
+  itemPhase,
+  itemsForDay,
+  layoutDay,
+  loadWindow,
+  isLoaded,
+  monthGrid,
+  nextHalfHour,
+  occursOn,
+  parseCalendarParams,
+  relativeDay,
+  shiftMonth,
+  slotAt,
+  stepDate,
+  toHM,
+  toMinutes,
+  untilLabel,
+  upNext,
+  VIEWS,
+  viewRange,
+  weekOf,
+  type CalendarData,
+  type CalendarEvent,
+  type TimedItem,
+} from "./calendar";
+import { addDays, dayOfWeek, localMinutes } from "./day";
+import type { TodayTodo } from "./todos";
+
+const event = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
+  id: 1,
+  title: "Event",
+  notes: null,
+  date: "2026-12-24",
+  startTime: "09:00",
+  endTime: "10:00",
+  repeat: "none",
+  color: "sage",
+  ...over,
+});
+const todo = (over: Partial<TodayTodo> = {}): TodayTodo => ({
+  id: 1,
+  title: "Task",
+  category: null,
+  priority: "medium",
+  dueDate: "2026-12-24",
+  dueTime: null,
+  notes: null,
+  done: false,
+  doneDate: null,
+  createdDate: "2026-12-20",
+  ...over,
+});
+// Sunday first: rest, upper, lower, upper, rest, upper, lower.
+const data = (over: Partial<CalendarData> = {}): CalendarData => ({
+  from: "2026-11-30",
+  to: "2027-01-20",
+  events: [],
+  todos: [],
+  sessions: [],
+  schedule: [null, "upper", "lower", "upper", null, "upper", "lower"],
+  ...over,
+});
+const now = { today: "2026-12-24", minute: 600 }; // a Thursday, 10:00
+const box = (start: string, end: string, id = 1): TimedItem => ({
+  kind: "event",
+  key: `event:${id}`,
+  date: "2026-12-24",
+  title: "Box",
+  start: toMinutes(start),
+  end: toMinutes(end),
+  event: event({ id }),
+});
+const shape = (items: TimedItem[]) => layoutDay(items).map((b) => [b.col, b.cols, b.span]);
+
+describe("repeating events", () => {
+  it("shows a one-off event on its day only", () => {
+    assert.equal(occursOn(event(), "2026-12-24"), true);
+    assert.equal(occursOn(event(), "2026-12-25"), false);
+    assert.equal(occursOn(event(), "2026-12-17"), false);
+  });
+  it("repeats daily from its first day, never before", () => {
+    const daily = event({ repeat: "daily" });
+    assert.equal(occursOn(daily, "2026-12-23"), false);
+    assert.equal(occursOn(daily, "2026-12-24"), true);
+    assert.equal(occursOn(daily, "2027-03-01"), true);
+  });
+  it("repeats weekly on the weekday it starts, across a year end", () => {
+    const weekly = event({ date: "2026-12-23", repeat: "weekly" }); // a Wednesday
+    const hits = Array.from({ length: 28 }, (_, i) => addDays("2026-12-14", i)).filter((d) => occursOn(weekly, d));
+    assert.deepEqual(hits, ["2026-12-23", "2026-12-30", "2027-01-06"]);
+  });
+  it("keeps weekly repeats right through 29 February", () => {
+    const weekly = event({ date: "2028-02-22", repeat: "weekly" });
+    assert.equal(occursOn(weekly, "2028-02-29"), true);
+    assert.equal(occursOn(weekly, "2028-03-07"), true);
+    assert.equal(occursOn(weekly, "2028-03-06"), false);
+  });
+});
+
+describe("itemsForDay", () => {
+  it("separates all-day from timed, sorted by start", () => {
+    const day = itemsForDay(
+      data({
+        events: [event({ id: 1, startTime: "15:00", endTime: "16:00" }), event({ id: 2, startTime: null, endTime: null })],
+        todos: [todo({ id: 3 }), todo({ id: 4, dueTime: "08:00" }), todo({ id: 5, dueDate: "2026-12-25" })],
+      }),
+      "2026-12-24",
+      now,
+    );
+    assert.deepEqual(day.allDay.map((i) => i.key), ["split:2026-12-24", "event:2:2026-12-24", "task:3"]);
+    assert.deepEqual(day.timed.map((i) => i.key), ["task:4", "event:1:2026-12-24"]);
+    assert.equal(day.timed[0].end, 510);
+  });
+  it("shows the scheduled split today and later, and only logged sessions in the past", () => {
+    const sessions: CalendarData["sessions"] = [
+      { id: 9, date: "2026-12-22", split: "lower", active: false, start: 420, end: 462 },
+    ];
+    const past = itemsForDay(data({ sessions }), "2026-12-22", now);
+    assert.deepEqual([past.allDay.length, past.timed.map((i) => i.title)], [0, ["Lower session"]]);
+    const missed = itemsForDay(data(), "2026-12-21", now);
+    assert.deepEqual([missed.allDay.length, missed.timed.length], [0, 0]);
+    assert.equal(itemsForDay(data(), "2026-12-24", now).allDay[0].title, "Rest day");
+    assert.equal(itemsForDay(data(), "2026-12-25", now).allDay[0].title, "Upper day");
+  });
+  it("grows a running session to now", () => {
+    const sessions: CalendarData["sessions"] = [
+      { id: 9, date: "2026-12-24", split: "upper", active: true, start: 580, end: null },
+    ];
+    const { timed } = itemsForDay(data({ sessions }), "2026-12-24", now);
+    assert.deepEqual([timed[0].start, timed[0].end, itemPhase(timed[0], now)], [580, 600, "live"]);
+  });
+  it("marks events past or live, but leaves tasks alone", () => {
+    const at = (start: string, end: string) => itemPhase(box(start, end), now);
+    assert.deepEqual([at("09:00", "10:00"), at("10:00", "11:00"), at("10:01", "11:00")], ["past", "live", null]);
+    const { timed } = itemsForDay(data({ todos: [todo({ dueTime: "07:00" })] }), "2026-12-24", now);
+    assert.equal(itemPhase(timed[0], now), null);
+  });
+});
+
+describe("layoutDay", () => {
+  it("gives back-to-back events the full width", () => {
+    assert.deepEqual(shape([box("09:00", "10:00"), box("10:00", "11:00")]), [[0, 1, 1], [0, 1, 1]]);
+  });
+  it("puts three overlapping events in three columns", () => {
+    assert.deepEqual(shape([box("09:00", "11:00"), box("09:30", "11:00"), box("10:00", "11:00")]), [
+      [0, 3, 1],
+      [1, 3, 1],
+      [2, 3, 1],
+    ]);
+  });
+  it("reuses a freed column and stretches into columns that stay free", () => {
+    // The last one overlaps only the second, so it takes column 0; the fourth
+    // starts after the third ends and can widen over it.
+    assert.deepEqual(
+      shape([box("09:00", "12:00"), box("09:00", "10:00"), box("09:00", "09:30"), box("10:00", "11:00")]),
+      [
+        [0, 3, 1],
+        [1, 3, 1],
+        [2, 3, 1],
+        [1, 3, 2],
+      ],
+    );
+  });
+  it("never overlaps two boxes on screen, whatever the input", () => {
+    let seed = 7;
+    const rand = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    for (let run = 0; run < 200; run++) {
+      const items = Array.from({ length: 1 + rand(12) }, (_, id) => {
+        const start = rand(1430);
+        return { ...box("00:00", "00:01", id), start, end: Math.min(1439, start + 1 + rand(180)) };
+      }).sort((a, b) => a.start - b.start || b.end - a.end);
+      const boxes = layoutDay(items);
+      for (const a of boxes) {
+        assert.ok(a.col + a.span <= a.cols && a.bottom <= 1440);
+        for (const b of boxes) {
+          if (a === b || a.top >= b.bottom || b.top >= a.bottom) continue;
+          const [al, ar] = [a.col / a.cols, (a.col + a.span) / a.cols];
+          const [bl, br] = [b.col / b.cols, (b.col + b.span) / b.cols];
+          assert.ok(ar <= bl + 1e-9 || br <= al + 1e-9, `run ${run}`);
+        }
+      }
+    }
+  });
+  it("keeps short and late events readable inside the day", () => {
+    const [short] = layoutDay([box("09:00", "09:05")]);
+    assert.equal(short.bottom - short.top, 25);
+    const [late] = layoutDay([box("23:50", "23:59")]);
+    assert.deepEqual([late.top, late.bottom], [1415, 1440]);
+  });
+});
+
+describe("dates and views", () => {
+  it("builds Monday-first months of 4, 5 and 6 weeks", () => {
+    for (const [month, weeks] of [["2027-02-10", 4], ["2026-12-24", 5], ["2026-08-15", 6], ["2028-02-29", 5]] as const) {
+      const days = monthGrid(month);
+      assert.equal(days.length, weeks * 7, month);
+      assert.equal(dayOfWeek(days[0]), 1);
+      assert.ok(days.includes(`${month.slice(0, 7)}-01`));
+      assert.ok(days.includes(addDays(shiftMonth(month, 1), -1)));
+    }
+  });
+  it("steps each view, including from the 31st", () => {
+    assert.equal(stepDate("day", "2026-12-31", 1), "2027-01-01");
+    assert.equal(stepDate("3day", "2026-12-31", 1), "2027-01-03");
+    assert.equal(stepDate("list", "2026-12-31", -1), "2026-12-24");
+    assert.equal(stepDate("month", "2027-01-31", 1), "2027-02-01");
+    assert.equal(stepDate("month", "2027-01-31", -1), "2026-12-01");
+  });
+  it("loads enough for every view of the chosen day", () => {
+    for (let i = 0; i < 400; i++) {
+      const date = addDays("2027-12-01", i);
+      for (const view of VIEWS) assert.ok(isLoaded(loadWindow(date), view, date), `${view} ${date}`);
+    }
+    assert.equal(isLoaded(loadWindow("2026-12-24"), "month", "2027-02-01"), false);
+  });
+  it("puts Sunday at the end of its week", () => {
+    assert.deepEqual([weekOf("2026-12-27")[0], weekOf("2026-12-27")[6]], ["2026-12-21", "2026-12-27"]);
+    assert.deepEqual(viewRange("3day", "2026-12-27"), { from: "2026-12-21", to: "2026-12-29" });
+  });
+  it("falls back to Day and today for bad links", () => {
+    const today = "2026-12-24";
+    assert.deepEqual(parseCalendarParams({ view: "month", date: "2027-01-02" }, today), { view: "month", date: "2027-01-02" });
+    for (const date of ["2026-02-30", "nope", undefined, ["2026-12-01"], "9999-01-01"]) {
+      assert.deepEqual(parseCalendarParams({ view: "week", date }, today), { view: "day", date: today });
+    }
+  });
+  it("writes headings that cross months and years", () => {
+    assert.deepEqual(calendarHeading("day", "2026-12-24", "2026-12-24"), { eyebrow: "Today · December 2026", title: "Thu 24" });
+    assert.equal(calendarHeading("3day", "2026-12-30", "2026-12-24").title, "30–1 Jan");
+    assert.equal(calendarHeading("list", "2026-12-25", "2026-12-24").eyebrow, "From tomorrow");
+    assert.equal(relativeDay("2026-12-31", "2026-12-24"), "Thu 31 Dec");
+  });
+});
+
+describe("times", () => {
+  it("shortens Postgres times", () => {
+    assert.equal(toHM("09:05:00"), "09:05");
+    assert.equal(toMinutes("23:59"), 1439);
+  });
+  it("snaps taps to half hours and keeps room for an hour", () => {
+    assert.deepEqual([slotAt(0), slotAt(559 / 1440), slotAt(0.999), slotAt(-1)], [0, 540, 1380, 0]);
+    assert.deepEqual([nextHalfHour(600), nextHalfHour(629), nextHalfHour(1430)], [630, 630, 1380]);
+  });
+  it("counts down", () => {
+    assert.deepEqual(
+      [untilLabel(600, 600), untilLabel(619, 600), untilLabel(720, 600), untilLabel(665, 600)],
+      ["Now", "in 19 min", "in 2 h", "in 1 h 5 min"],
+    );
+  });
+  it("reads the clock in the app's timezone", () => {
+    assert.equal(localMinutes("Asia/Manila", new Date("2026-12-24T16:05:00Z")), 5);
+    assert.equal(localMinutes("America/New_York", new Date("2026-12-24T16:05:00Z")), 665);
+  });
+  it("finds what's next, skipping done tasks and workouts", () => {
+    const { timed } = itemsForDay(
+      data({
+        events: [event({ id: 1, startTime: "08:00", endTime: "10:00" }), event({ id: 2, startTime: "11:00", endTime: "12:00" })],
+        todos: [todo({ id: 3, dueTime: "10:30", done: true })],
+        sessions: [{ id: 4, date: "2026-12-24", split: "upper", active: true, start: 590, end: null }],
+      }),
+      "2026-12-24",
+      now,
+    );
+    assert.equal(upNext(timed, 599)?.key, "event:1:2026-12-24");
+    assert.equal(upNext(timed, 600)?.key, "event:2:2026-12-24");
+    assert.equal(upNext(timed, 720), null);
+  });
+});

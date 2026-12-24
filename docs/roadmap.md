@@ -216,19 +216,19 @@ needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
 
 **8A.2 Pure logic** (`src/lib/calendar.ts`, `src/lib/event-input.ts`)
 
-- [ ] `npm test`: Node's built-in test runner through `tsx`, no new
+- [x] `npm test`: Node's built-in test runner through `tsx`, no new
       dependency. The repo has no committed tests, and this logic is easy to
       break without noticing
-- [ ] Expand repeating events over a date range; merge events, tasks and
+- [x] Expand repeating events over a date range; merge events, tasks and
       workouts into all-day and timed items per day
-- [ ] Overlap layout: group, take the first free column, stretch into free
+- [x] Overlap layout: group, take the first free column, stretch into free
       columns, 25-minute minimum height
-- [ ] Month grid (Monday start, 4–6 weeks), 14-day agenda, 30-minute slot
+- [x] Month grid (Monday start, 4–6 weeks), 14-day agenda, 30-minute slot
       snapping, "in 19 min" labels, view/date URL parsing
-- [ ] `parseEventInput`: title, real date, valid times, end after start,
+- [x] `parseEventInput`: title, real date, valid times, end after start,
       known repeat and color. Postgres returns `HH:MM:SS`; normalise to
       `HH:MM` in one place
-- [ ] Tests: month and year ends, 29 Feb, weekly repeats that start mid-week,
+- [x] Tests: month and year ends, 29 Feb, weekly repeats that start mid-week,
       3+ overlapping events, back-to-back events, 23:59 ends
 
 **8A.3 Reads and actions**

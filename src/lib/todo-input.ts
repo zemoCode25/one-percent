@@ -1,5 +1,6 @@
 // Validation for todo input coming from forms (Server Actions receive
 // untrusted FormData). Pure, so it can be tested without a database.
+import { isRealDate } from "./day";
 
 export const PRIORITIES = ["low", "medium", "high"] as const;
 export type Priority = (typeof PRIORITIES)[number];
@@ -14,6 +15,8 @@ export type TodoInput = {
   category: string | null;
   priority: Priority;
   dueDate: string | null;
+  /** "HH:MM"; only with a due date. */
+  dueTime: string | null;
   notes: string | null;
 };
 
@@ -21,10 +24,9 @@ export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
 const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
 
-function isRealDate(s: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-  const d = new Date(`${s}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+/** "HH:MM", with optional seconds (some browsers add them). */
+export function isTime(s: string): boolean {
+  return /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(s);
 }
 
 export function parseTodoInput(form: FormData): Parsed<TodoInput> {
@@ -45,6 +47,10 @@ export function parseTodoInput(form: FormData): Parsed<TodoInput> {
   const dueDate = text(form.get("dueDate"));
   if (dueDate && !isRealDate(dueDate)) return { ok: false, error: "That due date isn't a real date." };
 
+  // A time means nothing without its day, so clearing the date clears it too.
+  const dueTime = dueDate ? text(form.get("dueTime")) : "";
+  if (dueTime && !isTime(dueTime)) return { ok: false, error: "That time isn't valid." };
+
   const notes = text(form.get("notes"));
   if (notes.length > LIMITS.notes) return { ok: false, error: `Keep notes under ${LIMITS.notes} characters.` };
 
@@ -55,6 +61,7 @@ export function parseTodoInput(form: FormData): Parsed<TodoInput> {
       category: category || null,
       priority: priorityRaw as Priority,
       dueDate: dueDate || null,
+      dueTime: dueTime ? dueTime.slice(0, 5) : null,
       notes: notes || null,
     },
   };
