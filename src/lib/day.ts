@@ -80,6 +80,27 @@ export function startOfLocalDay(date: string, timeZone: string): Date {
   return new Date(midnightAsUtc - offsetMinutes(timeZone, new Date(first)) * 60000);
 }
 
+const REFRESH_RETRY_MS = 60_000;
+
+/**
+ * Whether what's on screen was loaded on an earlier day and should be fetched
+ * again now. Not while the app is in the background, offline (OnlineRefresh
+ * refetches on reconnect) or already refetching. A server clock slightly
+ * behind the phone's can answer with the old day, so it tries again, but no
+ * more than once a minute.
+ */
+export function shouldRefreshDay(s: {
+  loadedDay: string;
+  today: string;
+  visible: boolean;
+  offline: boolean;
+  refreshing: boolean;
+  /** Milliseconds since the last try; Infinity if there was none. */
+  sinceLastTry: number;
+}): boolean {
+  return s.today > s.loadedDay && s.visible && !s.offline && !s.refreshing && s.sinceLastTry >= REFRESH_RETRY_MS;
+}
+
 /** Eyebrow date for the Today screen, e.g. "Sunday 20 December". */
 export function formatEyebrowDate(timeZone: string, at: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-GB", {
