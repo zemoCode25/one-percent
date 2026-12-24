@@ -11,14 +11,16 @@ import { cn } from "@/lib/utils";
 // the home indicator.
 export default async function TabsLayout({ children }: LayoutProps<"/">) {
   const now = new Date();
-  const timeZone = appTimeZone();
   let activeSession = null;
+  let timeZone: string | null = null;
   if (await isAuthenticated()) {
     try {
+      timeZone = appTimeZone();
       activeSession = await getActiveSessionSummary();
     } catch (error) {
-      // Keep the layout and tab bar alive so (tabs)/error.tsx can handle DB outages.
-      console.error("[layout] getActiveSessionSummary failed", error);
+      // Keep the layout and tab bar alive so (tabs)/error.tsx can handle DB
+      // outages and a missing APP_TIMEZONE.
+      console.error("[layout] loading failed", error);
     }
   }
 
@@ -36,7 +38,7 @@ export default async function TabsLayout({ children }: LayoutProps<"/">) {
       </div>
       <MiniSessionBar session={activeSession} initialNow={now.getTime()} />
       <TabBar />
-      <DayRefresh timeZone={timeZone} loadedDay={localDate(timeZone, now)} initialNow={now.getTime()} />
+      {timeZone && <DayRefresh timeZone={timeZone} loadedDay={localDate(timeZone, now)} initialNow={now.getTime()} />}
     </>
   );
 }

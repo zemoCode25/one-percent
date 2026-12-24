@@ -107,6 +107,7 @@ export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }
   }
 
   function setDone(todo: TodayTodo) {
+    setSelected((open) => (open?.id === todo.id ? { ...open, done: !todo.done } : open));
     run({ type: "done", id: todo.id, done: !todo.done }, () =>
       todo.done ? uncompleteTodo(todo.id) : completeTodo(todo.id),
     );
