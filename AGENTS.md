@@ -189,13 +189,20 @@ without a migration. `to_failure` is a per-set switch, off by default.
 
 ## Screens
 
-Bottom tab bar, 2 tabs: **Today**, **Train**. Progress has no tab; each tab
-opens its own progress page.
+Bottom tab bar, 3 tabs: **Today**, **Calendar**, **Train**. Progress has no
+tab; Today and Train each open their own progress page.
 
 - **Today** — a card with the % of today's tasks done, the streak and this
   week as activity squares (tap: Task progress); today's scheduled split as a
-  line (reads as complete on rest days); todo list. Floating add button opens the Add Todo
-  bottom sheet.
+  line (reads as complete on rest days); an **Up next** card (next timed event
+  or open task today, hidden when nothing is left); todo list, with due times.
+  The date line opens the calendar on today. Floating add button opens the Add
+  Todo bottom sheet.
+- **Calendar** (`/calendar?view=&date=`): Day, 3 Day, Month and List views of
+  events, dated tasks and workouts. State lives in the URL. Tap an empty slot
+  or the add button for a new event or task; tasks open the same task sheet as
+  Today; workouts offer Start, Resume or Open Train. Past days show logged
+  sessions only, never a missed workout.
 - **Train** — a 17-week training grid card on top (tap: Training progress;
   hidden during a session), then today's scheduled split with a Start button; "train
   something else" is a secondary link. Below it, **Today's plan** lists the

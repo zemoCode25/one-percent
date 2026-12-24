@@ -282,9 +282,9 @@ needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
       today, "Now" while it's happening, hidden when there's nothing left
 - [x] The date line on Today opens the calendar on today; timed tasks show
       their time in the list
-- [ ] Update `AGENTS.md` (3 tabs, Calendar screen) and the `tab-bar.tsx`
+- [x] Update `AGENTS.md` (3 tabs, Calendar screen) and the `tab-bar.tsx`
       comment
-- [ ] Verify: tests, tsc, eslint, build; browser checks on Neon `dev` at 390,
+- [x] Verify: tests, tsc, eslint, build; browser checks on Neon `dev` at 390,
       360 and 320px; streak unchanged after adding events. Owner approves the
       merge
 
@@ -292,7 +292,10 @@ needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
 repeating events, see them beside timed tasks and workouts in all four views,
 and check a task off from the calendar with the streak updating.
 
-#### 8B — Reminders
+#### 8B — Reminders (skipped by the owner, 2026-12-25)
+
+Not being built. The plan is kept in case the owner wants it later; don't
+start it without asking.
 
 **How delivery works.** A web app can't schedule its own notification, so the
 server sends each one:

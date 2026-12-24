@@ -95,8 +95,8 @@ Load the font with `next/font/google` and map it to `--font-sans`.
 Bottom tab bar, **3 tabs: Today · Calendar · Train**. Calendar sits next to
 Today because both are about planning ("now" and "when"), and push
 notifications need a stable route to open on (`/calendar?event=…`). Calendar
-is approved and planned as Phase 8 (`docs/roadmap.md`); until it ships the app
-has two tabs, Today and Train.
+is Phase 8 (`docs/roadmap.md`): 8A is the calendar itself; 8B, reminders, was
+skipped by the owner (2026-12-25), so the reminder parts below aren't built.
 
 **There is no Progress tab** (owner, 2026-12-23: keep the tabs as few as
 possible). Progress lives inside the tab it belongs to:

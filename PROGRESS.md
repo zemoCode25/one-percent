@@ -38,9 +38,13 @@ long-lived decisions and ruled-out ideas live in
   `/train/progress`, exercise dropdown; no database change. tsc, eslint and
   build clean; Chrome checks against Neon `dev` pass at 390, 360 and 320 px.
 
-- **Phase 8 — Calendar, events and reminders:** **planned** (2026-12-24) on
-  `feat/calendar`; nothing built yet. 8A = calendar, 8B = push reminders.
-  Plan in [docs/roadmap.md](docs/roadmap.md).
+- **Phase 8A — Calendar:** **built, verified and merged to `main`** from
+  `feat/calendar` with the owner's OK (2026-12-25). Awaiting the owner's phone
+  check before marking it done. 29/29 unit tests,
+  tsc, eslint and `next build` clean; Chrome checks against Neon `dev` pass at
+  390, 360 and 320 px, plus a run against the production build.
+- **Phase 8B — Push reminders:** **skipped** by the owner (2026-12-25). The plan
+  stays in [docs/roadmap.md](docs/roadmap.md); don't start it without asking.
 
 > **⏰ Reminder for the owner (from 2026-12-20): confirm the install check**
 > (Add to Home Screen, opens full-screen, tab bar clear of the bottom edge)
@@ -48,13 +52,12 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** `feat/calendar` (Phase 8 plan only), off `main` (Phase 7,
-  Design v2 and the Progress move merged).
+- **Branch:** none; `feat/calendar` is merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
   (migrated through `0001_intensity_generated` and seeded).
 - **Local (`dev`):** `.env.development.local` points `DATABASE_URL` /
   `DATABASE_URL_UNPOOLED` at Neon `dev` (migrated through
-  `0001_intensity_generated` and seeded; clean after Phase 6 tests).
+  `0002_calendar` and seeded; test rows removed after the 8A checks).
 - **Vercel previews:** currently share Neon `main` and skip migrations.
 
 ## Open blockers & notes
@@ -88,5 +91,6 @@ long-lived decisions and ruled-out ideas live in
    progression), and checking the Design v2 UI (Today pastel priority groups,
    sort dropdown, split tap-to-edit, Train & Active Session) on the phone at
    https://one-percent-cyan.vercel.app, then confirm Phases 6 & 7 done.
-3. **Phase 8** — Owner reviews the plan and answers Q13 (QStash). Then start
-   8A.0: check the calendar prototype against Design v2.
+3. **Phase 8A phone check** — Add, edit and delete one-off and repeating events,
+   look at all four views, and check a task off from the calendar. Then confirm
+   Phase 8A done.

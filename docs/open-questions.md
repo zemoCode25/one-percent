@@ -48,6 +48,8 @@ tab) and Q6 (3 tabs: Today, Calendar, Train); see Phase 8 in `roadmap.md`.
 
 ### Calendar (Phase 8)
 
+Q13 and Q14 only matter if reminders (8B, skipped 2026-12-25) come back.
+
 13. **Reminder delivery service.** Reminders need something outside the app
     to trigger them at the right minute. Use Upstash QStash (free plan, one
     new account), or pay for Vercel Pro and check every minute, which also
