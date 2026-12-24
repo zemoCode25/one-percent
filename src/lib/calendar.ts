@@ -100,9 +100,15 @@ export function formatTimeRange(start: number, end: number): string {
   return `${formatMinutes(start)}–${formatMinutes(end)}`;
 }
 
-/** The next half hour after now, at most 23:00. */
-export function nextHalfHour(minute: number): number {
-  return Math.min(DAY_MINUTES - 60, Math.ceil((minute + 1) / SLOT_MINUTES) * SLOT_MINUTES);
+/** The next half hour after now. From 23:30 that's midnight, tomorrow. */
+export function nextSlot(now: Now): { date: string; start: number } {
+  const start = (Math.floor(now.minute / SLOT_MINUTES) + 1) * SLOT_MINUTES;
+  return start < DAY_MINUTES ? { date: now.today, start } : { date: addDays(now.today, 1), start: 0 };
+}
+
+/** Where a new event ends: an hour after it starts, but on the same day. */
+export function defaultEnd(start: number): number {
+  return Math.min(LAST_MINUTE, start + 60);
 }
 
 /** "Now", "in 19 min", "in 2 h", "in 1 h 5 min". */

@@ -14,7 +14,7 @@ import {
   hasPlans,
   isLoaded,
   itemsForDay,
-  nextHalfHour,
+  nextSlot,
   parseCalendarParams,
   stepDate,
   viewRange,
@@ -132,6 +132,12 @@ export function CalendarScreen({
   }
 
   const openNew = (day: string, start: number) => setSheet({ type: "new", date: day, start });
+
+  /** The + button: the next half hour today, or 9:00 on another day. */
+  function openNext() {
+    const slot = date === now.today ? nextSlot(now) : { date, start: 540 };
+    openNew(slot.date, slot.start);
+  }
 
   /** After saving, show the day it landed on unless it's already on screen. */
   function showSaved(day: string) {
@@ -261,7 +267,7 @@ export function CalendarScreen({
       <button
         type="button"
         aria-label="New event or task"
-        onClick={() => openNew(date, date === now.today ? nextHalfHour(now.minute) : 540)}
+        onClick={openNext}
         className={fabClass(sessionRunning)}
       >
         <Plus className="size-[26px]" strokeWidth={2.4} />

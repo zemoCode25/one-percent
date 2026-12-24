@@ -8,6 +8,7 @@ import {
   EVENT_COLORS,
   LAST_MINUTE,
   REPEATS,
+  defaultEnd,
   fromMinutes,
   toMinutes,
   type CalendarEvent,
@@ -44,7 +45,7 @@ export function EventForm({
   const [date, setDate] = useState(initial.date);
   const [allDay, setAllDay] = useState(editing !== null && editing.startTime === null);
   const [start, setStart] = useState(editing?.startTime ?? fromMinutes(firstStart));
-  const [end, setEnd] = useState(editing?.endTime ?? fromMinutes(Math.min(LAST_MINUTE, firstStart + 60)));
+  const [end, setEnd] = useState(editing?.endTime ?? fromMinutes(defaultEnd(firstStart)));
   const [repeat, setRepeat] = useState<EventRepeat>(editing?.repeat ?? "none");
   const [color, setColor] = useState<EventColor>(editing?.color ?? "sage");
   const [notes, setNotes] = useState(editing?.notes ?? "");
@@ -124,7 +125,7 @@ export function EventForm({
           placeholder={isEvent ? "Add title" : "What needs doing?"}
           aria-label="Title"
           autoComplete="off"
-          autoFocus={!editing}
+          data-sheet-autofocus={editing ? undefined : ""}
           maxLength={LIMITS.title}
           enterKeyHint="done"
           className="w-full border-0 border-b border-hair bg-transparent pt-1 pb-4 text-task outline-none placeholder:text-muted-2 focus:border-b-2 focus:border-green focus:pb-[15px]"
