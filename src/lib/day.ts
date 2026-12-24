@@ -30,6 +30,22 @@ export function localDate(timeZone: string, at: Date = new Date()): string {
   }).format(at);
 }
 
+/** Minutes since local midnight at an instant. */
+export function localMinutes(timeZone: string, at: Date = new Date()): number {
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone, hourCycle: "h23", hour: "2-digit", minute: "2-digit" })
+    .format(at)
+    .split(":")
+    .map(Number);
+  return h * 60 + m;
+}
+
+/** Whether a string is a calendar date that exists, as YYYY-MM-DD. */
+export function isRealDate(s: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
 /** Minutes the zone is ahead of UTC at an instant (negative when behind). */
 function offsetMinutes(timeZone: string, at: Date): number {
   const parts = new Intl.DateTimeFormat("en-US", {
