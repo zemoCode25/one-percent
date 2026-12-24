@@ -247,12 +247,12 @@ needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
 
 **8A.4 Calendar screen** (`/calendar`)
 
-- [ ] Third tab between Today and Train. State lives in the URL
+- [x] Third tab between Today and Train. State lives in the URL
       (`?view=day&date=2026-12-24`), so back, reload and notification links
       work; bad values fall back to today
-- [ ] Load about six weeks around the selected date, so switching view or day
+- [x] Load about six weeks around the selected date, so switching view or day
       is instant inside that window
-- [ ] Header: changing title, Today pill, ‹ ›, Day / 3 Day / Month / List;
+- [x] Header: changing title, Today pill, ‹ ›, Day / 3 Day / Month / List;
       week strip in Day and 3 Day
 - [x] Day and 3 Day: all-day strip, 52px-per-hour grid, now line, opens about
       1.5 h before now (7:30 on other days)
