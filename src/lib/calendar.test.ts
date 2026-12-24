@@ -226,8 +226,32 @@ describe("dates and views", () => {
   it("falls back to Day and today for bad links", () => {
     const today = "2026-12-24";
     assert.deepEqual(parseCalendarParams({ view: "month", date: "2027-01-02" }, today), { view: "month", date: "2027-01-02" });
-    for (const date of ["2026-02-30", "nope", undefined, ["2026-12-01"], "9999-01-01"]) {
+    for (const date of ["2026-02-30", "2027-02-29", "nope", "", undefined, null, [], "9999-01-01"]) {
       assert.deepEqual(parseCalendarParams({ view: "week", date }, today), { view: "day", date: today });
+    }
+    assert.equal(parseCalendarParams({ date: "2028-02-29" }, today).date, "2028-02-29");
+  });
+  it("lands on the same loaded day on the server and in the browser, whatever the link repeats", () => {
+    const today = "2026-12-24";
+    // What Next gives a page: a string, or an array when a parameter repeats.
+    const onServer = (query: URLSearchParams, name: string) => {
+      const all = query.getAll(name);
+      return all.length > 1 ? all : all[0];
+    };
+    for (const [link, view, date] of [
+      ["date=2027-06-01&date=2027-06-02", "day", "2027-06-01"],
+      ["view=month&view=list&date=2027-06-01", "month", "2027-06-01"],
+      ["view=nope&view=list", "day", today],
+      ["date=nope&date=2027-06-02", "day", today],
+      ["date=&date=2027-06-02&view=list", "list", today],
+      ["", "day", today],
+    ]) {
+      const query = new URLSearchParams(link);
+      const server = parseCalendarParams({ view: onServer(query, "view"), date: onServer(query, "date") }, today);
+      const browser = parseCalendarParams({ view: query.get("view"), date: query.get("date") }, today);
+      assert.deepEqual(server, { view, date }, link);
+      assert.deepEqual(browser, server, link);
+      assert.ok(isLoaded(loadWindow(server.date), browser.view, browser.date), link);
     }
   });
   it("writes headings that cross months and years", () => {
