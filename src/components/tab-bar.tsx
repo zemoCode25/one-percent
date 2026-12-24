@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Dumbbell, SquareCheckBig, type LucideIcon } from "lucide-react";
+import { CalendarDays, Dumbbell, SquareCheckBig, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Two tabs per AGENTS.md; progress pages live under them. A Calendar tab
-// (DESIGN.md) waits on Q5/Q6: adding it is one more entry here.
+// Three tabs per AGENTS.md; progress pages live under Today and Train.
 const TABS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/", label: "Today", icon: SquareCheckBig },
+  { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/train", label: "Train", icon: Dumbbell },
 ];
 
@@ -27,7 +27,7 @@ export function TabBar() {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-10 border-t border-hair bg-card pb-[env(safe-area-inset-bottom)]"
     >
-      <ul className="grid h-tabbar grid-cols-2 px-3.5 pt-3.5">
+      <ul className="grid h-tabbar grid-cols-3 px-3.5 pt-3.5">
         {TABS.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (
