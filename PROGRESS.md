@@ -65,11 +65,12 @@ long-lived decisions and ruled-out ideas live in
 - **Phase 8B — Push reminders:** **skipped** by the owner (2026-12-25). The plan
   stays in [docs/roadmap.md](docs/roadmap.md); don't start it without asking.
 
-- **Phase 9 — Task timeframes, bills, more repeats:** **built and verified** on
-  `feat/bills-app` (2026-12-26). Not merged or deployed. 65/65 unit tests, tsc,
+- **Phase 9 — Task timeframes, bills, more repeats:** **built, verified,
+  merged to `main` and deployed** from `feat/bills-app` with the owner's OK
+  (`d6190b9`, 2026-12-26). Awaiting the owner's phone check. 65/65 unit tests, tsc,
   eslint and `next build` clean; Chrome checks of the production build against
   Neon `dev` pass at 390, 360 and 320 px. Migration `0003_bills_and_repeats`
-  (additive) is on Neon `dev` only; pushing `main` applies it to production.
+  (additive) is on Neon `dev` and production.
 
 > **⏰ Reminder for the owner (from 2026-12-20): confirm the install check**
 > (Add to Home Screen, opens full-screen, tab bar clear of the bottom edge)
@@ -77,11 +78,11 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** `feat/bills-app` (Phase 9 app build), ready to merge.
+- **Branch:** `feat/bills-app` (Phase 9 app build) is merged.
   `feat/multi-user` (Phase 10): prototype and plan merged. `feat/calendar`, `fix/calendar-review` and
   `fix/calendar-review-followup` are merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
-  (migrated through `0002_calendar` and seeded).
+  (migrated through `0003_bills_and_repeats` and seeded).
 - **Local (`dev`):** `.env.development.local` points `DATABASE_URL` /
   `DATABASE_URL_UNPOOLED` at Neon `dev` (migrated through
   `0003_bills_and_repeats` and seeded; test rows removed after the Phase 9 checks).
@@ -110,8 +111,8 @@ long-lived decisions and ruled-out ideas live in
 
 ## Next steps
 
-0. **Phase 9:** owner approves the deploy, then merge `feat/bills-app` and push
-   `main`, then check on the phone. Phase 10 should merge `main` before writing
+0. **Phase 9 phone check:** add a bill, pay it, try a timeframe and a daily task,
+   then confirm Phase 9 done. Phase 10 should merge `main` before writing
    its own migration, or both create `0003`.
 1. **Owner: Phase 2 install check** — Add to Home Screen on Android or iPhone,
    verify standalone launch and bottom tab-bar clearance, then confirm Phase 2
