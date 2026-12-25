@@ -19,7 +19,8 @@ export type ExerciseInfo = {
   defaultRestSeconds: number;
   targetSets: number;
   targetReps: number;
-  targetWeightKg: number;
+  /** Null until one is set: new accounts start without weights. */
+  targetWeightKg: number | null;
   weightStepKg: number;
 };
 
@@ -41,7 +42,7 @@ export function formatWeight(kg: number, unit: WeightUnit): string {
 }
 
 export function formatTarget(ex: Pick<ExerciseInfo, "targetSets" | "targetReps" | "targetWeightKg">, unit: WeightUnit) {
-  return `${ex.targetSets} × ${ex.targetReps} · ${formatWeight(ex.targetWeightKg, unit)}`;
+  return `${ex.targetSets} × ${ex.targetReps} · ${ex.targetWeightKg === null ? "no weight yet" : formatWeight(ex.targetWeightKg, unit)}`;
 }
 
 /** Push / Pull heading for a row of a split's list; null = no heading. */
@@ -76,15 +77,17 @@ export function parseProgram(split: unknown, ids: unknown): { split: Split; ids:
   return { split, ids: ids as number[] };
 }
 
-export type TargetInput = { id: number; sets: number; reps: number; kg: number; stepKg: number };
+export type TargetInput = { id: number; sets: number; reps: number; kg: number | null; stepKg: number };
 
 export function parseTarget(input: unknown): TargetInput | null {
   if (typeof input !== "object" || input === null) return null;
   const { id, sets, reps, kg, stepKg } = input as Record<string, unknown>;
   if (!isInt(id, [1, 2 ** 31 - 1]) || !isInt(sets, TARGET_LIMITS.sets) || !isInt(reps, TARGET_LIMITS.reps)) return null;
-  if (typeof kg !== "number" || !Number.isFinite(kg) || kg < TARGET_LIMITS.kg[0] || kg > TARGET_LIMITS.kg[1]) return null;
-  // numeric(6,2) in the database: keep two decimals.
-  if (Math.round(kg * 100) !== kg * 100) return null;
+  if (kg !== null) {
+    if (typeof kg !== "number" || !Number.isFinite(kg) || kg < TARGET_LIMITS.kg[0] || kg > TARGET_LIMITS.kg[1]) return null;
+    // numeric(6,2) in the database: keep two decimals.
+    if (Math.round(kg * 100) !== kg * 100) return null;
+  }
   if (!(WEIGHT_STEPS as readonly unknown[]).includes(stepKg)) return null;
   return { id, sets, reps, kg, stepKg: stepKg as number };
 }

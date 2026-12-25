@@ -135,7 +135,7 @@ export const exercises = pgTable(
     defaultRestSeconds: integer().notNull().default(120), // Q2 placeholder
     targetSets: smallint().notNull(),
     targetReps: smallint().notNull(),
-    targetWeightKg: kg().notNull(),
+    targetWeightKg: kg(), // null = no weight yet (new accounts)
     weightStepKg: kg(5).notNull().default(2.5), // Q1 placeholder
     sortOrder: smallint().notNull(),
   },

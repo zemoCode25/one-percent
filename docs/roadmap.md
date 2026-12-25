@@ -480,7 +480,7 @@ their own data, on a data model that can open to more people later.
 - [x] Prototype sign-in, not invited, failed, account row and new-user targets
 - [x] Prototype the photo button on Today and the Profile screen (owner,
       2026-12-26)
-- [ ] Owner tries it and approves before any app UI is built
+- [x] Owner tries it and approves before any app UI is built
 
 **10.1 Auth tables and data ownership**
 
@@ -510,15 +510,15 @@ their own data, on a data model that can open to more people later.
 
 **10.3 Sign-in and first run**
 
-- [ ] `/login`, sign out, proxy check; remove `APP_PASSWORD`
-- [ ] Better Auth on the existing tables; first sign-in saves the browser's
+- [x] `/login`, sign out, proxy check; remove `APP_PASSWORD`
+- [x] Better Auth on the existing tables; first sign-in saves the browser's
       timezone
-- [ ] Photo button on Today opens `/profile`: account, goals, weight unit, theme,
+- [x] Photo button on Today opens `/profile`: account, goals, weight unit, theme,
       sign out. The Train gear keeps schedule and program only
-- [ ] First sign-in copies the starter program, schedule and goals, no weights
+- [x] First sign-in copies the starter program, schedule and goals, no weights
       (makes `target_weight_kg` nullable)
 - [ ] Installed PWA on Android and iPhone returns to the app after Google
-- [ ] Signing out and in as someone else shows nothing from the first account
+- [x] Signing out and in as someone else shows nothing from the first account
 
 **10.4 Release**
 

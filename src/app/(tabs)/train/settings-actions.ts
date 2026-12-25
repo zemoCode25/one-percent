@@ -31,6 +31,7 @@ async function write(label: string, run: () => Promise<unknown>): Promise<Settin
   revalidatePath("/calendar");
   revalidatePath("/tasks/progress");
   revalidatePath("/train/progress");
+  revalidatePath("/profile");
   return { ok: true };
 }
 

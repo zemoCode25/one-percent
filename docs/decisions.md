@@ -83,6 +83,18 @@ this before changing an established pattern. Live status lives in
   sets with it. A future "delete account" has to do this.
 - **No onboarding screens:** new users get the starter program without weights;
   the owner's weights aren't safe defaults for someone else.
+- **Better Auth, Google only:** 180-day sessions in the database, checked in
+  `requireAuth()`; the proxy only looks for the cookie. The owner's existing
+  account is linked by its verified email at their first Google sign-in.
+- **Starter data is created before the session** (`prepareAccount`): if it
+  fails, so does the sign-in, and trying again repeats it. Nobody lands on a
+  half-made account.
+- **Timezone comes from the browser at sign-in,** in a short-lived cookie, and
+  only when the account has none.
+- **Sign out clears the service worker's saved pages,** then does a full page
+  load, so the next person on the device sees nothing from the last one.
+- **Profile holds account settings; the Train gear holds schedule and program
+  (owner, 2026-12-26).**
 
 ### PWA, security & Next.js 16
 
@@ -91,10 +103,8 @@ this before changing an established pattern. Live status lives in
 - **Service worker served by a route handler at `/serwist/sw.js`:** how
   `@serwist/turbopack` works; the response allows scope `/`.
 - **Service worker disabled in dev:** avoids debugging stale cached pages.
-- **Password gate in `src/proxy.ts`:** Next 16 renamed `middleware.ts`.
-  Stateless signed cookie (`<expiry>.<HMAC-SHA256(APP_PASSWORD, payload)>`),
-  180-day expiry, fails closed when `APP_PASSWORD` is unset. Changing the
-  password signs every device out.
+- **Sign-in redirect in `src/proxy.ts`:** Next 16 renamed `middleware.ts`.
+  Replaced the `APP_PASSWORD` gate in Phase 10.
 - **`requireAuth()` in Server Actions as well as the proxy:** Next 16's docs
   warn a proxy matcher can miss Server Function POSTs.
 - **No Content-Security-Policy yet** (2026-12-20): Next's inline scripts would

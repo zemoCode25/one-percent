@@ -4,13 +4,13 @@ import { Minus, Plus } from "lucide-react";
 import { useState, useTransition } from "react";
 import { GOAL_LIMITS, type Goals, type WeightUnit } from "@/lib/training";
 import { cn } from "@/lib/utils";
-import { setWeightUnit, updateGoals } from "./settings-actions";
-import { MiniButton } from "./target-view";
+import { setWeightUnit, updateGoals } from "../train/settings-actions";
+import { MiniButton } from "../train/target-view";
 
 const OFFLINE = "No connection. The change wasn't saved.";
 
-// Preferences at the foot of the settings sheet (DESIGN.md §06): weight unit,
-// weekly goals, theme and the app password. Each control saves on tap.
+// Weekly goals, weight unit and theme on Profile (DESIGN.md §17). Each control
+// saves on tap.
 export function Preferences({ unit: savedUnit, goals: savedGoals }: { unit: WeightUnit; goals: Goals }) {
   const [unit, setUnit] = useState(savedUnit);
   const [goals, setGoals] = useState(savedGoals);
@@ -51,51 +51,45 @@ export function Preferences({ unit: savedUnit, goals: savedGoals }: { unit: Weig
   }
 
   return (
-    <div className="mt-[30px] grid gap-5 border-t border-hair pt-6">
-      <div>
-        <Label title="Weight unit" hint="Stored in kg" />
-        <div role="radiogroup" aria-label="Weight unit" className="flex gap-1 rounded-full bg-field p-[5px]">
-          {(["kg", "lb"] as const).map((u) => (
-            <button
-              key={u}
-              type="button"
-              role="radio"
-              aria-checked={unit === u}
-              onClick={() => chooseUnit(u)}
-              className={cn(
-                "h-[38px] flex-1 rounded-full text-[14px] font-semibold text-muted-foreground transition-colors",
-                unit === u && "bg-lime font-bold text-green",
-              )}
-            >
-              {u}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div>
+    <div className="flex flex-col gap-cards">
+      <section className="rounded-card border border-hair bg-card p-5">
         <Label title="Goals" hint="Weekly targets" />
         <GoalRow label="Workouts per week" value={goals.workouts} onStep={(d) => stepGoal("workouts", d)} />
         <GoalRow label="Tasks per week" value={goals.todos} onStep={(d) => stepGoal("todos", d * 5)} last />
-      </div>
+      </section>
+
+      <section className="grid gap-5 rounded-card border border-hair bg-card p-5">
+        <div>
+          <Label title="Weight unit" hint="Stored in kg" />
+          <div role="radiogroup" aria-label="Weight unit" className="flex gap-1 rounded-full bg-field p-[5px]">
+            {(["kg", "lb"] as const).map((u) => (
+              <button
+                key={u}
+                type="button"
+                role="radio"
+                aria-checked={unit === u}
+                onClick={() => chooseUnit(u)}
+                className={cn(
+                  "h-[38px] flex-1 rounded-full text-[14px] font-semibold text-muted-foreground transition-colors",
+                  unit === u && "bg-lime font-bold text-green",
+                )}
+              >
+                {u}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <Label title="Theme" hint="Light" />
+          <p className="text-[14px] font-medium text-muted-foreground">A dark theme is planned for later.</p>
+        </div>
+      </section>
 
       {error && (
         <p role="alert" className="text-meta text-destructive">
           {error}
         </p>
       )}
-
-      <div>
-        <Label title="Theme" hint="Light" />
-        <p className="text-[14px] font-medium text-muted-foreground">A dark theme is planned for later.</p>
-      </div>
-
-      <div>
-        <Label title="App password" />
-        <p className="text-[14px] font-medium text-muted-foreground">
-          Set with the APP_PASSWORD environment variable in Vercel. Changing it signs out every device.
-        </p>
-      </div>
     </div>
   );
 }
@@ -123,8 +117,8 @@ function GoalRow({
   return (
     <div
       className={cn(
-        "flex items-center justify-between py-3 text-[15px] font-semibold",
-        !last && "border-b border-hair",
+        "flex items-center justify-between gap-3 py-3 text-[15px] font-semibold",
+        last ? "pb-0" : "border-b border-hair",
       )}
     >
       <span>{label}</span>

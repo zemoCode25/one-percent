@@ -1,57 +1,30 @@
 import "server-only";
-import { eq } from "drizzle-orm";
-import { cookies } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { getDb } from "@/db";
-import { users } from "@/db/schema";
+import { getAuth } from "./auth";
 import { appTimeZone, isTimeZone } from "./day";
-import {
-  SESSION_COOKIE,
-  SESSION_MAX_AGE_SECONDS,
-  createSessionToken,
-  sha256Hex,
-  timingSafeEqual,
-  verifySessionToken,
-} from "./session-token";
-import { ownerEmail, type AppUser } from "./user";
+import { isAllowedEmail, type AppUser } from "./user";
 
-// Server-side helpers for the password gate. src/proxy.ts redirects
-// signed-out requests, but Server Actions are POSTs a proxy matcher can miss,
-// so every Server Action that reads or writes data calls requireAuth() too.
+// Who is signed in. src/proxy.ts only checks that a session cookie exists; the
+// session itself is checked here, in every page and Server Action.
 
-/** The password from the environment; unset means nobody can sign in. */
-export function appPassword(): string | undefined {
-  return process.env.APP_PASSWORD || undefined;
-}
-
-export async function checkPassword(input: string): Promise<boolean> {
-  const expected = appPassword();
-  if (!expected) return false;
-  // Hash both sides so the comparison is constant-time and length-independent.
-  return timingSafeEqual(await sha256Hex(input), await sha256Hex(expected));
-}
-
-export async function isAuthenticated(): Promise<boolean> {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  return verifySessionToken(token, appPassword());
-}
-
-/**
- * Who is signed in, or null. Read once per request. Until Google sign-in
- * replaces the password (Phase 10.3), a valid password cookie means the owner.
- */
+/** The signed-in person, or null. Read once per request. */
 export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
-  if (!(await isAuthenticated())) return null;
-  const [row] = await getDb()
-    .select({ id: users.id, timezone: users.timezone, weightUnit: users.weightUnit })
-    .from(users)
-    .where(eq(users.email, ownerEmail()));
-  if (!row) throw new Error("No user has the OWNER_EMAIL address; run `npm run db:migrate`");
+  // First, so Next knows the page depends on the request and never prerenders
+  // it: a build may have no database settings.
+  const requestHeaders = await headers();
+  const session = await getAuth().api.getSession({ headers: requestHeaders });
+  // Checked every time, so taking an email off the list locks that person out.
+  if (!session || !isAllowedEmail(session.user.email)) return null;
+  const { id, name, email, image, timezone, weightUnit } = session.user;
   return {
-    id: row.id,
-    timeZone: row.timezone && isTimeZone(row.timezone) ? row.timezone : appTimeZone(),
-    weightUnit: row.weightUnit,
+    id,
+    name: name || email,
+    email,
+    image: image ?? null,
+    timeZone: timezone && isTimeZone(timezone) ? timezone : appTimeZone(),
+    weightUnit: weightUnit === "lb" ? "lb" : "kg",
   };
 });
 
@@ -63,16 +36,4 @@ export async function requireAuth(): Promise<AppUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   return user;
-}
-
-export async function startSession(): Promise<void> {
-  const secret = appPassword();
-  if (!secret) throw new Error("APP_PASSWORD is not set");
-  (await cookies()).set(SESSION_COOKIE, await createSessionToken(secret), {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_MAX_AGE_SECONDS,
-  });
 }

@@ -465,6 +465,7 @@ a flaw. The canvas makes the call shown; change it here if you disagree.
    "5 exercises" on Today. The canvas works the count out from the seed.
 6. **Settings contents.** The PDF shows only the schedule. The canvas adds
    the unit, goals, theme and password rows that CLAUDE.md puts in this sheet.
+   Superseded by Profile (§17): unit, goals and theme moved, the password went.
 7. **Rest-day grid cells.** CLAUDE.md asks for neutral cells. The canvas uses
    an outlined empty cell, with its own legend entry.
 8. **Calendar tab.** Settled 2026-12-24: 3 tabs, Today · Calendar · Train.

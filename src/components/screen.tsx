@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 
 // Shared frame for a tab screen: top safe-area inset, the 24px gutter, the
 // screen title (DESIGN.md §3 "Screen title"), an optional eyebrow above it,
-// an optional action beside it (Train's gear), and an optional back link for
-// the pages opened from a tab (Task progress, Training progress).
+// an optional action beside it (Train's gear, Today's photo), and an optional back link for
+// the pages opened from a tab (Task progress, Training progress, Profile).
 export function Screen({
   title,
   eyebrow,
@@ -33,7 +33,7 @@ export function Screen({
           {back.label}
         </Link>
       )}
-      <header className="mb-4 flex items-end justify-between gap-4">
+      <header className="mb-4 flex items-center justify-between gap-4">
         <div>
           {eyebrow &&
             (eyebrowHref ? (

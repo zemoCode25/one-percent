@@ -44,7 +44,6 @@ export default async function TrainPage() {
             schedule: setup.schedule,
             programs: setup.programs,
             exercises: setup.exercises,
-            goals: setup.goals,
             unit,
           }}
         />
