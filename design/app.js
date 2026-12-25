@@ -533,7 +533,7 @@ function loginScreen(inst){
   const err=e==='denied'?`<b>${esc(ME.email)} isn't invited yet.</b> Try another Google account, or ask the owner to add you.`
     :e==='failed'?`<b>Sign-in didn't finish.</b> Check your connection and try again.`:'';
   return `<div class="login">
-    <div class="login-brand"><span class="login-mark">${ic('check',3)}</span><h1 class="title">onepercent</h1><p>Tasks, calendar and training in one place.</p></div>
+    <div class="login-brand"><div class="login-name"><span class="login-mark">${ic('check',3)}</span><h1 class="title">onepercent</h1></div><p>Tasks, calendar and training in one place.</p></div>
     <div class="login-act">
       ${err?`<p class="login-err" role="alert">${err}</p>`:''}
       <button class="btn ghost block g-btn" data-a="signIn" ${busy?'disabled aria-busy="true"':''}>${busy?'Opening Google…':`${G_LOGO}${e==='denied'?'Use another account':'Continue with Google'}`}</button>

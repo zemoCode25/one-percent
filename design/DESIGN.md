@@ -251,7 +251,7 @@ still shows while a session runs.
 
 ### 16 · Sign in (`/login`)
 - One button, "Continue with Google", for sign-up and sign-in: the first
-  sign-in creates the account. No tab bar. White button with Google's own
+  sign-in creates the account. No tab bar. The logo sits beside the app name. White button with Google's own
   logo, not lime, to follow Google's branding rules.
 - **Not invited:** names the email that was refused, and the button becomes
   "Use another account".
