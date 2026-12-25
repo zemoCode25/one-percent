@@ -121,6 +121,7 @@ button.eyebrow svg{width:14px;height:14px}
 .mpill.ok{background:var(--lime-tint);border-color:var(--lime-line)}
 .mpill.ok svg{color:var(--green)}
 .logger-meta-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2);margin-top:var(--s-3)}
+.btn.danger{background:var(--danger);color:#fff}
 .meta-box{display:flex;align-items:center;justify-content:space-between;gap:8px;height:52px;padding:0 var(--s-4);border-radius:var(--r-field);background:var(--field);border:0;min-width:0}
 .meta-lab{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ink-soft);white-space:nowrap}
 .meta-lab svg{width:15px;height:15px;color:var(--muted)}
@@ -779,3 +780,19 @@ button.streak::before{content:"";position:absolute;inset:0;z-index:-1;pointer-ev
 .te-times label span{display:block;margin-bottom:4px;font-size:13px;font-weight:600;color:var(--muted)}
 .evb-cb.rep{border:0;background:none;color:var(--muted)}
 .evb-cb.rep svg{width:12px;height:12px}
+
+/* Rest timer (active session) and cancel */
+.rest-bar{position:absolute;left:16px;right:16px;bottom:112px;height:58px;border-radius:999px;background:var(--green);color:#fff;display:flex;align-items:center;gap:6px;padding:0 8px 0 20px;z-index:4;font-weight:700;overflow:hidden}
+.rest-bar>*{position:relative}
+.rest-bar .rest-fill{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.12);transition:width 250ms linear}
+.rest-bar span{color:#CFE3C2;font-weight:600}
+.rest-bar b{flex:1;font-size:22px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.rest-bar button{height:44px;min-width:44px;padding:0 8px;border-radius:999px;color:#fff;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.rest-bar button.go{color:var(--lime)}
+.rest-bar.done{background:var(--lime);color:var(--green)}
+.rest-bar.done b{font-size:17px}
+.rest-bar.done svg{width:18px;height:18px}
+.rest-bar .rest-x{display:grid;place-items:center;color:var(--green)}
+.h-cancel{height:40px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-size:14px;font-weight:700}
+.cancel-link{display:block;width:100%;height:48px;margin-top:8px;color:var(--danger);font-size:15px;font-weight:700}
+.mini-step b.rest-val{width:54px}
