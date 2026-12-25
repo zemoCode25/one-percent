@@ -61,7 +61,8 @@ long-lived decisions and ruled-out ideas live in
   `feat/multi-user` (2026-12-26), not merged. Every row has an owner and every
   query filters by user. Still signs in with `APP_PASSWORD`, as the
   `OWNER_EMAIL` account. Rehearsed on Neon `multi-user`, a copy of production:
-  all rows identical. Next: 10.3, once the owner approves the sign-in design.
+  all rows identical. Next: 10.3, once the owner approves the
+  sign-in design and the Profile screen (photo on Today), both in the prototype.
   Worktree `../onepercent-multi-user`, which uses Neon `multi-user` (delete the
   branch after release). Google client id and secret are in its env file.
 - **Phase 8B — Push reminders:** **skipped** by the owner (2026-12-25). The plan

@@ -154,6 +154,7 @@ const FRAMES={
   lower:{screen:'train',session:()=>makeSession('lower',1495,LOWER_PRESET,'leg-curls')},
   taskProgress:{screen:'taskProgress',sessionDone:true},
   trainProgress:{screen:'trainProgress'},
+  profile:{screen:'profile'},
   settings:{screen:'train',overlay:'settings'},
   addTodo:{screen:'today',sessionDone:true,overlay:'addTodo'},
   logset:{screen:'train',session:()=>makeSession('upper',1498,UPPER_PRESET,'lateral-raises')},
@@ -266,8 +267,10 @@ function todayScreen(inst){
     }
   }
   return `<div class="pad" style="padding-top:14px">
-    <button class="eyebrow" data-a="calJump" data-x="0" title="Open calendar">${ic('cal',2.1)}Saturday 6 September</button>
-    <h1 class="title" style="margin-top:8px">Today</h1>
+    <div class="rb today-h"><div>
+      <button class="eyebrow" data-a="calJump" data-x="0" title="Open calendar">${ic('cal',2.1)}Saturday 6 September</button>
+      <h1 class="title" style="margin-top:8px">Today</h1>
+    </div><button class="av-btn" data-a="go" data-x="profile" aria-label="Open profile">${avatar(s)}</button></div>
     <button class="streak" data-a="go" data-x="taskProgress" aria-label="${pct===null?'No tasks today':pct+'% of today\'s tasks done'}, ${streakOf(s)} day streak. Open task progress">
       <span class="s-more" aria-hidden="true">Progress${ic('right',2.4)}</span>
       <div class="s-left">
@@ -343,7 +346,7 @@ function trainScreen(inst){
       <button class="btn primary block train-cta" data-a="start" data-x="${split}" ${n?'':'disabled'}>${ic('play',2)}Start Session</button>${planHTML(inst,p)}`;
   }
   return `<div class="pad" style="padding-top:14px">
-    <div class="rb"><h1 class="title">Train</h1><button class="icon-btn" data-a="open" data-x="settings" aria-label="Settings">${ic('gear',1.8)}</button></div>
+    <div class="rb"><h1 class="title">Train</h1><button class="icon-btn" data-a="open" data-x="settings" aria-label="Training settings">${ic('gear',1.8)}</button></div>
     ${trainGridCard(s)}
     ${hero}
     <hr class="hair">
@@ -548,6 +551,29 @@ function loginScreen(inst){
     </div>
   </div>`;
 }
+// The signed-in person's Google photo, or their initial without one.
+const PHOTO='<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#CFE3D4"/><path d="M6 48c1-10 8-15 18-15s17 5 18 15z" fill="#3E6B52"/><path d="M20 28h8v7a4 4 0 0 1-8 0z" fill="#D9A47E"/><circle cx="24" cy="21" r="9" fill="#E8B892"/><path d="M14 21c-1-9 4-13 10-13s11 4 10 13c-2-1-3-4-4-6-4 2-9 2-12 1-1 2-2 4-4 5z" fill="#3B2A20"/></svg>'; // sample
+const avatar=(s,big)=>`<span class="av${big?' big':''}" aria-hidden="true">${s.noPhoto?esc(ME.name[0]):PHOTO}</span>`;
+// Profile: opened from the photo on Today. Everything about the person; the gear on Train keeps schedule and program.
+function profileScreen(inst){
+  const s=inst.state;
+  return `<div class="pad" style="padding-top:6px">
+    ${pageHead('today','Today','Profile')}
+    <div class="prof-id">${avatar(s,true)}<div class="acct-id"><b>${esc(ME.name)}</b><span>${esc(ME.email)}</span></div></div>
+    <div class="card pcard prof">
+        <div><div class="pref-l"><b>Goals</b><span>Weekly targets</span></div>
+          <div class="goal-row"><span>Workouts per week</span><div class="mini-step"><button data-a="goal" data-x="workouts" data-d="-1" aria-label="Fewer workouts per week">${ic('minus',2.4)}</button><b>${s.goals.workouts}</b><button data-a="goal" data-x="workouts" data-d="1" aria-label="More workouts per week">${ic('plus',2.4)}</button></div></div>
+          <div class="goal-row"><span>Tasks per week</span><div class="mini-step"><button data-a="goal" data-x="tasks" data-d="-5" aria-label="Fewer tasks per week">${ic('minus',2.4)}</button><b>${s.goals.tasks}</b><button data-a="goal" data-x="tasks" data-d="5" aria-label="More tasks per week">${ic('plus',2.4)}</button></div></div>
+        </div>
+    </div>
+    <div class="card pcard prof">
+        <div><div class="pref-l"><b>Weight unit</b><span>Stored in kg</span></div><div class="seg sm">${['kg','lb'].map(u=>`<button class="${s.unit===u?'on':''}" data-a="unit" data-x="${u}">${u}</button>`).join('')}</div></div>
+        <div><div class="pref-l"><b>Theme</b></div><div class="seg sm">${['light','system','dark'].map(t=>`<button class="${s.theme===t?'on':''}" data-a="theme" data-x="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div></div>
+    </div>
+    ${remOn(s)?`<div class="card pcard prof">${notifPrefsHTML(s)}</div>`:''}
+    <button class="btn ghost block prof-out" data-a="signOut">Sign out</button>
+  </div>`;
+}
 function overlayHTML(inst){
   const s=inst.state; let body='';
   if(CAL_OVERLAYS.includes(s.overlay)) return calOverlayHTML(inst);
@@ -561,17 +587,7 @@ function overlayHTML(inst){
       <button class="btn primary block" style="margin-top:20px" data-a="saveSched" ${changed?'':'disabled'}>${changed?'Save schedule':'Saved'}</button>
       <h2 class="sheet-t ic-h" style="margin-top:32px">${ic('train',2.2)}Program</h2>
       <p class="sheet-sub" style="margin-bottom:8px">Default exercises for each split.</p>
-      ${['upper','lower'].map(k=>{const l=s.program[k], n=l.length;return `<button class="pick" data-a="pushOv" data-x="program" data-d="${k}"><div><b>${SPLIT[k]}</b><br><span>${n} exercise${n===1?'':'s'}${s.schedule[TODAY]===k?' · today':''}</span></div>${ic('right')}</button>`}).join('')}
-      <div class="prefs">
-        <div><div class="pref-l"><b>Weight unit</b><span>Stored in kg</span></div><div class="seg sm">${['kg','lb'].map(u=>`<button class="${s.unit===u?'on':''}" data-a="unit" data-x="${u}">${u}</button>`).join('')}</div></div>
-        <div><div class="pref-l"><b>Goals</b><span>Weekly targets</span></div>
-          <div class="goal-row"><span>Workouts per week</span><div class="mini-step"><button data-a="goal" data-x="workouts" data-d="-1" aria-label="Fewer workouts per week">${ic('minus',2.4)}</button><b>${s.goals.workouts}</b><button data-a="goal" data-x="workouts" data-d="1" aria-label="More workouts per week">${ic('plus',2.4)}</button></div></div>
-          <div class="goal-row"><span>Tasks per week</span><div class="mini-step"><button data-a="goal" data-x="tasks" data-d="-5" aria-label="Fewer tasks per week">${ic('minus',2.4)}</button><b>${s.goals.tasks}</b><button data-a="goal" data-x="tasks" data-d="5" aria-label="More tasks per week">${ic('plus',2.4)}</button></div></div>
-        </div>
-        ${notifPrefsHTML(s)}
-        <div><div class="pref-l"><b>Theme</b></div><div class="seg sm">${['light','system','dark'].map(t=>`<button class="${s.theme===t?'on':''}" data-a="theme" data-x="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div></div>
-        <div><div class="pref-l"><b>Account</b></div><div class="acct"><span class="acct-av" aria-hidden="true">${esc(ME.name[0])}</span><div class="acct-id"><b>${esc(ME.name)}</b><span>${esc(ME.email)}</span></div><button class="txt-btn" data-a="signOut">Sign out</button></div></div>
-      </div>`;
+      ${['upper','lower'].map(k=>{const l=s.program[k], n=l.length;return `<button class="pick" data-a="pushOv" data-x="program" data-d="${k}"><div><b>${SPLIT[k]}</b><br><span>${n} exercise${n===1?'':'s'}${s.schedule[TODAY]===k?' · today':''}</span></div>${ic('right')}</button>`}).join('')}`;
   }
   if(s.overlay==='addTodo'){
     const n=s.nt;
@@ -689,7 +705,7 @@ function taskSheetHTML(s){
     <div class="te-foot"><button class="te-del ${e.confirm?'armed':''}" data-a="teDel" aria-label="${e.confirm?'Tap again to delete this task':'Delete task'}">${ic('trash',2.2)}${e.confirm?(repeats(t)?'Delete all?':'Delete?'):''}</button><button class="btn primary js-tesave" data-a="teSave" ${dirty&&e.title.trim()&&!timeErr?'':'disabled'}>${dirty?'Save changes':'No changes'}</button></div>`;
 }
 
-const TAB_OF={taskProgress:'today',trainProgress:'train'};   // progress pages sit under a tab
+const TAB_OF={taskProgress:'today',profile:'today',trainProgress:'train'};   // these pages sit under a tab
 function tabbar(s){
   const on=TAB_OF[s.screen]||s.screen;
   return `<nav class="tabbar">${['today','calendar','train'].map(t=>`<button class="tab ${on===t?'on':''}" data-a="tab" data-x="${t}">${ic(t,1.9)}${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}<span class="home"></span></nav>`;
@@ -703,7 +719,7 @@ function render(inst){
   const keep={sc:sc&&inst.keepScroll?sc.scrollTop:0, sh:sh&&s.overlay&&!inst.anim?sh.scrollTop:0, gw:gw?gw.scrollLeft:null, cb:cb?cb.scrollTop:0};
   const inSession=s.screen==='train'&&s.session;
   const showMini=s.session&&!inSession&&s.screen!=='login';
-  const SCREENS={login:loginScreen,today:todayScreen,calendar:calendarScreen,taskProgress:taskProgressScreen,trainProgress:trainProgressScreen,train:i=>s.session?sessionScreen(i):trainScreen(i)};
+  const SCREENS={login:loginScreen,today:todayScreen,calendar:calendarScreen,taskProgress:taskProgressScreen,profile:profileScreen,trainProgress:trainProgressScreen,train:i=>s.session?sessionScreen(i):trainScreen(i)};
   const screen=(SCREENS[s.screen]||todayScreen)(inst);
   const fab=s.screen==='today'?['addTodo','Add task']:s.screen==='calendar'?['event','New event']:null;
   el.innerHTML=`
@@ -740,7 +756,7 @@ function toast(inst,msg,code){
 
 const A={
   tab(i,x){const s=i.state;s.screen=x;s.overlay=null;i.sortMenu=false;i.keepScroll=false;if(x==='calendar')i.calAnchor=true},
-  go(i,x){const s=i.state;s.screen=x;s.overlay=null;i.sortMenu=false;i.keepScroll=false},   // open a progress page
+  go(i,x){const s=i.state;s.screen=x;s.overlay=null;i.sortMenu=false;i.keepScroll=false},   // open a page under a tab
   open(i,x){const s=i.state;s.backs=[];s.addFor=null;i.sortMenu=false;openOverlay(s,x);i.anim=true},
   // Open a sheet on top of the current one; close returns to it.
   pushOv(i,x,d){

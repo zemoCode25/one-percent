@@ -625,13 +625,20 @@ textarea.soft-in{resize:none;height:76px;font-weight:500}
 .login-note{margin-top:var(--s-4);text-align:center;font-size:14px;font-weight:500;color:var(--muted)}
 .btn.g-btn{border-color:var(--ring-border)}
 .btn.g-btn:disabled{color:var(--muted)}
-.acct{display:flex;align-items:center;gap:var(--s-3)}
-.acct-av{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;font-size:17px;font-weight:700}
+.today-h{align-items:center;gap:var(--s-4)}
+.av-btn{flex:none;width:44px;height:44px;border-radius:50%;transition:transform calc(150ms * var(--motion-scale)) ease-out}
+.av-btn:active{transform:scale(.96)}
+.av{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--green);color:#fff;font-size:17px;font-weight:700}
+.av.big{width:72px;height:72px;font-size:28px}
+.av svg{width:100%;height:100%}
+.prof-id{display:flex;align-items:center;gap:var(--s-4);margin:var(--s-4) 0 var(--s-5)}
+.prof{display:grid;gap:var(--s-5)}
+.prof .goal-row:last-child{padding-bottom:0}
+.prof-out{margin-top:var(--s-5)}
 .acct-id{flex:1;min-width:0;display:grid;gap:2px}
 .acct-id b,.acct-id span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.acct-id b{font-size:15px;font-weight:700}
-.acct-id span{font-size:13px;font-weight:500;color:var(--muted)}
-.acct .txt-btn{flex:none;min-height:44px}
+.acct-id b{font-size:20px;font-weight:700;letter-spacing:-.02em}
+.acct-id span{font-size:14px;font-weight:500;color:var(--muted)}
 
 /* Task details sheet (src/app/(tabs)/task-sheet.tsx) */
 .te-meta{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;font-weight:500;color:var(--muted)}

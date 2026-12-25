@@ -103,12 +103,14 @@ possible). Progress lives inside the tab it belongs to:
 - the **streak card** on Today opens **Task progress** (14);
 - the **activity grid** at the top of Train opens **Training progress** (05).
 
-Both are pushed pages: a "‹ Today" / "‹ Train" back link above the title, the
+These, and **Profile** (17) from the photo on Today, are pushed pages: a "‹ Today" / "‹ Train" back link above the title, the
 tab bar stays visible with the parent tab highlighted, and the mini session bar
 still shows while a session runs.
 
 ### 01 · Today
-- Eyebrow date, then the "Today" title.
+- Eyebrow date, then the "Today" title. The person's Google photo sits
+  top-right (44px, round; their initial on deep green without one) and opens
+  **Profile** (17).
 - **Today card** (deep green; owner, 2026-12-23):
   - Hero: the **% of today's tasks done** in lime (e.g. "40 %"), with
     "2 of 5 tasks done" under it; "–" and "No tasks today" when the list
@@ -246,8 +248,16 @@ still shows while a session runs.
     editor, and closing that returns to settings.
   - A program edit reaches today's plan only if today's plan hasn't been
     changed by hand.
-- Preferences below: weight unit kg/lb, goal targets (steppers), theme, and
-  the **account** row: initial, name, Google email and "Sign out".
+- Only training lives here. Weight unit, goals, theme and the account are on
+  **Profile** (17).
+
+### 17 · Profile (from the photo on Today)
+- A pushed page like Task progress: "‹ Today" back link, title, tab bar with
+  Today highlighted (owner, 2026-12-26: profile settings on their own screen).
+- Photo, name and Google email. They come from Google and aren't edited here.
+- **Goals** card (workouts and tasks per week), then a card with **Weight unit**
+  and **Theme**. Changes save on tap.
+- "Sign out" at the bottom, as a plain button.
 
 ### 16 · Sign in (`/login`)
 - One button, "Continue with Google", for sign-up and sign-in: the first

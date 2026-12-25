@@ -417,6 +417,12 @@
           <button class="nav-b" data-go="loginFailed">
             <span class="n">16</span>Sign-in failed
           </button>
+          <button class="nav-b" data-go="profile">
+            <span class="n">17</span>Profile<span class="sub">photo on Today</span>
+          </button>
+          <button class="sw-row" data-toggle="noPhoto">
+            No Google photo<span class="sw-t js-nophoto"></span>
+          </button>
           <button class="sw-row" data-toggle="newUser">
             New user (no weights yet)<span class="sw-t js-newuser"></span>
           </button>
@@ -624,6 +630,7 @@
         set(".js-done", s.sessionDone);
         set(".js-lb", s.unit === "lb");
         set(".js-newuser", !!s.newUser);
+        set(".js-nophoto", !!s.noPhoto);
         set(".js-remui", !!s.remUI);
         set(".js-calmini", !!s.session);
         set(".js-calempty", !!s.eventsKept);
@@ -682,6 +689,9 @@
         },
         taskProgress(s) {
           A.go(inst, "taskProgress");
+        },
+        profile(s) {
+          A.go(inst, "profile");
         },
         trainProgress(s) {
           A.go(inst, "trainProgress");
@@ -761,6 +771,7 @@
             A.newUser(inst, !s.newUser);
             A.tab(inst, "train");
           }
+          if (k === "noPhoto") s.noPhoto = !s.noPhoto;
           if (k === "remUI") s.remUI = !s.remUI;
           if (k === "saveFails") inst.saveFails = !inst.saveFails;
           if (k === "calLoading" || k === "calEmpty" || k === "calMini") {
