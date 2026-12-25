@@ -324,7 +324,7 @@ still shows while a session runs.
   Tomorrow, a date picker). Events: an "All day" switch, then start and end
   time wells. Tasks: see **Task time** below. Reminder chips that can be combined (At start, 5 min,
   10 min, 30 min, 1 hr, 1 day). Repeat chips (None/Daily/Weekly/
-  Bi-weekly/Monthly; events only). Color swatches,
+  Bi-weekly/Monthly; events and tasks). Color swatches,
   where the selected one gets a deep-green ring. Notes. A primary save button
   in a fixed footer, disabled until there's a title and the end is after the
   start. If saving fails, the sheet stays open with the message above the
@@ -340,6 +340,12 @@ still shows while a session runs.
   day"). Both are on the task's own day. Turning one on fills it from the
   other: due when the timeframe ends, or an hour that ends when it's due.
   A due time before the end of the timeframe is refused.
+- **Repeating tasks**: a daily task at a set time is Repeat "Daily" plus Due
+  at or Timeframe. Each turn has its own checkbox and counts once for its day.
+  Today shows one row per task, the latest turn; a missed turn is replaced by
+  the next one, never piled up (bills do pile up). The calendar shows done
+  turns on past days and the turns to come, which can't be ticked early.
+  Edits apply to every turn still to do; deleting keeps the done ones.
 - With a timeframe the calendar box has its real length; with only a due time
   it's drawn as 30 minutes. With both there's one box: "11:30–12:15 · due
   18:00". Up next reads "Now" inside the timeframe, then counts down to the

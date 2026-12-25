@@ -51,7 +51,7 @@ function seedEvents(){return [
   {id:uid(),title:"Mum's birthday",day:9,allDay:true,color:'sage',reminders:[1440],repeat:'none',notes:''},
 ]}
 // Due dates/times for the seeded todos (by title).
-const TODO_DUE={'Renew passport':{day:0,time:1020,reminders:[30]},'Call Mum':{day:0,time:1155,reminders:[10]},'Draft Q4 goals':{day:0,time:1080,from:690,to:735,reminders:[]},'30-min reading block':{day:0,time:null,from:1260,to:1290,reminders:[]}};
+const TODO_DUE={'Renew passport':{day:0,time:1020,reminders:[30]},'Call Mum':{day:0,time:1155,reminders:[10]},'Draft Q4 goals':{day:0,time:1080,from:690,to:735,reminders:[]},'30-min reading block':{day:0,time:null,from:1260,to:1290,repeat:'daily',anchor:-5,log:{'-5':1,'-3':1,'-2':1,'-1':1},reminders:[]}};
 // Bills: one row each, expanded into due dates in code like repeating events.
 // `paid` holds what was actually paid, by due day, so later edits never touch it.
 function seedBills(){return [
@@ -102,6 +102,17 @@ function billsHTML(inst){
   const due=list.filter(b=>!b.done).reduce((n,b)=>n+(b.amount||0),0);
   return `<div class="rb tasks-h" style="margin:34px 0 14px"><h2 class="h-sec">Bills</h2>${due?`<span class="bill-sum">${money(due)} to pay</span>`:''}</div>${list.map(b=>billRowHTML(inst,b)).join('')}`;
 }
+/* ── Repeating tasks ── */
+// `anchor` is the first day; `day` and `done` are the current turn: the latest
+// one up to today, so a missed turn is replaced by the next instead of piling up.
+function setTaskRepeat(t,day,repeat){
+  if(day==null||!repeat||repeat==='none'){t.day=day??undefined;t.repeat='none';delete t.anchor;return}
+  const was=t.day;
+  t.repeat=repeat;t.anchor=day;t.log=t.log||{};t.day=day;
+  for(let off=0;off>day;off--) if(occurs({day,repeat},off)){t.day=off;break}
+  if(t.day!==was) t.done=false;
+}
+const repeats=t=>!!t.repeat&&t.repeat!=='none'&&t.day!=null;
 /* ── Task times: a due time, a timeframe, both or neither ── */
 const taskTime=(due,from,to)=>[from!=null?`${hm(from)}–${hm(to)}`:'',due!=null?`${from!=null?'due':'Due'} ${hm(due)}`:''].filter(Boolean).join(' · ');
 const taskTimeErr=(due,from,to)=>from!=null&&to<=from?'The end has to be after the start.':from!=null&&due!=null&&due<to?'It’s due before the timeframe ends.':'';
@@ -121,8 +132,11 @@ function itemsForDay(s,off){
     if(e.allDay) all.push(it);
     else {it.live=off===0&&e.start<=now&&now<e.end;it.past=off<0||(off===0&&e.end<=now);timed.push(it)}
   }
-  for(const t of s.todos) if(t.day===off){
-    const it={kind:'task',id:t.id,day:off,title:t.title,done:t.done,due:t.time??null,framed:t.from!=null,start:t.from??t.time??null,end:t.to??(t.time!=null?t.time+30:null),reminders:t.reminders||[]};
+  for(const t of s.todos){
+    // A repeating task: past days show the turns that were done, later days the turns to come.
+    const rep=repeats(t), past=rep&&off<t.day&&!!t.log[off], future=rep&&off>t.day&&occurs({day:t.anchor,repeat:t.repeat},off);
+    if(t.day!==off&&!past&&!future) continue;
+    const it={kind:'task',id:t.id,day:off,title:t.title,done:past||(!future&&t.done),fixed:past||future,repeat:rep?t.repeat:'none',due:t.time??null,framed:t.from!=null,start:t.from??t.time??null,end:t.to??(t.time!=null?t.time+30:null),reminders:t.reminders||[]};
     (it.start==null?all:timed).push(it);
   }
   all.push(...billsOn(s,off));
@@ -163,13 +177,15 @@ function layout(items){
 }
 
 /* ── Rendering ── */
+// Only the current turn can be ticked; later ones show the repeat icon instead.
+const taskBox=it=>it.fixed?`<span class="evb-cb ${it.done?'':'rep'}">${ic(it.done?'check':'repeat',it.done?3.4:2.4)}</span>`:`<span class="evb-cb" data-a="calTask" data-x="${it.id}">${it.done?ic('check',3.4):''}</span>`;
 function boxHTML(it){
   const top=it.start/60*HOUR, h=Math.max(22,(it._e-it.start)/60*HOUR-2);
   const l=it.col/it.cols*100, w=it.span/it.cols*100;
   const cls=it.kind==='work'?'work':it.kind==='task'?`task${it.done?' done':''}`:`t-${it.color}`;
   const time=it.kind==='task'?taskTime(it.due,it.framed?it.start:null,it.end):`${hm(it.start)}–${hm(it.end)}`;
   return `<div class="evb ${cls} ${it.live?'live':''} ${it.past&&it.kind!=='work'?'past':''}" style="top:${top}px;height:${h}px;left:calc(${l}% + 2px);width:calc(${w}% - 4px)" data-a="evOpen" data-x="${evKey(it)}">
-    ${it.kind==='task'?`<span class="evb-cb" data-a="calTask" data-x="${it.id}">${it.done?ic('check',3.4):''}</span>`:''}
+    ${it.kind==='task'?taskBox(it):''}
     <b>${esc(it.title)}</b>${h>=36?`<span>${it.sub||time}</span>`:''}</div>`;
 }
 function timeGrid(s,days){
@@ -188,7 +204,7 @@ function allDayRow(s,days){
     const {all}=itemsForDay(s,off);
     return `<div class="ad-col">${all.map(it=>{
       if(it.kind==='split') return `<button class="adc wo ${it.done?'done':''} ${it.rest?'rest':''}" data-a="evOpen" data-x="${evKey(it)}">${it.rest?'':ic('train',2)}<span>${it.rest?'Rest':days.length>1?SPLIT[s.schedule[wdOf(off)]]:it.title}${it.done&&days.length===1?' · done':''}</span></button>`;
-      if(it.kind==='task') return `<button class="adc task ${it.done?'done':''}" data-a="evOpen" data-x="${evKey(it)}"><span class="evb-cb" data-a="calTask" data-x="${it.id}">${it.done?ic('check',3.4):''}</span><span>${esc(it.title)}</span></button>`;
+      if(it.kind==='task') return `<button class="adc task ${it.done?'done':''}" data-a="evOpen" data-x="${evKey(it)}">${taskBox(it)}<span>${esc(it.title)}</span></button>`;
       if(it.kind==='bill') return `<button class="adc bill ${it.done?'done':''} ${it.over?'over':''}" data-a="evOpen" data-x="${evKey(it)}">${ic(it.done?'check':'receipt',2)}<span>${esc(it.title)}</span>${days.length===1&&it.amount!=null?`<em>${money(it.amount)}</em>`:''}</button>`;
       return `<button class="adc t-${it.color}" data-a="evOpen" data-x="${evKey(it)}"><span>${esc(it.title)}</span></button>`;
     }).join('')}</div>`;
@@ -209,10 +225,10 @@ function agRow(s,it){
   let sub='';
   if(it.kind==='event') sub=(it.start==null?'All day':`${hm(it.start)}–${hm(it.end)}`)+(remOn(s)&&it.reminders.length?` · ${ic('bell',2)}${shortRem(it.reminders[0])}`:'')+(it.repeat!=='none'?` · ${ic('repeat',2)}${REPEAT_LABEL[it.repeat]}`:'');
   else if(it.kind==='bill') sub=`${ic('receipt',2)}${it.done?'Paid':it.over?'Overdue':'Bill'}${it.amount!=null?` · ${money(it.amount)}`:''} · ${REPEAT_LABEL[it.repeat]}`;
-  else if(it.kind==='task') sub=`Task${it.start!=null?` · ${taskTime(it.due,it.framed?it.start:null,it.end)}`:''}${remOn(s)&&it.reminders.length?` · ${ic('bell',2)}${shortRem(it.reminders[0])}`:''}`;
+  else if(it.kind==='task') sub=`Task${it.start!=null?` · ${taskTime(it.due,it.framed?it.start:null,it.end)}`:''}${it.repeat!=='none'?` · ${ic('repeat',2)}${REPEAT_LABEL[it.repeat]}`:''}${remOn(s)&&it.reminders.length?` · ${ic('bell',2)}${shortRem(it.reminders[0])}`:''}`;
   else if(it.kind==='split') sub=it.done?'Workout done':'Scheduled workout';
   else sub=it.sub;
-  return `<div class="ag-r ${it.past?'past':''} ${it.done&&it.kind!=='split'?'done':''} ${it.over?'over':''}" data-a="evOpen" data-x="${evKey(it)}"><span class="ag-t">${t}</span><span class="ag-bar ${bar}"></span><div class="ag-m"><b>${esc(it.title)}</b><span>${sub}</span></div>${it.kind==='task'?`<span class="cb" data-a="calTask" data-x="${it.id}">${it.done?ic('check',3):''}</span>`:it.kind==='bill'?`<span class="cb" data-a="billPay" data-x="${it.id}:${it.day}">${it.done?ic('check',3):''}</span>`:''}</div>`;
+  return `<div class="ag-r ${it.past?'past':''} ${it.done&&it.kind!=='split'?'done':''} ${it.over?'over':''}" data-a="evOpen" data-x="${evKey(it)}"><span class="ag-t">${t}</span><span class="ag-bar ${bar}"></span><div class="ag-m"><b>${esc(it.title)}</b><span>${sub}</span></div>${it.kind==='task'&&it.fixed&&!it.done?'':it.kind==='task'&&it.fixed?`<span class="cb">${ic('check',3)}</span>`:it.kind==='task'?`<span class="cb" data-a="calTask" data-x="${it.id}">${it.done?ic('check',3):''}</span>`:it.kind==='bill'?`<span class="cb" data-a="billPay" data-x="${it.id}:${it.day}">${it.done?ic('check',3):''}</span>`:''}</div>`;
 }
 function dayAgenda(s,off){
   const {all,timed}=itemsForDay(s,off);
@@ -318,13 +334,14 @@ function eventSheetHTML(s){
     <input class="big-input js-evtitle" data-in="ev.title" placeholder="${isEv?'Add title':isBill?'What’s the bill?':'What needs doing?'}" value="${esc(f.title)}" autocomplete="off">
     ${f.editing?'':`<div class="seg white" style="margin-top:18px"><button class="${isEv?'on':''}" data-a="evKind" data-x="event">Event</button><button class="${f.kind==='task'?'on':''}" data-a="evKind" data-x="task">Task</button><button class="${isBill?'on':''}" data-a="evKind" data-x="bill">Bill</button></div>`}
     ${isBill?`<label style="display:block;margin-top:22px"><span class="eyebrow">Amount · optional</span><div class="input"><span style="margin-right:8px">${CURRENCY}</span><input type="text" inputmode="decimal" data-in="ev.amount" value="${esc(f.amount)}" placeholder="Leave empty if it varies" aria-label="Amount"></div></label>`:''}
-    <div class="eyebrow" style="margin-top:22px">${isBill?(f.editing?'Next due':'First due'):'Date'}</div>
+    <div class="eyebrow" style="margin-top:22px">${isBill?(f.editing?'Next due':'First due'):f.repeat!=='none'?'First day':'Date'}</div>
     <div class="chips"><button class="chip ${f.day===0?'on':''}" data-a="evDay" data-x="0">Today</button><button class="chip ${f.day===1?'on':''}" data-a="evDay" data-x="1">Tomorrow</button><input type="date" class="chip date-in ${custom?'on':''}" data-in="ev.date" value="${isoOf(f.day)}" aria-label="Pick a date"></div>
     ${times}
     ${remOn(s)&&!isBill?`<div class="eyebrow" style="margin-top:22px">Reminders${s.notif.enabled?'':' · push is off'}</div>
     <div class="chips">${REMINDER_OPTS.map(([m,l])=>`<button class="chip ${f.reminders.includes(m)?'on':''}" data-a="evRem" data-x="${m}">${l}</button>`).join('')}</div>`:''}
     ${isBill?repeatChips(BILL_REPEATS,f.billRepeat):''}
-    ${isEv?`${repeatChips(EVENT_REPEATS,f.repeat)}
+    ${isBill?'':repeatChips(EVENT_REPEATS,f.repeat)}
+    ${isEv?`
     <div class="eyebrow" style="margin-top:22px">Color</div><div class="swatches">${Object.keys(TINTS).map(k=>`<button class="t-${k} ${f.color===k?'on':''}" data-a="evColor" data-x="${k}" aria-label="${k}" title="${k}"></button>`).join('')}</div>`:''}
     <div style="margin-top:16px"><button class="rowlink" data-a="evNotes">${ic('notes',2)}${f.notes||f.showNotes?'Notes':'Add notes'}</button>${f.showNotes||f.notes?`<textarea class="soft-in" data-in="ev.notes" placeholder="Notes">${esc(f.notes)}</textarea>`:''}</div>
     <div class="te-foot ev-foot">${f.err?`<p class="f-err" role="alert">${f.err}</p>`:''}<button class="btn primary block js-evsave" data-a="evSave" ${f.title.trim()&&!bad?'':'disabled'}>${f.editing?'Save changes':isEv?'Add Event':isBill?'Add Bill':'Add Task'}</button></div>`;
@@ -465,8 +482,8 @@ const CAL_ACTIONS={
     } else {
       const [due,from,to]=formTimes(f);
       const data={title:f.title.trim(),day:f.day,time:due,from,to,reminders:[...f.reminders],notes:f.notes};
-      if(f.id) Object.assign(s.todos.find(t=>t.id===f.id),data); else s.todos.push({id:uid(),cat:'Personal',pri:'Medium',done:false,...data});
-      toast(i,f.id?'Task updated':'Task added',`${f.id?'updateTodo':'createTodo'}() → todos.due_date${due==null?'':' + due_time'}${from==null?'':' + start_time, end_time'}`);
+      if(f.id) Object.assign(s.todos.find(t=>t.id===f.id),data); else {const t={id:uid(),cat:'Personal',pri:'Medium',done:false,added:0,...data};setTaskRepeat(t,f.day,f.repeat);s.todos.push(t)}
+      toast(i,f.id?'Task updated':'Task added',`${f.id?'updateTodo':'createTodo'}() → todos.due_date${due==null?'':' + due_time'}${from==null?'':' + start_time, end_time'}${f.repeat==='none'?'':` · repeats ${f.repeat}`}`);
     }
     s.overlay=null;if(s.screen==='calendar')s.cal.day=f.day;
     if(remOn(s)&&f.reminders.length&&!s.notif.asked){s.overlay='permission';i.anim=true}
