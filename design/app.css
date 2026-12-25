@@ -279,7 +279,8 @@ button.eyebrow svg{width:14px;height:14px}
 .stepper b{width:84px;text-align:center;font-size:30px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .stepper b small{font-size:14px;font-weight:700;color:var(--muted);margin-left:2px;letter-spacing:0}
 .fields{display:grid;gap:var(--s-3);margin-top:var(--s-4)}
-.fields.two{grid-template-columns:1fr 1fr}
+.fields.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:359px){.fields.two .input{padding:0 10px}.fields.two .input input{font-size:16px}}
 .input{display:flex;align-items:center;background:var(--field);border-radius:var(--r-field);height:52px;padding:0 var(--s-4);margin-top:var(--s-2)}
 .input input{flex:1;min-width:0;border:0;background:none;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
 .input span{font-size:14px;color:var(--muted);font-weight:600}
@@ -729,3 +730,25 @@ button.streak::before{content:"";position:absolute;inset:0;z-index:-1;pointer-ev
 .ex-select select{-webkit-appearance:none;appearance:none;width:100%;height:48px;padding:0 44px 0 var(--s-4);border:1px solid var(--hair);border-radius:var(--r-field);background:#fff;font:inherit;font-size:16px;font-weight:700;letter-spacing:-.01em;color:var(--green);cursor:pointer}
 .ex-select select:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .ex-select svg{position:absolute;right:var(--s-4);top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--green-soft);pointer-events:none}
+
+/* Bills (Today section, calendar, details) */
+.bill-amt{flex:none;font-size:16px;font-weight:700;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+.todo.done .bill-amt,.bill-big.done{color:var(--muted-2)}
+.bill-sum{font-size:14px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.bill-big{margin-top:6px;font-size:36px;font-weight:800;letter-spacing:-.035em;line-height:1.1;font-variant-numeric:tabular-nums}
+.dt-k svg{width:16px;height:16px;color:var(--muted)}
+.dt-r .over{color:var(--danger);font-weight:700}
+.adc.bill{background:#fff;box-shadow:inset 0 0 0 1px var(--hair)}
+.adc.bill svg{color:var(--muted)}
+.adc.bill em{margin-left:auto;font-style:normal;font-variant-numeric:tabular-nums}
+.adc.bill.done span,.adc.bill.done em{color:var(--muted-2)}
+.adc.bill.done span{text-decoration:line-through}
+.adc.bill.over,.adc.bill.over svg,.ag-r.over .ag-m span,.mb.bill.over{color:var(--danger)}
+.ag-bar.bill{background:#fff;box-shadow:inset 0 0 0 1.5px var(--ring-border)}
+.mb.bill{background:#fff;box-shadow:inset 0 0 0 1px var(--hair)}
+.mb.bill svg{width:9px;height:9px;margin-right:2px;vertical-align:-1px}
+/* Task time: Due at + Timeframe */
+.f-hint{margin-top:var(--s-3);font-size:14px;font-weight:500;color:var(--muted)}
+.te-f .chips{margin-top:var(--s-3)}
+.te-times{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-3);margin-top:var(--s-3)}
+.te-times label span{display:block;margin-bottom:4px;font-size:13px;font-weight:600;color:var(--muted)}
