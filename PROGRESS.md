@@ -61,8 +61,8 @@ long-lived decisions and ruled-out ideas live in
   stays in [docs/roadmap.md](docs/roadmap.md); don't start it without asking.
 
 - **Phase 9 — Task timeframes, bills, more repeats:** prototype built on
-  `feat/bills-timeframes` (2026-12-26). Waiting for the owner to try it and
-  approve; no app code or database change yet.
+  `feat/bills-timeframes`, merged to `main` at the owner's request (2026-12-26).
+  No app code or database change yet; the app build (9.1 onward) is next.
 
 > **⏰ Reminder for the owner (from 2026-12-20): confirm the install check**
 > (Add to Home Screen, opens full-screen, tab bar clear of the bottom edge)
@@ -70,7 +70,7 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** `feat/bills-timeframes` (prototype and plan only). `feat/calendar`, `fix/calendar-review` and
+- **Branch:** `feat/bills-timeframes` (Phase 9, prototype and plan merged). `feat/calendar`, `fix/calendar-review` and
   `fix/calendar-review-followup` are merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
   (migrated through `0002_calendar` and seeded).
@@ -102,7 +102,8 @@ long-lived decisions and ruled-out ideas live in
 
 ## Next steps
 
-0. **Owner: try the Phase 9 prototype** (`design/prototype.html`), then build 9.1.
+0. **Phase 9.1:** build the data layer once the owner says go (Phase 10, on
+   `feat/multi-user`, should pull `main` before its own migration).
 1. **Owner: Phase 2 install check** — Add to Home Screen on Android or iPhone,
    verify standalone launch and bottom tab-bar clearance, then confirm Phase 2
    done.
