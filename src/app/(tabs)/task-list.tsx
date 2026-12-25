@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Check, ChevronDown, Clock, Flag } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, Clock, Flag, Repeat } from "lucide-react";
 import { useEffect, useOptimistic, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import {
   CATEGORY_TAG_CLASSES,
@@ -9,20 +9,21 @@ import {
   PRIORITY_SHORT,
   PRIORITY_STYLES,
   categoryToneOf,
-  createdAgeShort,
-  dueInlineLabel,
+  rowDates,
 } from "@/lib/task-style";
+import { formatMoney, isBill } from "@/lib/bills";
+import { applyTodoChange, type TodoChange } from "@/lib/series";
 import type { TodayTodo } from "@/lib/todos";
 import { cn } from "@/lib/utils";
 import { TaskSheet } from "./task-sheet";
-import { completeTodo, deleteTodo, uncompleteTodo, type TodoResult } from "./todo-actions";
+import { deleteTask, toggleTask } from "./task-ops";
+import type { TodoResult } from "./todo-actions";
 import { CategoryIcon } from "./todo-fields";
 
 const OFFLINE = "No connection. The change wasn't saved.";
 const SORT_KEY = "op_task_sort";
 
 type TaskSort = "priority" | "created";
-type Change = { type: "done"; id: number; done: boolean } | { type: "remove"; id: number };
 
 const sortListeners = new Set<() => void>();
 function subscribeSort(onStoreChange: () => void) {
@@ -57,10 +58,8 @@ export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }
   const [sortOpen, setSortOpen] = useState(false);
   const sortMenuRef = useRef<HTMLDivElement>(null);
 
-  const [items, applyChange] = useOptimistic(todos, (state, change: Change) =>
-    change.type === "remove"
-      ? state.filter((t) => t.id !== change.id)
-      : state.map((t) => (t.id === change.id ? { ...t, done: change.done } : t)),
+  const [items, applyChange] = useOptimistic(todos, (state, change: TodoChange) =>
+    applyTodoChange(state, change, today),
   );
 
   // Dismiss sort menu on outside click or Escape.
@@ -91,9 +90,9 @@ export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }
   }
 
   // A task done yesterday leaves the list at midnight; keep its sheet open.
-  const selected = opened && (items.find((t) => t.id === opened.id) ?? opened);
+  const selected = opened && (items.find((t) => t.key === opened.key) ?? opened);
 
-  function run(change: Change, action: () => Promise<TodoResult>) {
+  function run(change: TodoChange, action: () => Promise<TodoResult>) {
     startTransition(async () => {
       applyChange(change);
       let result: TodoResult;
@@ -107,29 +106,28 @@ export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }
   }
 
   function setDone(todo: TodayTodo) {
-    setSelected((open) => (open?.id === todo.id ? { ...open, done: !todo.done } : open));
-    run({ type: "done", id: todo.id, done: !todo.done }, () =>
-      todo.done ? uncompleteTodo(todo.id) : completeTodo(todo.id),
-    );
+    setSelected((open) => (open?.key === todo.key ? { ...open, done: !todo.done } : open));
+    run({ type: "done", key: todo.key, done: !todo.done }, () => toggleTask(todo));
   }
 
   function remove(todo: TodayTodo) {
     setSelected(null);
-    run({ type: "remove", id: todo.id }, () => deleteTodo(todo.id));
+    run({ type: "remove", todo }, () => deleteTask(todo));
   }
 
   const byCreatedDesc = (a: TodayTodo, b: TodayTodo) =>
-    b.createdDate.localeCompare(a.createdDate) || b.id - a.id;
+    b.createdDate.localeCompare(a.createdDate) || (b.id ?? 0) - (a.id ?? 0) || a.key.localeCompare(b.key);
 
   const renderRow = (todo: TodayTodo, withPastelBorder: boolean) => {
     const tone = categoryToneOf(todo.category);
     const priStyle = PRIORITY_STYLES[todo.priority];
-    const age = createdAgeShort(todo.createdDate, today);
-    const due = dueInlineLabel(todo.dueDate, todo.dueTime, today, todo.done);
+    const { age, due } = rowDates(todo, today);
+    const bill = isBill(todo.category);
+    const DueIcon = todo.series ? Repeat : CalendarDays;
 
     return (
       <li
-        key={todo.id}
+        key={todo.key}
         className={cn(
           "flex min-h-[56px] items-stretch overflow-hidden rounded-card border bg-card transition-colors",
           withPastelBorder && !todo.done ? priStyle.border : "border-hair",
@@ -139,7 +137,8 @@ export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }
           type="button"
           role="checkbox"
           aria-checked={todo.done}
-          aria-label={`Mark ${todo.title} as ${todo.done ? "not done" : "done"}`}
+          aria-label={`Mark ${todo.title} as ${todo.done ? "not " : ""}${bill ? "paid" : "done"}`}
+          disabled={todo.fixed}
           onClick={() => setDone(todo)}
           className="group grid flex-none place-items-center self-stretch pr-3 pl-3.5 select-none [-webkit-touch-callout:none]"
         >
@@ -147,10 +146,14 @@ export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }
             aria-hidden
             className={cn(
               "grid size-[26px] place-items-center rounded-full border-2 text-green transition-all duration-150 group-active:scale-90",
-              todo.done ? "border-lime bg-lime" : "border-ring-border",
+              todo.done ? "border-lime bg-lime" : todo.fixed ? "border-transparent text-muted-foreground" : "border-ring-border",
             )}
           >
-            {todo.done && <Check className="size-3.5" strokeWidth={3} />}
+            {todo.done ? (
+              <Check className="size-3.5" strokeWidth={3} />
+            ) : (
+              todo.fixed && <Repeat className="size-4" strokeWidth={2.2} />
+            )}
           </span>
         </button>
 
@@ -161,23 +164,38 @@ export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }
           className="flex min-w-0 flex-1 items-center py-2.5 pr-3.5 pl-0 text-left transition-colors active:bg-field"
         >
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span
-              className={cn(
-                "block min-w-0 truncate text-[15.5px] leading-[1.2] font-semibold tracking-[-0.015em]",
-                todo.done && "text-muted-2 line-through",
+            <span className="flex min-w-0 items-baseline justify-between gap-2">
+              <span
+                className={cn(
+                  "min-w-0 truncate text-[15.5px] leading-[1.2] font-semibold tracking-[-0.015em]",
+                  todo.done && "text-muted-2 line-through",
+                )}
+              >
+                {todo.title}
+              </span>
+              {bill && todo.amount !== null && (
+                <span
+                  className={cn(
+                    "flex-none text-[14.5px] leading-[1.2] font-bold tabular-nums",
+                    todo.done && "text-muted-2",
+                  )}
+                >
+                  {formatMoney(todo.amount)}
+                </span>
               )}
-            >
-              {todo.title}
             </span>
 
             <span className="flex min-w-0 items-center justify-between gap-2">
               <span className="flex min-w-0 items-center gap-[5px] overflow-hidden text-[11px] leading-[1.2] font-semibold whitespace-nowrap text-muted-foreground">
-                <span className="flex-none">{age}</span>
+                {/* The narrowest phones only have room for the due text. */}
+                {age && <span className={cn("flex-none", due && "max-[359px]:hidden")}>{age}</span>}
                 {due && (
                   <>
-                    <span aria-hidden className="flex-none opacity-60">
-                      ·
-                    </span>
+                    {age && (
+                      <span aria-hidden className="flex-none opacity-60 max-[359px]:hidden">
+                        ·
+                      </span>
+                    )}
                     <span
                       className={cn(
                         "inline-flex min-w-0 items-center gap-[3px]",
@@ -190,7 +208,7 @@ export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }
                               : "text-muted-foreground",
                       )}
                     >
-                      <CalendarDays className="size-[11px] flex-none" strokeWidth={2.1} aria-hidden />
+                      <DueIcon className="size-[11px] flex-none" strokeWidth={2.1} aria-hidden />
                       <span className="truncate">{due.text}</span>
                     </span>
                   </>

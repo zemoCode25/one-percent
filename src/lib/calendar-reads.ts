@@ -7,13 +7,15 @@ import { getDb } from "@/db";
 import { events, todos, workoutSchedule, workoutSessions } from "@/db/schema";
 import { LAST_MINUTE, toHM, type CalendarData } from "./calendar";
 import { appTimeZone, localDate, localMinutes } from "./day";
-import { toTodayTodo, todoColumns } from "./todos";
+import { openTurnsInRange } from "./series";
+import { seriesQuery, toSeriesMap, toTodayTodo, todoColumns, turnsQuery } from "./todos";
 import type { Schedule } from "./training";
 
 export async function getCalendarRange(from: string, to: string): Promise<CalendarData> {
   const tz = appTimeZone();
   const db = getDb();
-  const [eventRows, todoRows, sessionRows, scheduleRows] = await db.batch([
+  const today = localDate(tz);
+  const [eventRows, todoRows, sessionRows, scheduleRows, seriesRows, turnRows] = await db.batch([
     db
       .select({
         id: events.id,
@@ -43,7 +45,10 @@ export async function getCalendarRange(from: string, to: string): Promise<Calend
       .where(and(between(workoutSessions.date, from, to), inArray(workoutSessions.status, ["active", "done"])))
       .orderBy(asc(workoutSessions.id)),
     db.select().from(workoutSchedule),
+    seriesQuery(),
+    turnsQuery(today),
   ]);
+  const series = toSeriesMap(seriesRows, turnRows, tz);
 
   // A session finished after midnight still ends on the day it belongs to.
   const minuteOn = (date: string, at: Date) => (localDate(tz, at) > date ? LAST_MINUTE : localMinutes(tz, at));
@@ -59,7 +64,11 @@ export async function getCalendarRange(from: string, to: string): Promise<Calend
       startTime: e.startTime && toHM(e.startTime),
       endTime: e.endTime && toHM(e.endTime),
     })),
-    todos: todoRows.map((row) => toTodayTodo(row, tz)),
+    // Finished turns are rows like any other; the open ones are worked out.
+    todos: [
+      ...todoRows.map((row) => toTodayTodo(row, series, today, tz)),
+      ...[...series.values()].flatMap((s) => openTurnsInRange(s.series, s.turns, from, to, today)),
+    ],
     sessions: sessionRows.flatMap(({ startedAt, endedAt, status, ...s }) =>
       startedAt
         ? [

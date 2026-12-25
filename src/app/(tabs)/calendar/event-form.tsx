@@ -7,27 +7,28 @@ import { DrawerClose, DrawerDescription, DrawerTitle } from "@/components/ui/dra
 import {
   EVENT_COLORS,
   LAST_MINUTE,
-  REPEATS,
   defaultEnd,
   fromMinutes,
   toMinutes,
   type CalendarEvent,
   type EventColor,
-  type EventRepeat,
 } from "@/lib/calendar";
 import { addDays } from "@/lib/day";
+import { isBill, parseAmount } from "@/lib/bills";
 import { EVENT_COLOR_LABEL, EVENT_FILL } from "@/lib/event-style";
+import type { Repeat } from "@/lib/repeat";
+import { NO_TIMES, taskTimeError, type TaskTimes } from "@/lib/task-time";
 import { LIMITS } from "@/lib/todo-input";
 import { cn } from "@/lib/utils";
 import { createTodo } from "../todo-actions";
-import { Chip } from "../todo-fields";
+import { AmountField, CategoryPicker, Chip, RepeatPicker, TaskTimeFields } from "../todo-fields";
 import { createEvent, updateEvent } from "./event-actions";
 
-const REPEAT_LABEL: Record<EventRepeat, string> = { none: "None", daily: "Daily", weekly: "Weekly" };
 const eyebrow = "text-eyebrow text-muted-foreground uppercase";
 
 // New event or task, and editing an event (DESIGN.md "11 · New event / task
-// sheet"). Tasks are ordinary todos with a due date, so they show on Today too.
+// sheet"). Tasks are ordinary todos with a due date, so they show on Today too;
+// a bill is a task in the Bills category.
 export function EventForm({
   initial,
   today,
@@ -46,7 +47,11 @@ export function EventForm({
   const [allDay, setAllDay] = useState(editing !== null && editing.startTime === null);
   const [start, setStart] = useState(editing?.startTime ?? fromMinutes(firstStart));
   const [end, setEnd] = useState(editing?.endTime ?? fromMinutes(defaultEnd(firstStart)));
-  const [repeat, setRepeat] = useState<EventRepeat>(editing?.repeat ?? "none");
+  // What Bills suggests applies until these are chosen.
+  const [pickedRepeat, setRepeat] = useState<Repeat | null>(editing?.repeat ?? null);
+  const [pickedTimes, setTimes] = useState<TaskTimes | null>(null);
+  const [category, setCategory] = useState<string | null>(null);
+  const [amount, setAmount] = useState("");
   const [color, setColor] = useState<EventColor>(editing?.color ?? "sage");
   const [notes, setNotes] = useState(editing?.notes ?? "");
   const [showNotes, setShowNotes] = useState(Boolean(editing?.notes));
@@ -54,9 +59,18 @@ export function EventForm({
   const [saving, startSave] = useTransition();
 
   const isEvent = kind === "event";
+  const bill = !isEvent && isBill(category);
+  const repeat = pickedRepeat ?? (bill ? "monthly" : "none");
+  // A task starts out due at the time that was tapped; a bill at no set time.
+  const slot = start || fromMinutes(firstStart);
+  const times = pickedTimes ?? (bill ? NO_TIMES : { ...NO_TIMES, dueTime: slot });
+  const dueUntouched = times.dueTime === null || times.dueTime === slot;
   const backwards = isEvent && !allDay && start !== "" && end !== "" && end <= start;
-  const missingTime = !allDay && (start === "" || (isEvent && end === ""));
-  const ready = title.trim() !== "" && date !== "" && !backwards && !missingTime;
+  const missingTime = !allDay && (start === "" || end === "");
+  const timesOk = isEvent
+    ? !backwards && !missingTime
+    : taskTimeError(times) === null && (!bill || parseAmount(amount) !== undefined);
+  const ready = title.trim() !== "" && date !== "" && timesOk;
 
   /** Moving the start keeps the event's length, or the hour it's given by default. */
   function moveStart(next: string) {
@@ -75,16 +89,20 @@ export function EventForm({
     const form = new FormData();
     form.set("title", title);
     form.set("notes", notes);
+    form.set("repeat", repeat);
     if (isEvent) {
       if (editing) form.set("id", String(editing.id));
       form.set("date", date);
       form.set("startTime", allDay ? "" : start);
       form.set("endTime", allDay ? "" : end);
-      form.set("repeat", repeat);
       form.set("color", color);
     } else {
       form.set("dueDate", date);
-      form.set("dueTime", allDay ? "" : start);
+      form.set("dueTime", times.dueTime ?? "");
+      form.set("startTime", times.startTime ?? "");
+      form.set("endTime", times.endTime ?? "");
+      form.set("category", category ?? "");
+      form.set("amount", amount);
     }
     setError(null);
     startSave(async () => {
@@ -146,7 +164,15 @@ export function EventForm({
           />
         )}
 
-        <p className={cn(eyebrow, "mt-5")}>{editing && repeat !== "none" ? "First day" : "Date"}</p>
+        {!isEvent && (
+          <>
+            <p className={cn(eyebrow, "mt-5 mb-2")}>Category</p>
+            <CategoryPicker value={category} onChange={setCategory} />
+            {bill && <AmountField value={amount} onChange={setAmount} autoFocus />}
+          </>
+        )}
+
+        <p className={cn(eyebrow, "mt-5")}>{repeat === "none" ? "Date" : bill ? "First due" : "First day"}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <div className="contents" role="radiogroup" aria-label="Date">
             <Chip on={date === today} onClick={() => setDate(today)}>
@@ -171,45 +197,53 @@ export function EventForm({
           />
         </div>
 
-        <button
-          type="button"
-          role="switch"
-          aria-checked={allDay}
-          onClick={() => setAllDay((v) => !v)}
-          className="mt-4 flex w-full items-center justify-between rounded-field bg-field px-4 py-3 text-[15px] font-semibold text-ink-soft"
-        >
-          {isEvent ? "All day" : "No specific time"}
-          <span
-            aria-hidden
-            className={cn(
-              "relative h-7 w-[46px] flex-none rounded-full transition-colors after:absolute after:top-[3px] after:left-[3px] after:size-[22px] after:rounded-full after:bg-white after:shadow-[0_1px_2px_rgba(0,0,0,.15)] after:transition-transform",
-              allDay ? "bg-lime after:translate-x-[18px]" : "bg-border-strong",
-            )}
-          />
-        </button>
+        {isEvent ? (
+          <>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={allDay}
+              onClick={() => setAllDay((v) => !v)}
+              className="mt-4 flex w-full items-center justify-between rounded-field bg-field px-4 py-3 text-[15px] font-semibold text-ink-soft"
+            >
+              All day
+              <span
+                aria-hidden
+                className={cn(
+                  "relative h-7 w-[46px] flex-none rounded-full transition-colors after:absolute after:top-[3px] after:left-[3px] after:size-[22px] after:rounded-full after:bg-white after:shadow-[0_1px_2px_rgba(0,0,0,.15)] after:transition-transform",
+                  allDay ? "bg-lime after:translate-x-[18px]" : "bg-border-strong",
+                )}
+              />
+            </button>
 
-        {!allDay && (
-          <div className={cn("mt-4 grid gap-3", isEvent && "grid-cols-2")}>
-            <TimeField label={isEvent ? "Starts" : "Due at"} value={start} onChange={moveStart} />
-            {isEvent && <TimeField label="Ends" value={end} onChange={setEnd} invalid={backwards} />}
-          </div>
+            {!allDay && (
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <TimeField label="Starts" value={start} onChange={moveStart} />
+                <TimeField label="Ends" value={end} onChange={setEnd} invalid={backwards} />
+              </div>
+            )}
+            {backwards && (
+              <p role="alert" className="mt-3 text-meta font-semibold text-destructive">
+                The end has to be after the start.
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            <p className={cn(eyebrow, "mt-5 mb-2")}>Time</p>
+            <TaskTimeFields
+              value={times}
+              onChange={setTimes}
+              suggested={dueUntouched ? { start: slot, end: fromMinutes(defaultEnd(toMinutes(slot))) } : undefined}
+            />
+          </>
         )}
-        {backwards && (
-          <p role="alert" className="mt-3 text-meta font-semibold text-destructive">
-            The end has to be after the start.
-          </p>
-        )}
+
+        <p className={cn(eyebrow, "mt-5 mb-2")}>Repeat</p>
+        <RepeatPicker value={repeat} onChange={setRepeat} date={date} />
 
         {isEvent && (
           <>
-            <p className={cn(eyebrow, "mt-5 mb-2")}>Repeat</p>
-            <Segment
-              label="Repeat"
-              options={REPEATS.map((r) => [r, REPEAT_LABEL[r]] as const)}
-              value={repeat}
-              onChange={setRepeat}
-            />
-
             <p className={cn(eyebrow, "mt-5")}>Color</p>
             <div role="radiogroup" aria-label="Color" className="mt-2.5 flex gap-3">
               {EVENT_COLORS.map((c) => (

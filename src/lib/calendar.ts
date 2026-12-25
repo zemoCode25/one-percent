@@ -5,14 +5,12 @@
 // Dates are local YYYY-MM-DD strings; times are minutes since local midnight.
 import { addDays, dayOfWeek, isRealDate } from "./day";
 import { formatDay } from "./due";
+import { daysBetween, occursOn, type Repeat } from "./repeat";
 import type { TodayTodo } from "./todos";
 import { SPLIT_LABEL, type Schedule, type Split } from "./training";
 
 export const VIEWS = ["day", "3day", "month", "list"] as const;
 export type CalendarView = (typeof VIEWS)[number];
-
-export const REPEATS = ["none", "daily", "weekly"] as const;
-export type EventRepeat = (typeof REPEATS)[number];
 
 export const EVENT_COLORS = ["sage", "stone", "sand", "mist"] as const;
 export type EventColor = (typeof EVENT_COLORS)[number];
@@ -21,7 +19,7 @@ export const LIST_DAYS = 14;
 export const SLOT_MINUTES = 30;
 /** Short items are drawn at least this tall so their title is readable. */
 export const MIN_BOX_MINUTES = 25;
-/** How long a task with a due time is drawn. */
+/** How long a task with only a due time is drawn. */
 const TASK_MINUTES = 30;
 const DAY_MINUTES = 1440;
 /** 23:59: events end on the day they start. */
@@ -36,7 +34,7 @@ export type CalendarEvent = {
   /** "HH:MM"; both null = all day. */
   startTime: string | null;
   endTime: string | null;
-  repeat: EventRepeat;
+  repeat: Repeat;
   color: EventColor;
 };
 
@@ -120,11 +118,6 @@ export function untilLabel(start: number, minute: number): string {
 }
 
 // ───────── Days ─────────
-
-/** Whole days from one date to another. */
-export function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
-}
 
 export function mondayOf(date: string): string {
   return addDays(date, -((dayOfWeek(date) + 6) % 7));
@@ -212,11 +205,6 @@ export function calendarHref(view: CalendarView, date: string): string {
 
 // ───────── Items ─────────
 
-export function occursOn(event: Pick<CalendarEvent, "date" | "repeat">, date: string): boolean {
-  if (event.repeat === "none" || date < event.date) return event.date === date;
-  return event.repeat === "daily" || daysBetween(event.date, date) % 7 === 0;
-}
-
 /**
  * Everything on one day. The scheduled split shows on today and later only: a
  * past day shows the sessions that were logged and nothing about the ones
@@ -257,8 +245,10 @@ export function itemsForDay(
 
   for (const todo of data.todos) {
     if (todo.dueDate !== date) continue;
-    const base = { kind: "task" as const, key: `task:${todo.id}`, date, title: todo.title, todo };
-    if (todo.dueTime !== null) {
+    const base = { kind: "task" as const, key: `task:${todo.key}`, date, title: todo.title, todo };
+    if (todo.startTime !== null && todo.endTime !== null) {
+      timed.push({ ...base, start: toMinutes(todo.startTime), end: toMinutes(todo.endTime) });
+    } else if (todo.dueTime !== null) {
       const start = toMinutes(todo.dueTime);
       timed.push({ ...base, start, end: Math.min(DAY_MINUTES, start + TASK_MINUTES) });
     } else {
@@ -299,28 +289,43 @@ export function itemPhase(item: CalendarItem, now: Now): "past" | "live" | null 
   return item.start <= now.minute ? "live" : null;
 }
 
-export type UpNext = { item: TimedItem; state: "now" | "later" | "overdue" };
+export type UpNext = {
+  item: TimedItem;
+  state: "now" | "later" | "overdue";
+  /** The time it's about: the start, or when a task is due. */
+  at: number;
+  due: boolean;
+};
 
 /**
- * What Today's card shows, from a day's items sorted by start: an event on
- * now, else the next event or open task to start, else the oldest task that's
- * overdue. A task has no length here (its box on the grid is only drawn with
- * one), so it stays until it's done or the day ends.
+ * What Today's card shows, from a day's items: an event on now, else a task
+ * inside its timeframe, else whatever comes next, else the oldest overdue task.
+ * After its timeframe a task waits for its due time, and is overdue once both
+ * have passed. One with only a due time has no length (its box on the grid is
+ * only drawn with one).
  */
 export function upNext(timed: TimedItem[], minute: number): UpNext | null {
-  let next: UpNext | null = null;
-  let overdue: UpNext | null = null;
+  let best: (UpNext & { rank: number }) | null = null;
+  const offer = (rank: number, next: UpNext) => {
+    if (!best || rank < best.rank || (rank === best.rank && next.at < best.at)) best = { ...next, rank };
+  };
   for (const item of timed) {
     if (item.kind === "work" || (item.kind === "task" && item.todo.done)) continue;
-    if (item.kind === "event" && item.start <= minute) {
-      if (item.end > minute) return { item, state: "now" };
+    const framed = item.kind === "event" || item.todo.startTime !== null;
+    const dueAt = item.kind === "task" && item.todo.dueTime !== null ? toMinutes(item.todo.dueTime) : null;
+    if (framed && item.start <= minute && item.end > minute) {
+      offer(item.kind === "event" ? 0 : 1, { item, state: "now", at: item.start, due: false });
     } else if (item.start >= minute) {
-      next ??= { item, state: item.start === minute ? "now" : "later" };
-    } else {
-      overdue ??= { item, state: "overdue" };
+      offer(2, { item, state: item.start === minute ? "now" : "later", at: item.start, due: !framed });
+    } else if (dueAt !== null && dueAt >= minute) {
+      offer(2, { item, state: dueAt === minute ? "now" : "later", at: dueAt, due: true });
+    } else if (item.kind === "task") {
+      offer(3, { item, state: "overdue", at: dueAt ?? item.start, due: dueAt !== null });
     }
   }
-  return next ?? overdue;
+  if (!best) return null;
+  const { item, state, at, due }: UpNext = best;
+  return { item, state, at, due };
 }
 
 // ───────── Overlap layout ─────────

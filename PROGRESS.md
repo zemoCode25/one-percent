@@ -65,9 +65,11 @@ long-lived decisions and ruled-out ideas live in
 - **Phase 8B — Push reminders:** **skipped** by the owner (2026-12-25). The plan
   stays in [docs/roadmap.md](docs/roadmap.md); don't start it without asking.
 
-- **Phase 9 — Task timeframes, bills, more repeats:** prototype built on
-  `feat/bills-timeframes`, merged to `main` at the owner's request (2026-12-26).
-  No app code or database change yet; the app build (9.1 onward) is next.
+- **Phase 9 — Task timeframes, bills, more repeats:** **built and verified** on
+  `feat/bills-app` (2026-12-26). Not merged or deployed. 65/65 unit tests, tsc,
+  eslint and `next build` clean; Chrome checks of the production build against
+  Neon `dev` pass at 390, 360 and 320 px. Migration `0003_bills_and_repeats`
+  (additive) is on Neon `dev` only; pushing `main` applies it to production.
 
 > **⏰ Reminder for the owner (from 2026-12-20): confirm the install check**
 > (Add to Home Screen, opens full-screen, tab bar clear of the bottom edge)
@@ -75,14 +77,14 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** `feat/bills-timeframes` (Phase 9) and `feat/multi-user` (Phase 10),
-  prototypes and plans merged. `feat/calendar`, `fix/calendar-review` and
+- **Branch:** `feat/bills-app` (Phase 9 app build), ready to merge.
+  `feat/multi-user` (Phase 10): prototype and plan merged. `feat/calendar`, `fix/calendar-review` and
   `fix/calendar-review-followup` are merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
   (migrated through `0002_calendar` and seeded).
 - **Local (`dev`):** `.env.development.local` points `DATABASE_URL` /
   `DATABASE_URL_UNPOOLED` at Neon `dev` (migrated through
-  `0002_calendar` and seeded; test rows removed after the 8A checks).
+  `0003_bills_and_repeats` and seeded; test rows removed after the Phase 9 checks).
 - **Vercel previews:** currently share Neon `main` and skip migrations.
 
 ## Open blockers & notes
@@ -108,8 +110,9 @@ long-lived decisions and ruled-out ideas live in
 
 ## Next steps
 
-0. **Phase 9.1:** build the data layer once the owner says go (Phase 10, on
-   `feat/multi-user`, should pull `main` before its own migration).
+0. **Phase 9:** owner approves the deploy, then merge `feat/bills-app` and push
+   `main`, then check on the phone. Phase 10 should merge `main` before writing
+   its own migration, or both create `0003`.
 1. **Owner: Phase 2 install check** — Add to Home Screen on Android or iPhone,
    verify standalone launch and bottom tab-bar clearance, then confirm Phase 2
    done.

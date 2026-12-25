@@ -43,7 +43,7 @@ describe("parseEventInput", () => {
       { startTime: "10:00", endTime: "09:00" },
       { startTime: "09:00", endTime: "24:00" },
       { startTime: "9am", endTime: "10am" },
-      { repeat: "monthly" },
+      { repeat: "hourly" },
       { color: "red" },
       { notes: "x".repeat(2001) },
     ];

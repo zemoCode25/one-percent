@@ -124,6 +124,18 @@ this before changing an established pattern. Live status lives in
   moving inside that window only rewrites the URL, with no request.
 - **Repeating events are expanded in code, not stored per day:** one row per
   event, so editing or deleting affects every occurrence.
+- **Repeating tasks live in `todo_series`; only finished turns are stored:**
+  a finished turn is an ordinary completed todo, so the streak, goals and trends
+  needed no changes. Deleting a series deletes its row and today's turn; turns done
+  on earlier days stay as plain todos, so no "ended" flag is needed.
+- **A missed task turn is replaced by the next; a missed bill stays:** a skipped
+  reading day is gone, an unpaid bill is still owed.
+- **Bills are a task category, not a type or tab (owner, 2026-12-26):** Bills
+  shows an optional amount and suggests a monthly repeat. Amounts are in ₱.
+- **Monthly and yearly repeats keep the first date's day number:** shorter months
+  use their last day (31 Jan → 28 Feb → 31 Mar).
+- **Only a task's current turn can be ticked; a bill can be paid any time.** Early
+  bills count toward today's percentage only once paid.
 - **Past days never show a missed workout:** only logged sessions appear.
 - **One `DayRefresh` in the tabs layout refetches when the local day changes:**
   a hook in each clock user would send one request each. It compares the day the

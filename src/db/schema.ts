@@ -29,12 +29,13 @@ export const sessionStatusEnum = pgEnum("session_status", ["planned", "active", 
 export const priorityEnum = pgEnum("priority", ["low", "medium", "high"]);
 export const goalTypeEnum = pgEnum("goal_type", ["todos_completed", "workout_sessions"]);
 export const goalPeriodEnum = pgEnum("goal_period", ["week", "month"]);
-export const eventRepeatEnum = pgEnum("event_repeat", ["none", "daily", "weekly"]);
+export const eventRepeatEnum = pgEnum("event_repeat", ["none", "daily", "weekly", "biweekly", "monthly", "yearly"]);
 export const eventColorEnum = pgEnum("event_color", ["sage", "stone", "sand", "mist"]);
 
 // Shared column helpers
 const id = () => integer().primaryKey().generatedAlwaysAsIdentity();
 const kg = (precision = 6) => numeric({ precision, scale: 2, mode: "number" });
+const money = () => numeric({ precision: 10, scale: 2, mode: "number" });
 const timestamptz = () => timestamp({ withTimezone: true });
 
 // ───────── Workouts ─────────
@@ -154,6 +155,37 @@ export const workoutSets = pgTable(
 
 // ───────── Todos, goals, activity ─────────
 
+/** Both ends or neither, in order, and not past the due time. */
+const timeframeOk = (t: { dueTime: AnyPgColumn; startTime: AnyPgColumn; endTime: AnyPgColumn }) =>
+  sql`(${t.startTime} is null and ${t.endTime} is null) or (${t.startTime} is not null and ${t.endTime} is not null and ${t.endTime} > ${t.startTime} and (${t.dueTime} is null or ${t.dueTime} >= ${t.endTime}))`;
+
+/**
+ * Repeating tasks and bills. One row per task; its turns are expanded in code
+ * (src/lib/series.ts). Only a finished turn is stored, as a completed todo with
+ * this series_id, so the streak, goals and trends count it like any other.
+ */
+export const todoSeries = pgTable(
+  "todo_series",
+  {
+    id: id(),
+    title: text().notNull(),
+    notes: text(),
+    category: text(),
+    priority: priorityEnum().notNull().default("medium"),
+    amount: money(), // bills only
+    firstDate: date({ mode: "string" }).notNull(),
+    dueTime: time(),
+    startTime: time(), // timeframe; both or neither
+    endTime: time(),
+    repeat: eventRepeatEnum().notNull(),
+    createdAt: timestamptz().notNull().defaultNow(),
+  },
+  (t) => [
+    check("todo_series_repeat_ck", sql`${t.repeat} <> 'none'`),
+    check("todo_series_times_ck", timeframeOk(t)),
+  ],
+);
+
 export const todos = pgTable(
   "todos",
   {
@@ -164,11 +196,19 @@ export const todos = pgTable(
     priority: priorityEnum().notNull().default("medium"),
     dueDate: date({ mode: "string" }),
     dueTime: time(), // local wall-clock time; null = any time that day
+    startTime: time(), // timeframe; both or neither
+    endTime: time(),
+    amount: money(), // bills only
+    // Set on a finished turn. Deleting the series leaves its turns as plain todos.
+    seriesId: integer().references(() => todoSeries.id, { onDelete: "set null" }),
     completedAt: timestamptz(),
     createdAt: timestamptz().notNull().defaultNow(),
   },
   (t) => [
     check("todos_due_time_needs_date_ck", sql`${t.dueTime} is null or ${t.dueDate} is not null`),
+    check("todos_timeframe_ck", timeframeOk(t)),
+    check("todos_timeframe_needs_date_ck", sql`${t.startTime} is null or ${t.dueDate} is not null`),
+    uniqueIndex("todos_series_due_date_uq").on(t.seriesId, t.dueDate), // a turn is done once
     index("todos_completed_at_idx").on(t.completedAt),
     index("todos_due_date_idx").on(t.dueDate), // calendar range
   ],

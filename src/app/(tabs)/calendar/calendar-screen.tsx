@@ -23,10 +23,12 @@ import {
   type CalendarItem,
   type CalendarView,
 } from "@/lib/calendar";
+import { applyTodoChange, type TodoChange } from "@/lib/series";
 import type { TodayTodo } from "@/lib/todos";
 import { cn } from "@/lib/utils";
+import { deleteTask, toggleTask as saveToggle } from "../task-ops";
 import { TaskSheet } from "../task-sheet";
-import { completeTodo, deleteTodo, uncompleteTodo, type TodoResult } from "../todo-actions";
+import type { TodoResult } from "../todo-actions";
 import { ListView, MonthView } from "./agenda";
 import { CalendarFrame, CalendarSkeleton } from "./calendar-frame";
 import { CalendarSheet, type SheetState } from "./calendar-sheet";
@@ -35,7 +37,6 @@ import { TimeGrid } from "./time-grid";
 const VIEW_LABEL: Record<CalendarView, string> = { day: "Day", "3day": "3 Day", month: "Month", list: "List" };
 const OFFLINE = "No connection. The change wasn't saved.";
 
-type TodoChange = { type: "done"; id: number; done: boolean } | { type: "remove"; id: number };
 type Place = { view: CalendarView; date: string };
 
 export function CalendarScreen({
@@ -61,14 +62,11 @@ export function CalendarScreen({
 
   const [data, changeTodo] = useOptimistic(saved, (state, change: TodoChange) => ({
     ...state,
-    todos:
-      change.type === "remove"
-        ? state.todos.filter((t) => t.id !== change.id)
-        : state.todos.map((t) => (t.id === change.id ? { ...t, done: change.done, doneDate: null } : t)),
+    todos: applyTodoChange(state.todos, change, now.today),
   }));
 
   // Two things can be open: a task (the sheet Today uses) or a calendar sheet.
-  const [taskId, setTaskId] = useState<number | null>(null);
+  const [taskKey, setTaskKey] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetState | null>(null);
 
   const loaded = isLoaded(data, view, date);
@@ -120,13 +118,11 @@ export function CalendarScreen({
   }
 
   function toggleTask(todo: TodayTodo) {
-    run({ type: "done", id: todo.id, done: !todo.done }, () =>
-      todo.done ? uncompleteTodo(todo.id) : completeTodo(todo.id),
-    );
+    run({ type: "done", key: todo.key, done: !todo.done }, () => saveToggle(todo));
   }
 
   function openItem(item: CalendarItem) {
-    if (item.kind === "task") setTaskId(item.todo.id);
+    if (item.kind === "task") setTaskKey(item.todo.key);
     else if (item.kind === "event") setSheet({ type: "event", event: item.event, date: item.date });
     else setSheet({ type: "workout", item });
   }
@@ -281,13 +277,13 @@ export function CalendarScreen({
         onSaved={showSaved}
       />
       <TaskSheet
-        todo={data.todos.find((t) => t.id === taskId) ?? null}
+        todo={data.todos.find((t) => t.key === taskKey) ?? null}
         today={now.today}
-        onClose={() => setTaskId(null)}
+        onClose={() => setTaskKey(null)}
         onToggle={toggleTask}
         onDelete={(todo) => {
-          setTaskId(null);
-          run({ type: "remove", id: todo.id }, () => deleteTodo(todo.id));
+          setTaskKey(null);
+          run({ type: "remove", todo }, () => deleteTask(todo));
         }}
       />
     </>
