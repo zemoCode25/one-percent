@@ -56,10 +56,11 @@ against the spec rather than re-deriving intent.
 
 ## What this is
 
-A personal, single-user PWA combining a todo list (with trend charts, a
+A personal PWA combining a todo list (with trend charts, a
 GitHub-style contribution grid, and streaks) and an upper/lower gym workout
-tracker (machine and cable exercises). Mobile-first. Built for one user — the
-owner — not multi-tenant.
+tracker (machine and cable exercises). Mobile-first. Built for the owner and
+one other person, each with their own private data (Phase 10), on a data model
+that can open to more people later.
 
 ## Tech stack
 
@@ -73,13 +74,16 @@ owner — not multi-tenant.
 
 ## Non-negotiable decisions
 
-- **Single-user, no auth.** Do not add a `user_id` column anywhere or thread a
-  user identity through the app. If auth is ever needed it's one migration
-  away. Access is gated by a password check in `src/proxy.ts` (Next 16's name
-  for middleware) against `APP_PASSWORD` (see `.env.example`) — not Vercel
-  deployment protection (which interferes with the service worker and install
-  prompt). Every Server Action that touches data also calls `requireAuth()`
-  from `src/lib/session.ts`.
+- **Every row belongs to a user.** Pages and Server Actions call
+  `requireAuth()` (`src/lib/session.ts`), which returns the signed-in
+  `AppUser`, and **every query filters by `user.id`**. An id sent by the client
+  is never enough on its own; check exercise ids with `ownsExercises()`.
+  "Today" uses `user.timeZone`. After changing a read or write, run
+  `npm run test:isolation`.
+- **Sign-in is moving to Google (Phase 10.3).** Until then `src/proxy.ts`
+  (Next 16's name for middleware) checks `APP_PASSWORD`, and a signed-in
+  visitor is the `OWNER_EMAIL` account. Not Vercel deployment protection, which
+  interferes with the service worker and install prompt.
 - **Manual rest entry.** Rest between sets is a typed number (minutes), not a
   live timer. Keep the set-logging screen minimal.
 - **Streak belongs to the day, not the module.** A day counts as active if the
@@ -89,9 +93,12 @@ owner — not multi-tenant.
 - **Rest days are explicit data**, driven by the weekly schedule, so the grid
   renders them as neutral cells rather than gaps that read as failure.
 
-## Data model (11 tables, Drizzle)
+## Data model (15 tables, Drizzle)
 
-No `user_id` on any table (see above). Full column types, constraints,
+Every table below has a required `user_id`, except `session_exercises` and
+`workout_sets`, which belong to their session's user. Accounts live in `users`
+(with `timezone` and `weight_unit`), `auth_sessions`, `auth_accounts` and
+`auth_verifications`, which Better Auth will use. Full column types, constraints,
 indexes and enums are in `docs/schema.md`; keep it and this summary in step.
 
 - **`exercises`** — exercise library, seed data, 16 rows. Rows are never added
@@ -269,8 +276,11 @@ animations. iOS safe-area padding on the tab bar.
   app code)
 - `npm run db:generate -- --name <name>`: new migration in `drizzle/` from
   `src/db/schema.ts` (never hand-write SQL)
+- `npm run test:isolation`: two temporary users against the database in
+  `.env.development.local`; the second tries to read and change the first's data
 - `npm run db:migrate`: apply pending migrations to the database in
-  `.env.development.local` (uses `DATABASE_URL_UNPOOLED`)
+  `.env.development.local` (uses `DATABASE_URL_UNPOOLED`). Runs
+  `scripts/migrate-accounts.ts`, which also gives ownerless rows to `OWNER_EMAIL`
 - `npm run db:seed`: insert-only seed (exercises, programs, schedule, goals);
   never overwrites in-app edits, safe to re-run
 - `npm run db:check` / `npm run db:studio`: migration consistency check /

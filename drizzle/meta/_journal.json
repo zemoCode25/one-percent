@@ -29,6 +29,20 @@
       "when": 1798228217590,
       "tag": "0003_bills_and_repeats",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798231838775,
+      "tag": "0004_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798231975789,
+      "tag": "0005_accounts_required",
+      "breakpoints": true
     }
   ]
 }

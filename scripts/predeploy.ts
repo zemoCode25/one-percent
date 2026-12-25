@@ -61,11 +61,17 @@ if (!process.env.APP_TIMEZONE) {
   process.exit(1);
 }
 
+// Whose account gets the data from before there were accounts.
+if (!process.env.OWNER_EMAIL) {
+  console.error("[predeploy] production build without OWNER_EMAIL");
+  process.exit(1);
+}
+
 if (!process.env.DATABASE_URL_UNPOOLED && !process.env.DATABASE_URL) {
   console.error("[predeploy] production build without DATABASE_URL(_UNPOOLED); refusing to continue");
   process.exit(1);
 }
 
-run("drizzle-kit", "drizzle-kit/bin.cjs", ["migrate"]);
+run("tsx", "tsx/dist/cli.mjs", ["scripts/migrate-accounts.ts"]);
 run("tsx", "tsx/dist/cli.mjs", ["src/db/seed.ts", "--if-empty"]);
 console.log("[predeploy] database ready");

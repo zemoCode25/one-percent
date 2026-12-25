@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Screen } from "@/components/screen";
 import { getActivity } from "@/lib/activity-reads";
 import { buildTrainingGrid, TRAIN_CARD_WEEKS } from "@/lib/grid";
-import { getWeightUnit } from "@/lib/prefs";
 import { requireAuth } from "@/lib/session";
 import { getTrainPageData } from "@/lib/session-reads";
 import { getTrainingSetup } from "@/lib/training-reads";
@@ -18,10 +17,11 @@ export const metadata: Metadata = { title: "Train" };
 // - Otherwise renders the training grid card, today's scheduled split (or Rest / Done), Today's plan,
 //   the This week strip, and the Settings gear.
 export default async function TrainPage() {
-  await requireAuth();
+  const user = await requireAuth();
   const now = new Date();
-  const [setup, unit, activity] = await Promise.all([getTrainingSetup(now), getWeightUnit(), getActivity(now)]);
-  const train = await getTrainPageData(setup);
+  const unit = user.weightUnit;
+  const [setup, activity] = await Promise.all([getTrainingSetup(user, now), getActivity(user, now)]);
+  const train = await getTrainPageData(user, setup);
 
   if (train.activeSession) {
     return (

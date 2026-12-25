@@ -57,11 +57,13 @@ long-lived decisions and ruled-out ideas live in
     deployed (`6df5932`): a task finished in its own sheet still shows as done
     past midnight, a 23:30 event gets its full hour back when moved, and a
     missing `APP_TIMEZONE` no longer breaks the build or hides the tab bar.
-- **Phase 10 — Accounts (Google sign-in):** prototype and plan built on
-  `feat/multi-user`, merged to `main` at the owner's request (2026-12-26). No
-  app code or database change yet: the app still uses `APP_PASSWORD`. Worktree:
-  `../onepercent-multi-user`. Needs the two Gmail addresses, a Google OAuth
-  client, and its own Neon branch before 10.1.
+- **Phase 10 — Accounts (Google sign-in):** 10.1 and 10.2 built on
+  `feat/multi-user` (2026-12-26), not merged. Every row has an owner and every
+  query filters by user. Still signs in with `APP_PASSWORD`, as the
+  `OWNER_EMAIL` account. Rehearsed on Neon `multi-user`, a copy of production:
+  all rows identical. Next: 10.3, once the owner approves the sign-in design.
+  Worktree `../onepercent-multi-user`, which uses Neon `multi-user` (delete the
+  branch after release). Google client id and secret are in its env file.
 - **Phase 8B — Push reminders:** **skipped** by the owner (2026-12-25). The plan
   stays in [docs/roadmap.md](docs/roadmap.md); don't start it without asking.
 
@@ -79,7 +81,7 @@ long-lived decisions and ruled-out ideas live in
 ## Active branch & environments
 
 - **Branch:** `feat/bills-app` (Phase 9 app build) is merged.
-  `feat/multi-user` (Phase 10): prototype and plan merged. `feat/calendar`, `fix/calendar-review` and
+  `feat/multi-user` (Phase 10): active; prototype and plan merged. `feat/calendar`, `fix/calendar-review` and
   `fix/calendar-review-followup` are merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
   (migrated through `0003_bills_and_repeats` and seeded).

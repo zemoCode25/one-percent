@@ -1,6 +1,6 @@
-// Seed: the exercise library, each split's program, the weekly schedule and
+// Seed the owner's account (OWNER_EMAIL): the exercise library, each split's program, the weekly schedule and
 // default goals. Run with `npm run db:seed` against the database in
-// .env.development.local (the Neon `dev` branch).
+// .env.development.local, after `npm run db:migrate` has created that account.
 //
 // Insert-only: it adds what's missing and never overwrites a row, so targets,
 // program order and schedule edited in the app survive a re-run. A second run
@@ -8,7 +8,7 @@
 // change a row that already exists.
 //
 // `--if-empty` (used by the production deploy, scripts/predeploy.ts): do
-// nothing unless the exercise library is empty, i.e. seed a fresh database
+// nothing unless the owner has no exercises, i.e. seed a fresh database
 // exactly once. Without it, a split whose program the owner emptied on
 // purpose would be re-seeded on every deploy.
 //
@@ -16,10 +16,11 @@
 // throws outside Next.
 import { loadEnvConfig } from "@next/env";
 import { neon } from "@neondatabase/serverless";
-import { asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/neon-http";
+import { ownerEmail } from "../lib/user";
 import * as schema from "./schema";
-import { exercises, goals, programExercises, workoutSchedule } from "./schema";
+import { exercises, goals, programExercises, users, workoutSchedule } from "./schema";
 
 loadEnvConfig(process.cwd(), true);
 const url = process.env.DATABASE_URL;
@@ -30,7 +31,7 @@ type Split = (typeof schema.splitEnum.enumValues)[number];
 
 // The gym seed from CLAUDE.md. Defaults cover the rest: tracks_weight true,
 // weight_step_kg 2.5 (Q1 placeholder), default_rest_seconds 120 (Q2).
-const EXERCISES: (typeof exercises.$inferInsert)[] = [
+const EXERCISES: Omit<typeof exercises.$inferInsert, "userId">[] = [
   // Upper · Push
   { slug: "pec-dec", name: "Pec Dec", group: "upper", section: "push", targetSets: 2, targetReps: 8, targetWeightKg: 105 },
   { slug: "shoulder-press", name: "Shoulder Press", group: "upper", section: "push", targetSets: 2, targetReps: 7, targetWeightKg: 32 },
@@ -50,7 +51,7 @@ const EXERCISES: (typeof exercises.$inferInsert)[] = [
   { slug: "leg-extension", name: "Leg Extension", group: "lower", targetSets: 2, targetReps: 7, targetWeightKg: 49.5 },
   { slug: "tricep-pushdowns", name: "Tricep Pushdowns", group: "lower", targetSets: 2, targetReps: 7, targetWeightKg: 21.5 },
   { slug: "overhead-triceps", name: "Overhead Triceps", group: "lower", targetSets: 2, targetReps: 7, targetWeightKg: 12.5 },
-].map((e, i) => ({ ...e, sortOrder: i + 1 }) as typeof exercises.$inferInsert);
+].map((e, i) => ({ ...e, sortOrder: i + 1 }) as Omit<typeof exercises.$inferInsert, "userId">);
 
 // 0 = Sunday. Mon Upper · Tue Lower · Wed Upper · Thu Rest · Fri Upper ·
 // Sat Lower · Sun Rest. null = rest day.
@@ -65,14 +66,18 @@ const SCHEDULE: { dayOfWeek: number; split: Split | null }[] = [
 ];
 
 // Placeholders, unconfirmed (see PROGRESS.md).
-const GOALS: (typeof goals.$inferInsert)[] = [
+const GOALS: Omit<typeof goals.$inferInsert, "userId">[] = [
   { type: "workout_sessions", period: "week", target: 5 },
   { type: "todos_completed", period: "week", target: 35 },
 ];
 
 async function main() {
+  const [owner] = await db.select({ id: users.id }).from(users).where(eq(users.email, ownerEmail()));
+  if (!owner) throw new Error("No account for OWNER_EMAIL yet: run `npm run db:migrate` first");
+  const userId = owner.id;
+
   if (process.argv.includes("--if-empty")) {
-    const [{ n }] = await db.select({ n: count() }).from(exercises);
+    const [{ n }] = await db.select({ n: count() }).from(exercises).where(eq(exercises.userId, userId));
     if (n > 0) {
       console.log(`seed skipped (--if-empty): ${n} exercises already present`);
       return;
@@ -84,8 +89,8 @@ async function main() {
   // missing slug can't resurrect something the owner removed.
   const ex = await db
     .insert(exercises)
-    .values(EXERCISES)
-    .onConflictDoNothing({ target: exercises.slug })
+    .values(EXERCISES.map((e) => ({ ...e, userId })))
+    .onConflictDoNothing({ target: [exercises.userId, exercises.slug] })
     .returning({ id: exercises.id });
   console.log(`exercises          inserted ${ex.length}`);
 
@@ -95,18 +100,18 @@ async function main() {
     const [{ n }] = await db
       .select({ n: count() })
       .from(programExercises)
-      .where(eq(programExercises.split, split));
+      .where(and(eq(programExercises.userId, userId), eq(programExercises.split, split)));
     let inserted = 0;
     if (n === 0) {
       const home = await db
         .select({ id: exercises.id })
         .from(exercises)
-        .where(eq(exercises.group, split))
+        .where(and(eq(exercises.userId, userId), eq(exercises.group, split)))
         .orderBy(asc(exercises.sortOrder));
       if (home.length > 0) {
         const rows = await db
           .insert(programExercises)
-          .values(home.map((e, position) => ({ split, exerciseId: e.id, position })))
+          .values(home.map((e, position) => ({ userId, split, exerciseId: e.id, position })))
           .onConflictDoNothing()
           .returning({ id: programExercises.id });
         inserted = rows.length;
@@ -118,14 +123,14 @@ async function main() {
   // Schedule: by day; a day already set (or changed in the app) is kept.
   const days = await db
     .insert(workoutSchedule)
-    .values(SCHEDULE)
-    .onConflictDoNothing({ target: workoutSchedule.dayOfWeek })
+    .values(SCHEDULE.map((d) => ({ ...d, userId })))
+    .onConflictDoNothing({ target: [workoutSchedule.userId, workoutSchedule.dayOfWeek] })
     .returning({ day: workoutSchedule.dayOfWeek });
   console.log(`workout_schedule   inserted ${days.length}`);
 
-  // Goals have no natural key: seed only into an empty table.
-  const [{ n: goalCount }] = await db.select({ n: count() }).from(goals);
-  const g = goalCount === 0 ? await db.insert(goals).values(GOALS).returning({ id: goals.id }) : [];
+  // Goals have no natural key: seed only when there are none.
+  const [{ n: goalCount }] = await db.select({ n: count() }).from(goals).where(eq(goals.userId, userId));
+  const g = goalCount === 0 ? await db.insert(goals).values(GOALS.map((g) => ({ ...g, userId }))).returning({ id: goals.id }) : [];
   console.log(`goals              inserted ${g.length}`);
 }
 

@@ -14,8 +14,8 @@ export const metadata: Metadata = { title: "Training progress" };
 // session stats, the 12-month training grid, the workouts goal and the
 // per-exercise progression chart.
 export default async function TrainingProgressPage() {
-  await requireAuth();
-  const { grid, sessions, workouts, lastDurationMinutes, progression } = await getTrainingProgress();
+  const user = await requireAuth();
+  const { grid, sessions, workouts, lastDurationMinutes, progression } = await getTrainingProgress(user);
 
   return (
     <Screen title="Training progress" back={{ href: "/train", label: "Train" }}>

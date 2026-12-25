@@ -11,15 +11,22 @@ in `AGENTS.md` ("Data model") in step.
 - Our tables live in the `public` schema. Neon also created a `neon_auth`
   schema (9 tables, from the Neon Auth feature the Vercel integration
   turns on). It is not ours: unused, not in our migrations, leave it alone.
-- Single user: no `user_id` column anywhere.
-- 10 tables. Snake_case column names in the database.
+- Every root table has a required `user_id` → `users.id` (Phase 10, migrations
+  `0004_accounts` and `0005_accounts_required`). `session_exercises` and
+  `workout_sets` belong to their session's user. Unique keys are per user:
+  `exercises (user_id, slug)`, `program_exercises (user_id, split, exercise_id)`,
+  one planned session per `(user_id, date)`; `workout_schedule` and
+  `daily_activity` have the primary keys `(user_id, day_of_week)` and
+  `(user_id, date)`. The table sections below don't repeat this.
+- 15 tables, 4 of them for accounts: `users` (`timezone`, null = `APP_TIMEZONE`;
+  `weight_unit`), `auth_sessions`, `auth_accounts`, `auth_verifications`. Snake_case column names in the database.
 
 ## Conventions
 
 | Thing | Choice | Why |
 | ----- | ------ | --- |
-| Primary keys | `integer`, generated always as identity | Single user, no need for UUIDs; small and ordered |
-| Timestamps | `timestamp with time zone`, default `now()` | Stored in UTC; day boundaries use `APP_TIMEZONE` (Q11) |
+| Primary keys | `integer`, generated always as identity | Small and ordered; `users` and `auth_*` use Better Auth's text ids |
+| Timestamps | `timestamp with time zone`, default `now()` | Stored in UTC; day boundaries use the user's timezone (Q11) |
 | Times of day | `time` | Events and due times are local wall-clock values; read back as `HH:MM:SS`, shortened by `toHM()` in `src/lib/calendar.ts` |
 | Calendar days | `date` | The streak, grid and today's plan are about local days, not instants |
 | Weights | `numeric(6,2)`, kg | Exact for 2.5 / 1 kg steps (no float drift); display unit is a preference |

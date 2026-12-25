@@ -1,15 +1,16 @@
 // Reads for the task lists. Server-only (uses the database client).
 import "server-only";
-import { asc, eq, gte, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, gte, isNull, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { todoSeries, todos } from "@/db/schema";
 import { BILLS } from "./bills";
 import { toHM } from "./calendar";
-import { addDays, appTimeZone, localDate, startOfLocalDay } from "./day";
+import { addDays, localDate, startOfLocalDay } from "./day";
 import type { Repeat } from "./repeat";
 import { isFixed, openTurnsForToday, seriesInfo, turnKey, type DoneTurn, type SeriesInfo, type TodoSeries } from "./series";
 import type { TaskTimes } from "./task-time";
 import type { Priority } from "./todo-input";
+import type { AppUser } from "./user";
 
 export type TodayTodo = TaskTimes & {
   /** Identifies the row in lists; a repeating task's turn keeps its key when ticked. */
@@ -52,7 +53,7 @@ export const todoColumns = {
 };
 
 type TodoRow = Pick<typeof todos.$inferSelect, keyof typeof todoColumns>;
-type SeriesRow = typeof todoSeries.$inferSelect;
+type SeriesRow = Omit<typeof todoSeries.$inferSelect, "userId">;
 type TurnRow = { seriesId: number | null; date: string | null; amount: number | null };
 
 /** Every series with its finished turns, by id. */
@@ -64,18 +65,31 @@ const times = (r: TaskTimes): TaskTimes => ({
   endTime: r.endTime && toHM(r.endTime),
 });
 
-export const seriesQuery = () => getDb().select().from(todoSeries).orderBy(asc(todoSeries.id));
+// Everything but user_id: these rows are sent to the browser.
+const seriesColumns: Omit<ReturnType<typeof getTableColumns<typeof todoSeries>>, "userId"> = (() => {
+  const { userId, ...rest } = getTableColumns(todoSeries);
+  void userId;
+  return rest;
+})();
+
+export const seriesQuery = (userId: string) =>
+  getDb().select(seriesColumns).from(todoSeries).where(eq(todoSeries.userId, userId)).orderBy(asc(todoSeries.id));
 
 /**
  * Finished turns, to know which are still open. A bill needs all of them; a
  * task only its current turn, which is at most a year back.
  */
-export const turnsQuery = (today: string) =>
+export const turnsQuery = (userId: string, today: string) =>
   getDb()
     .select({ seriesId: todos.seriesId, date: todos.dueDate, amount: todos.amount })
     .from(todos)
     .innerJoin(todoSeries, eq(todos.seriesId, todoSeries.id))
-    .where(or(eq(sql`lower(trim(${todoSeries.category}))`, BILLS.toLowerCase()), gte(todos.dueDate, addDays(today, -366))));
+    .where(
+      and(
+        eq(todos.userId, userId),
+        or(eq(sql`lower(trim(${todoSeries.category}))`, BILLS.toLowerCase()), gte(todos.dueDate, addDays(today, -366))),
+      ),
+    );
 
 export function toSeriesMap(rows: SeriesRow[], turnRows: TurnRow[], timeZone: string): SeriesMap {
   const map: SeriesMap = new Map();
@@ -117,18 +131,18 @@ export function toTodayTodo(row: TodoRow, map: SeriesMap, today: string, timeZon
  * was completed since local midnight (it stays in place, struck through, until
  * the day ends). Oldest first so rows don't jump around when one is checked.
  */
-export async function getTodayTodos(now: Date = new Date()): Promise<TodayTodo[]> {
-  const tz = appTimeZone();
+export async function getTodayTodos(user: AppUser, now: Date = new Date()): Promise<TodayTodo[]> {
+  const tz = user.timeZone;
   const today = localDate(tz, now);
   const dayStart = startOfLocalDay(today, tz);
   const [rows, seriesRows, turnRows] = await getDb().batch([
     getDb()
       .select(todoColumns)
       .from(todos)
-      .where(or(isNull(todos.completedAt), gte(todos.completedAt, dayStart)))
+      .where(and(eq(todos.userId, user.id), or(isNull(todos.completedAt), gte(todos.completedAt, dayStart))))
       .orderBy(asc(todos.createdAt), asc(todos.id)),
-    seriesQuery(),
-    turnsQuery(today),
+    seriesQuery(user.id),
+    turnsQuery(user.id, today),
   ]);
   const map = toSeriesMap(seriesRows, turnRows, tz);
   return [

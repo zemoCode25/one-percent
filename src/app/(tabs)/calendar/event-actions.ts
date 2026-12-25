@@ -3,7 +3,7 @@
 // Calendar event writes. Same rules as todo-actions.ts: check the session,
 // validate everything, and return database failures as results. Events never
 // touch daily_activity; they don't count toward the streak or goals.
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { events } from "@/db/schema";
@@ -31,31 +31,31 @@ async function write(label: string, run: () => Promise<{ id: number }[]>): Promi
 }
 
 export async function createEvent(form: FormData): Promise<EventResult> {
-  await requireAuth();
+  const user = await requireAuth();
   const parsed = parseEventInput(form);
   if (!parsed.ok) return parsed;
-  return write("create", () => getDb().insert(events).values(parsed.value).returning({ id: events.id }));
+  return write("create", () => getDb().insert(events).values({ ...parsed.value, userId: user.id }).returning({ id: events.id }));
 }
 
 /** Changes every occurrence of a repeating event. */
 export async function updateEvent(form: FormData): Promise<EventResult> {
-  await requireAuth();
+  const user = await requireAuth();
   const id = parseId(form.get("id"));
   if (id === null) return { ok: false, error: GONE };
   const parsed = parseEventInput(form);
   if (!parsed.ok) return parsed;
   return write("update", () =>
-    getDb().update(events).set(parsed.value).where(eq(events.id, id)).returning({ id: events.id }),
+    getDb().update(events).set(parsed.value).where(and(eq(events.userId, user.id), eq(events.id, id))).returning({ id: events.id }),
   );
 }
 
 /** Removes every occurrence. Deleting one that's already gone succeeds. */
 export async function deleteEvent(eventId: number): Promise<EventResult> {
-  await requireAuth();
+  const user = await requireAuth();
   const id = parseId(eventId);
   if (id === null) return { ok: false, error: GONE };
   const result = await write("delete", () =>
-    getDb().delete(events).where(eq(events.id, id)).returning({ id: events.id }),
+    getDb().delete(events).where(and(eq(events.userId, user.id), eq(events.id, id))).returning({ id: events.id }),
   );
   return !result.ok && result.error === GONE ? { ok: true } : result;
 }

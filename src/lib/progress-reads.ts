@@ -7,7 +7,6 @@ import { getDb } from "@/db";
 import { workoutSessions, workoutSets } from "@/db/schema";
 import { getActivity } from "./activity-reads";
 import { buildTrainingGrid, type Grid } from "./grid";
-import { getWeightUnit } from "./prefs";
 import {
   buildExerciseProgression,
   buildTaskTrend,
@@ -21,6 +20,7 @@ import {
 } from "./progress";
 import { durationMinutes } from "./session-reads";
 import { getTrainingSetup } from "./training-reads";
+import type { AppUser } from "./user";
 
 export type TaskProgressData = {
   taskTrend: TaskTrend;
@@ -29,8 +29,8 @@ export type TaskProgressData = {
   activeDays: number;
 };
 
-export async function getTaskProgress(now: Date = new Date()): Promise<TaskProgressData> {
-  const [activity, training] = await Promise.all([getActivity(now), getTrainingSetup(now)]);
+export async function getTaskProgress(user: AppUser, now: Date = new Date()): Promise<TaskProgressData> {
+  const [activity, training] = await Promise.all([getActivity(user, now), getTrainingSetup(user, now)]);
   return {
     taskTrend: buildTaskTrend(activity.rows, activity.today),
     weeklyGoals: buildWeeklyGoals(activity.rows, activity.today, training.goals, activity.restDaysOfWeek),
@@ -47,12 +47,11 @@ export type TrainingProgressData = {
   progression: ProgressionSummary;
 };
 
-export async function getTrainingProgress(now: Date = new Date()): Promise<TrainingProgressData> {
+export async function getTrainingProgress(user: AppUser, now: Date = new Date()): Promise<TrainingProgressData> {
   const db = getDb();
-  const [activity, training, unit, rawSets, lastDone] = await Promise.all([
-    getActivity(now),
-    getTrainingSetup(now),
-    getWeightUnit(),
+  const [activity, training, rawSets, lastDone] = await Promise.all([
+    getActivity(user, now),
+    getTrainingSetup(user, now),
     db
       .select({
         sessionId: workoutSets.sessionId,
@@ -64,12 +63,14 @@ export async function getTrainingProgress(now: Date = new Date()): Promise<Train
       })
       .from(workoutSets)
       .innerJoin(workoutSessions, eq(workoutSets.sessionId, workoutSessions.id))
-      .where(and(eq(workoutSessions.status, "done"), isNotNull(workoutSets.weightKg)))
+      .where(
+        and(eq(workoutSessions.userId, user.id), eq(workoutSessions.status, "done"), isNotNull(workoutSets.weightKg)),
+      )
       .orderBy(asc(workoutSessions.date), asc(workoutSets.sessionId), asc(workoutSets.setIndex)),
     db
       .select({ startedAt: workoutSessions.startedAt, endedAt: workoutSessions.endedAt })
       .from(workoutSessions)
-      .where(eq(workoutSessions.status, "done"))
+      .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.status, "done")))
       .orderBy(desc(workoutSessions.endedAt), desc(workoutSessions.id))
       .limit(1),
   ]);
@@ -89,6 +90,6 @@ export async function getTrainingProgress(now: Date = new Date()): Promise<Train
     ...buildTrainingGrid(activity.rows, activity.today, activity.restDaysOfWeek),
     workouts: buildWeeklyGoals(activity.rows, activity.today, training.goals, activity.restDaysOfWeek).workouts,
     lastDurationMinutes: lastDone[0] ? durationMinutes(lastDone[0].startedAt, lastDone[0].endedAt) : null,
-    progression: buildExerciseProgression(loggedSets, training.exercises, unit),
+    progression: buildExerciseProgression(loggedSets, training.exercises, user.weightUnit),
   };
 }

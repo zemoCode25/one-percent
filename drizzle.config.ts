@@ -11,7 +11,8 @@ if (!url) throw new Error("DATABASE_URL_UNPOOLED / DATABASE_URL is not set");
 
 export default defineConfig({
   schema: "./src/db/schema.ts",
-  out: "./drizzle",
+  // scripts/migrate-accounts.ts sets this to stop part-way for its backfill.
+  out: process.env.MIGRATIONS_DIR ?? "./drizzle",
   dialect: "postgresql",
   casing: "snake_case",
   dbCredentials: { url },

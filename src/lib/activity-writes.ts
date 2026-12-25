@@ -6,9 +6,10 @@ import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { dailyActivity, todos, workoutSchedule, workoutSessions, workoutSets } from "@/db/schema";
 import { addDays, dayOfWeek, startOfLocalDay } from "./day";
+import type { AppUser } from "./user";
 
 /**
- * An upsert that sets a day's todos_completed to the number of todos whose
+ * An upsert that sets a person's todos_completed to the number of todos whose
  * completed_at falls on that local day. Put it in the same db.batch as the
  * todo write it follows: the batch is one transaction and statements run in
  * order, so the count already sees the write.
@@ -20,64 +21,69 @@ import { addDays, dayOfWeek, startOfLocalDay } from "./day";
  * an existing row keeps its own (Phase 5's schedule editor owns those).
  * intensity is a generated column, so Postgres updates it.
  */
-export function recountTodosForDay(date: string, timeZone: string) {
-  const from = startOfLocalDay(date, timeZone).toISOString();
-  const to = startOfLocalDay(addDays(date, 1), timeZone).toISOString();
+export function recountTodosForDay(user: AppUser, date: string) {
+  const from = startOfLocalDay(date, user.timeZone).toISOString();
+  const to = startOfLocalDay(addDays(date, 1), user.timeZone).toISOString();
   const dow = dayOfWeek(date);
 
   return getDb()
     .insert(dailyActivity)
     .values({
+      userId: user.id,
       date,
       todosCompleted: sql`(
         select count(*)::smallint from ${todos}
-        where ${todos.completedAt} >= ${from}::timestamptz
+        where ${todos.userId} = ${user.id}
+          and ${todos.completedAt} >= ${from}::timestamptz
           and ${todos.completedAt} < ${to}::timestamptz
       )`,
-      scheduledSplit: sql`(select ${workoutSchedule.split} from ${workoutSchedule} where ${workoutSchedule.dayOfWeek} = ${dow})`,
+      scheduledSplit: sql`(select ${workoutSchedule.split} from ${workoutSchedule} where ${workoutSchedule.userId} = ${user.id} and ${workoutSchedule.dayOfWeek} = ${dow})`,
       isRestDay: sql`not exists (
         select 1 from ${workoutSchedule}
-        where ${workoutSchedule.dayOfWeek} = ${dow} and ${workoutSchedule.split} is not null
+        where ${workoutSchedule.userId} = ${user.id} and ${workoutSchedule.dayOfWeek} = ${dow} and ${workoutSchedule.split} is not null
       )`,
     })
     .onConflictDoUpdate({
-      target: dailyActivity.date,
+      target: [dailyActivity.userId, dailyActivity.date],
       set: { todosCompleted: sql`excluded.todos_completed` },
     });
 }
 
 /**
- * An upsert that recounts done workout sessions and their logged sets for a
+ * An upsert that recounts a person's done workout sessions and their logged sets for a
  * local day. Put in the same db.batch as the closeSession update so the
  * counts see the newly finished session. Postgres updates `intensity` via
  * its generated column.
  */
-export function recountWorkoutsForDay(date: string) {
+export function recountWorkoutsForDay(user: AppUser, date: string) {
   const dow = dayOfWeek(date);
 
   return getDb()
     .insert(dailyActivity)
     .values({
+      userId: user.id,
       date,
       sessionCount: sql`(
         select count(*)::smallint from ${workoutSessions}
-        where ${workoutSessions.date} = ${date}
+        where ${workoutSessions.userId} = ${user.id}
+          and ${workoutSessions.date} = ${date}
           and ${workoutSessions.status} = 'done'
       )`,
       setsLogged: sql`(
         select count(*)::smallint from ${workoutSets}
         inner join ${workoutSessions} on ${workoutSets.sessionId} = ${workoutSessions.id}
-        where ${workoutSessions.date} = ${date}
+        where ${workoutSessions.userId} = ${user.id}
+          and ${workoutSessions.date} = ${date}
           and ${workoutSessions.status} = 'done'
       )`,
-      scheduledSplit: sql`(select ${workoutSchedule.split} from ${workoutSchedule} where ${workoutSchedule.dayOfWeek} = ${dow})`,
+      scheduledSplit: sql`(select ${workoutSchedule.split} from ${workoutSchedule} where ${workoutSchedule.userId} = ${user.id} and ${workoutSchedule.dayOfWeek} = ${dow})`,
       isRestDay: sql`not exists (
         select 1 from ${workoutSchedule}
-        where ${workoutSchedule.dayOfWeek} = ${dow} and ${workoutSchedule.split} is not null
+        where ${workoutSchedule.userId} = ${user.id} and ${workoutSchedule.dayOfWeek} = ${dow} and ${workoutSchedule.split} is not null
       )`,
     })
     .onConflictDoUpdate({
-      target: dailyActivity.date,
+      target: [dailyActivity.userId, dailyActivity.date],
       set: {
         sessionCount: sql`excluded.session_count`,
         setsLogged: sql`excluded.sets_logged`,
