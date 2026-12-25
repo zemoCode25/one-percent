@@ -58,13 +58,15 @@ long-lived decisions and ruled-out ideas live in
     past midnight, a 23:30 event gets its full hour back when moved, and a
     missing `APP_TIMEZONE` no longer breaks the build or hides the tab bar.
 - **Phase 10 — Accounts (Google sign-in):** 10.1 to 10.3 built on
-  `feat/multi-user` (2026-12-26), not merged or deployed. Google sign-in,
+  `feat/multi-user`, **merged to `main` and deployed** (`eb88836`, 2026-12-26). Google sign-in,
   Profile, starter data for new accounts, no more `APP_PASSWORD`. Unit tests,
   tsc, eslint, `next build` and the two-user test pass; so does a Chrome run of
-  the production build with Google's token reply faked. **Not yet tried with
-  the real Google** or on a phone. Next: the owner signs in locally, then 10.4.
-  Local env uses Neon `multi-user`, a copy of production (delete the Neon
-  branch after release).
+  the production build with Google's token reply faked. The owner's
+  real Google sign-in worked locally. Production data is identical before and
+  after. **Awaiting the owner's live sign-in and phone checks.** Then, with the
+  owner's OK: remove `APP_PASSWORD` from Vercel, delete the Neon branches
+  `multi-user` and `backup-before-accounts-2026-12-26`, migrate Neon `dev` and
+  point the local env back at it.
 - **Phase 8B — Push reminders:** **skipped** by the owner (2026-12-25). The plan
   stays in [docs/roadmap.md](docs/roadmap.md); don't start it without asking.
 
@@ -85,7 +87,7 @@ long-lived decisions and ruled-out ideas live in
   `feat/multi-user` (Phase 10): active; prototype and plan merged. `feat/calendar`, `fix/calendar-review` and
   `fix/calendar-review-followup` are merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
-  (migrated through `0003_bills_and_repeats` and seeded).
+  (migrated through `0006_optional_target_weight` and seeded).
 - **On `feat/multi-user`:** `.env.development.local` points at Neon
   `multi-user` (migrated through `0006_optional_target_weight`). `main`'s code
   can't save there: to work on `main`, put back
