@@ -6,6 +6,22 @@ decisions live in [decisions.md](decisions.md).
 
 ---
 
+### Phase 11 — Cancel session and rest timer (done, `5162782`, confirmed 2026-12-26)
+
+Built on `feat/rest-timer`; no migration.
+
+- `cancelSession` deletes the running session and its sets, after a
+  confirmation sheet. `deleteSet` removes one logged set while the session
+  runs (second tap confirms); finished workouts keep theirs.
+- Settings → Rest times edits `exercises.default_rest_seconds`
+  (`updateRestTimes`), for all exercises or one by one.
+- `src/lib/rest-timer.ts` keeps the countdown in `localStorage`; `RestBar` shows
+  it 8px above the tabs on Train, the mini session bar shows it elsewhere.
+- Verified with tsc, eslint, 77 unit tests, `next build`, the two-user test and
+  Chrome runs of the production build at 390, 360 and 320 px.
+
+---
+
 ### Phase 6 — Session logging (built 2026-12-22 on `feat/sessions`, awaiting owner confirmation)
 
 - **Pure workout logic & validation** (`src/lib/workout.ts`): Today's plan
