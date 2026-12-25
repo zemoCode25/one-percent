@@ -427,7 +427,7 @@
             <span class="n">11</span>New task<span class="sub">due + timeframe</span>
           </button>
           <button class="nav-b" data-go="newBill">
-            <span class="n">15</span>New bill sheet
+            <span class="n">15</span>New task · Bills category
           </button>
           <button class="nav-b" data-go="billDetail">
             <span class="n">15</span>Bill details
@@ -572,7 +572,9 @@
         }[s.cal.view];
         const cur =
           s.overlay === "task"
-            ? "taskDetail"
+            ? s.te.cat === "Bills"
+              ? "billDetail"
+              : "taskDetail"
             : s.overlay === "addTodo"
             ? "addTodo"
             : s.overlay === "settings"
@@ -580,9 +582,7 @@
               : s.overlay === "trainElse"
                 ? "trainElse"
                 : s.overlay === "event"
-                  ? { event: "newEvent", task: "newTask", bill: "newBill" }[s.ev.kind]
-                  : s.overlay === "detail" && s.detail.kind === "bill"
-                  ? "billDetail"
+                  ? s.ev.kind === "event" ? "newEvent" : s.ev.cat === "Bills" ? "newBill" : "newTask"
                   : s.screen === "calendar"
                     ? calKey
                     : s.screen === "train" && s.session
@@ -677,16 +677,16 @@
         },
         newTask(s) {
           GO.newEvent(s);
-          s.ev.kind = "task";
+          A.evKind(inst, "task");
         },
         newBill(s) {
-          GO.newEvent(s);
-          s.ev.kind = "bill";
+          GO.newTask(s);
+          A.evCat(inst, "Bills");
         },
         billDetail(s) {
           A.tab(inst, "today");
-          const b = todayBills(s)[0];
-          if (b) A.evOpen(inst, evKey(b));
+          const b = todayRows(s).find(isBill);
+          if (b) A.taskOpen(inst, `${b.id}:${b.day}`);
         },
         nextReminder(s) {
           inst.sticky = false;
@@ -740,7 +740,6 @@
           if (k === "calEmpty") {
             if (s.eventsKept) {
               s.events = [...s.eventsKept.events, ...s.events];
-              s.bills = [...(s.eventsKept.bills || []), ...s.bills];
               s.todos.forEach((t) => {
                 const d = s.eventsKept.due[t.id];
                 if (d) [t.day, t.time, t.from, t.to] = d;
@@ -749,13 +748,11 @@
             } else {
               s.eventsKept = {
                 events: s.events,
-                bills: s.bills,
                 due: Object.fromEntries(
                   s.todos.map((t) => [t.id, [t.day, t.time, t.from, t.to]]),
                 ),
               };
               s.events = [];
-              s.bills = [];
               s.todos.forEach((t) => {
                 t.day = undefined;
                 t.time = t.from = t.to = null;

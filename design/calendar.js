@@ -28,8 +28,7 @@ const shortRem=m=>m===0?'at start':m>=1440?`${m/1440}d`:m>=60?`${m/60}h`:`${m}m`
 const remOn=s=>!!s.remUI;
 const REPEAT_LABEL={none:'None',daily:'Daily',weekly:'Weekly',biweekly:'Bi-weekly',monthly:'Monthly',yearly:'Yearly'};
 const REPEAT_TEXT={daily:'every day',weekly:'every week',biweekly:'every 2 weeks',monthly:'every month',yearly:'every year'};
-const EVENT_REPEATS=['none','daily','weekly','biweekly','monthly'];
-const BILL_REPEATS=['weekly','biweekly','monthly','yearly'];
+const REPEATS=['none','daily','weekly','biweekly','monthly','yearly'];
 const CURRENCY='₱';
 const money=n=>CURRENCY+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
 const evKey=it=>`${it.kind}:${it.id??0}:${it.day}`;
@@ -52,16 +51,16 @@ function seedEvents(){return [
 ]}
 // Due dates/times for the seeded todos (by title).
 const TODO_DUE={'Renew passport':{day:0,time:1020,reminders:[30]},'Call Mum':{day:0,time:1155,reminders:[10]},'Draft Q4 goals':{day:0,time:1080,from:690,to:735,reminders:[]},'30-min reading block':{day:0,time:null,from:1260,to:1290,repeat:'daily',anchor:-5,log:{'-5':1,'-3':1,'-2':1,'-1':1},reminders:[]}};
-// Bills: one row each, expanded into due dates in code like repeating events.
-// `paid` holds what was actually paid, by due day, so later edits never touch it.
-function seedBills(){return [
-  {id:uid(),title:'Internet',amount:1699,day:-33,repeat:'monthly',notes:'',paid:{'-33':{title:'Internet',amount:1699,on:-34}}},
-  {id:uid(),title:'Water',amount:640,day:0,repeat:'monthly',notes:'',paid:{}},
-  {id:uid(),title:'Phone plan',amount:999,day:2,repeat:'monthly',notes:'',paid:{}},
-  {id:uid(),title:'Rent',amount:15000,day:4,repeat:'monthly',notes:'Transfer to the landlord',paid:{}},
-  {id:uid(),title:'Cleaner',amount:800,day:6,repeat:'biweekly',notes:'',paid:{}},
-  {id:uid(),title:'Electricity',amount:null,day:9,repeat:'monthly',notes:'Amount changes every month',paid:{}},
-]}
+// Bills are tasks in the Bills category, with an optional amount.
+// `log` holds the turns already done; a paid bill keeps what it cost, so later edits never touch it.
+const billTask=b=>({id:uid(),cat:'Bills',pri:'Medium',done:false,added:0,time:null,reminders:[],notes:'',log:{},repeat:'monthly',...b,anchor:b.day,added:Math.min(0,b.day)});
+const seedBills=()=>[
+  billTask({title:'Internet',amount:1699,day:-33,pri:'High',log:{'-33':{on:-34,amount:1699}}}),
+  billTask({title:'Water',amount:640,day:0}),
+  billTask({title:'Phone plan',amount:999,day:2}),
+  billTask({title:'Rent',amount:15000,day:4,notes:'Transfer to the landlord'}),
+  billTask({title:'Electricity',amount:null,day:9,notes:'Amount changes every month'}),
+].map(t=>{t.day=nextUnpaid(t);return t});
 
 /* ── Collect everything that lands on a day ── */
 // Monthly and yearly keep the first date's day number; shorter months use their last day.
@@ -73,44 +72,36 @@ function occurs(e,off){
   return d.getDate()===Math.min(a.getDate(),last)&&(e.repeat==='monthly'||d.getMonth()===a.getMonth());
 }
 /* ── Bills ── */
-const BILL_EARLY=3;                 // days before the due date a bill shows on Today
-const billItem=(b,off)=>{const p=b.paid[off];return {kind:'bill',id:b.id,day:off,title:p?p.title:b.title,amount:p?p.amount:b.amount,repeat:b.repeat,done:!!p,start:null,end:null,over:off<0&&!p}};
-const billsOn=(s,off)=>s.bills.filter(b=>b.paid[off]||(!b.ended&&occurs(b,off))).map(b=>billItem(b,off));
-// Today's list: every unpaid due date up to 3 days ahead (two missed months are two rows), plus what was paid today.
-function todayBills(s){
-  const out=[];
-  for(const b of s.bills){
-    if(!b.ended) for(let off=b.day;off<=BILL_EARLY;off++) if(occurs(b,off)&&!b.paid[off]) out.push(billItem(b,off));
-    for(const k in b.paid) if(b.paid[k].on===0) out.push(billItem(b,+k));
+const isBill=t=>t.cat==='Bills';
+const billRuns=t=>isBill(t)&&repeats(t);   // a repeating bill
+const BILL_EARLY=3;                 // days before the due date a repeating bill shows on Today
+function nextUnpaid(t){let off=t.anchor;while(!occurs({day:t.anchor,repeat:t.repeat},off)||t.log[off])off++;return off}
+const parseAmount=v=>{const n=parseFloat(String(v??'').replace(/,/g,''));return n>0?Math.round(n*100)/100:null};
+// Whether a task's turn on a day is done, and what it cost.
+const turnDone=(t,off)=>billRuns(t)?!!t.log[off]:t.done;
+const turnAmount=(t,off)=>!isBill(t)?null:billRuns(t)&&t.log[off]?t.log[off].amount??null:t.amount??null;
+const amountField=(v,key)=>`<label class="amt"><span class="eyebrow">Amount · optional</span><div class="input"><span style="margin-right:8px">${CURRENCY}</span><input type="text" inputmode="decimal" data-in="${key}" value="${esc(v)}" placeholder="Leave empty if it varies" aria-label="Amount"></div></label>`;
+// Today's rows. A task is one row; a repeating bill has a row for every unpaid due
+// date up to 3 days ahead (two missed months are two rows), plus what was paid today.
+function todayRows(s){
+  const out=[], row=(t,day,done)=>out.push({...t,day,done,amount:turnAmount(t,day)});
+  for(const t of s.todos){
+    if(t.ended) continue;
+    if(!billRuns(t)){row(t,t.day,t.done);continue}
+    for(let off=t.anchor;off<=BILL_EARLY;off++) if(occurs({day:t.anchor,repeat:t.repeat},off)&&!t.log[off]) row(t,off,false);
+    for(const k in t.log) if(t.log[k].on===0) row(t,+k,true);
   }
-  return out.sort((a,b)=>a.done-b.done||a.day-b.day||a.id-b.id);
-}
-const billsPaidToday=s=>s.bills.reduce((n,b)=>n+Object.values(b.paid).filter(p=>p.on===0).length,0);
-function nextUnpaid(b){let off=b.day;while(!(occurs(b,off)&&!b.paid[off]))off++;return off}
-const inDays=off=>off===0?'Due today':off===1?'Due tomorrow':off>1&&off<=BILL_EARLY?`Due in ${off} days`:off<0?`Overdue · ${dayLabel(off)}`:`Due ${dayLabel(off)}`;
-function billRowHTML(inst,it){
-  const k=`${it.id}:${it.day}`;
-  return `<div class="todo bill ${it.done?'done':''} ${inst.popTodo==='bill'+k?'pop':''}">
-    <button class="todo-check" data-a="billPay" data-x="${k}" role="checkbox" aria-checked="${it.done}" aria-label="Mark ${esc(it.title)} as ${it.done?'not paid':'paid'}"><span class="cb">${it.done?ic('check',3):''}</span></button>
-    <button class="todo-open" data-a="evOpen" data-x="${evKey(it)}" aria-label="Open ${esc(it.title)}">
-      <span class="todo-body"><span class="tt">${esc(it.title)}</span><span class="todo-sub"><span class="todo-dates"><span class="todo-due ${it.done?'':it.over?'over':it.day<=1?'soon':''}">${ic('receipt',2.1)}${it.done?'Paid today':inDays(it.day)}</span>${it.over?'':`<span class="dot-sep" aria-hidden="true">·</span><span>${REPEAT_LABEL[it.repeat]}</span>`}</span></span></span>
-      ${it.amount!=null?`<span class="bill-amt">${money(it.amount)}</span>`:''}
-    </button></div>`;
-}
-function billsHTML(inst){
-  const list=todayBills(inst.state); if(!list.length) return '';
-  const due=list.filter(b=>!b.done).reduce((n,b)=>n+(b.amount||0),0);
-  return `<div class="rb tasks-h" style="margin:34px 0 14px"><h2 class="h-sec">Bills</h2>${due?`<span class="bill-sum">${money(due)} to pay</span>`:''}</div>${list.map(b=>billRowHTML(inst,b)).join('')}`;
+  return out;
 }
 /* ── Repeating tasks ── */
 // `anchor` is the first day; `day` and `done` are the current turn: the latest
 // one up to today, so a missed turn is replaced by the next instead of piling up.
 function setTaskRepeat(t,day,repeat){
+  if(repeats(t)&&t.done) t.log[t.day]={on:0,amount:t.amount??null};
   if(day==null||!repeat||repeat==='none'){t.day=day??undefined;t.repeat='none';delete t.anchor;return}
-  const was=t.day;
   t.repeat=repeat;t.anchor=day;t.log=t.log||{};t.day=day;
   for(let off=0;off>day;off--) if(occurs({day,repeat},off)){t.day=off;break}
-  if(t.day!==was) t.done=false;
+  if(isBill(t)){t.day=nextUnpaid(t);t.done=false} else t.done=!!t.log[t.day];
 }
 const repeats=t=>!!t.repeat&&t.repeat!=='none'&&t.day!=null;
 /* ── Task times: a due time, a timeframe, both or neither ── */
@@ -134,12 +125,13 @@ function itemsForDay(s,off){
   }
   for(const t of s.todos){
     // A repeating task: past days show the turns that were done, later days the turns to come.
-    const rep=repeats(t), past=rep&&off<t.day&&!!t.log[off], future=rep&&off>t.day&&occurs({day:t.anchor,repeat:t.repeat},off);
-    if(t.day!==off&&!past&&!future) continue;
-    const it={kind:'task',id:t.id,day:off,title:t.title,done:past||(!future&&t.done),fixed:past||future,repeat:rep?t.repeat:'none',due:t.time??null,framed:t.from!=null,start:t.from??t.time??null,end:t.to??(t.time!=null?t.time+30:null),reminders:t.reminders||[]};
+    // Every due date of a repeating bill shows, paid or not, and can be paid early.
+    const rep=repeats(t), bill=billRuns(t), turn=rep&&!t.ended&&occurs({day:t.anchor,repeat:t.repeat},off);
+    const past=rep&&!bill&&off<t.day&&!!t.log[off], future=rep&&!bill&&off>t.day&&turn;
+    if(bill?!turn&&!t.log[off]:t.ended?!past:t.day!==off&&!past&&!future) continue;
+    const it={kind:'task',id:t.id,day:off,title:t.title,done:past||(!future&&turnDone(t,off)),bill:isBill(t),amount:turnAmount(t,off),over:isBill(t)&&off<0&&!turnDone(t,off),fixed:past||future,repeat:rep?t.repeat:'none',due:t.time??null,framed:t.from!=null,start:t.from??t.time??null,end:t.to??(t.time!=null?t.time+30:null),reminders:t.reminders||[]};
     (it.start==null?all:timed).push(it);
   }
-  all.push(...billsOn(s,off));
   if(wdone&&sp){
     const dur=off===0?s.lastDuration:36+((off*-7)%9);
     const end=off===0?(s.sessionEndMin??462):420+dur;
@@ -178,7 +170,7 @@ function layout(items){
 
 /* ── Rendering ── */
 // Only the current turn can be ticked; later ones show the repeat icon instead.
-const taskBox=it=>it.fixed?`<span class="evb-cb ${it.done?'':'rep'}">${ic(it.done?'check':'repeat',it.done?3.4:2.4)}</span>`:`<span class="evb-cb" data-a="calTask" data-x="${it.id}">${it.done?ic('check',3.4):''}</span>`;
+const taskBox=it=>it.fixed?`<span class="evb-cb ${it.done?'':'rep'}">${ic(it.done?'check':'repeat',it.done?3.4:2.4)}</span>`:`<span class="evb-cb" data-a="calTask" data-x="${it.id}:${it.day}">${it.done?ic('check',3.4):''}</span>`;
 function boxHTML(it){
   const top=it.start/60*HOUR, h=Math.max(22,(it._e-it.start)/60*HOUR-2);
   const l=it.col/it.cols*100, w=it.span/it.cols*100;
@@ -204,8 +196,7 @@ function allDayRow(s,days){
     const {all}=itemsForDay(s,off);
     return `<div class="ad-col">${all.map(it=>{
       if(it.kind==='split') return `<button class="adc wo ${it.done?'done':''} ${it.rest?'rest':''}" data-a="evOpen" data-x="${evKey(it)}">${it.rest?'':ic('train',2)}<span>${it.rest?'Rest':days.length>1?SPLIT[s.schedule[wdOf(off)]]:it.title}${it.done&&days.length===1?' · done':''}</span></button>`;
-      if(it.kind==='task') return `<button class="adc task ${it.done?'done':''}" data-a="evOpen" data-x="${evKey(it)}">${taskBox(it)}<span>${esc(it.title)}</span></button>`;
-      if(it.kind==='bill') return `<button class="adc bill ${it.done?'done':''} ${it.over?'over':''}" data-a="evOpen" data-x="${evKey(it)}">${ic(it.done?'check':'receipt',2)}<span>${esc(it.title)}</span>${days.length===1&&it.amount!=null?`<em>${money(it.amount)}</em>`:''}</button>`;
+      if(it.kind==='task') return `<button class="adc task ${it.done?'done':''} ${it.over?'over':''}" data-a="evOpen" data-x="${evKey(it)}">${taskBox(it)}<span>${esc(it.title)}</span>${days.length===1&&it.amount!=null?`<em>${money(it.amount)}</em>`:''}</button>`;
       return `<button class="adc t-${it.color}" data-a="evOpen" data-x="${evKey(it)}"><span>${esc(it.title)}</span></button>`;
     }).join('')}</div>`;
   }).join('');
@@ -214,7 +205,7 @@ function allDayRow(s,days){
 function weekStrip(s){
   const sel=s.cal.day, mon=sel-wdOf(sel);
   return `<div class="wk">${Array.from({length:7},(_,i)=>{
-    const off=mon+i, d=dateOf(off), day=itemsForDay(s,off), has=day.timed.length||day.all.some(x=>x.kind==='bill');
+    const off=mon+i, d=dateOf(off), day=itemsForDay(s,off), has=day.timed.length||day.all.some(x=>x.bill);
     const on=s.cal.view==='3day'?off>=sel&&off<sel+3:off===sel;
     return `<button class="wk-d ${on?'sel':''}" data-a="calDay" data-x="${off}"><span>${'MTWTFSS'[i]}</span><b>${d.getDate()}</b><i class="${off===0?'lime':has?'':'none'}"></i></button>`;
   }).join('')}</div>`;
@@ -224,11 +215,10 @@ function agRow(s,it){
   const bar=it.kind==='event'?`t-${it.color}`:it.kind==='split'?`wo${it.done?' done':''}`:it.kind;
   let sub='';
   if(it.kind==='event') sub=(it.start==null?'All day':`${hm(it.start)}–${hm(it.end)}`)+(remOn(s)&&it.reminders.length?` · ${ic('bell',2)}${shortRem(it.reminders[0])}`:'')+(it.repeat!=='none'?` · ${ic('repeat',2)}${REPEAT_LABEL[it.repeat]}`:'');
-  else if(it.kind==='bill') sub=`${ic('receipt',2)}${it.done?'Paid':it.over?'Overdue':'Bill'}${it.amount!=null?` · ${money(it.amount)}`:''} · ${REPEAT_LABEL[it.repeat]}`;
-  else if(it.kind==='task') sub=`Task${it.start!=null?` · ${taskTime(it.due,it.framed?it.start:null,it.end)}`:''}${it.repeat!=='none'?` · ${ic('repeat',2)}${REPEAT_LABEL[it.repeat]}`:''}${remOn(s)&&it.reminders.length?` · ${ic('bell',2)}${shortRem(it.reminders[0])}`:''}`;
+  else if(it.kind==='task') sub=`${it.bill?`${ic('receipt',2)}${it.done?'Paid':it.over?'Overdue':'Bill'}${it.amount!=null?` · ${money(it.amount)}`:''}`:'Task'}${it.start!=null?` · ${taskTime(it.due,it.framed?it.start:null,it.end)}`:''}${it.repeat!=='none'?` · ${ic('repeat',2)}${REPEAT_LABEL[it.repeat]}`:''}${remOn(s)&&it.reminders.length?` · ${ic('bell',2)}${shortRem(it.reminders[0])}`:''}`;
   else if(it.kind==='split') sub=it.done?'Workout done':'Scheduled workout';
   else sub=it.sub;
-  return `<div class="ag-r ${it.past?'past':''} ${it.done&&it.kind!=='split'?'done':''} ${it.over?'over':''}" data-a="evOpen" data-x="${evKey(it)}"><span class="ag-t">${t}</span><span class="ag-bar ${bar}"></span><div class="ag-m"><b>${esc(it.title)}</b><span>${sub}</span></div>${it.kind==='task'&&it.fixed&&!it.done?'':it.kind==='task'&&it.fixed?`<span class="cb">${ic('check',3)}</span>`:it.kind==='task'?`<span class="cb" data-a="calTask" data-x="${it.id}">${it.done?ic('check',3):''}</span>`:it.kind==='bill'?`<span class="cb" data-a="billPay" data-x="${it.id}:${it.day}">${it.done?ic('check',3):''}</span>`:''}</div>`;
+  return `<div class="ag-r ${it.past?'past':''} ${it.done&&it.kind!=='split'?'done':''} ${it.over?'over':''}" data-a="evOpen" data-x="${evKey(it)}"><span class="ag-t">${t}</span><span class="ag-bar ${bar}"></span><div class="ag-m"><b>${esc(it.title)}</b><span>${sub}</span></div>${it.kind==='task'&&it.fixed&&!it.done?'':it.kind==='task'&&it.fixed?`<span class="cb">${ic('check',3)}</span>`:it.kind==='task'?`<span class="cb" data-a="calTask" data-x="${it.id}:${it.day}">${it.done?ic('check',3):''}</span>`:''}</div>`;
 }
 function dayAgenda(s,off){
   const {all,timed}=itemsForDay(s,off);
@@ -253,7 +243,7 @@ function monthView(s){
     const split=all.find(x=>x.kind==='split');
     const list=[...all.filter(x=>x.kind!=='split'),...timed.filter(x=>x.kind!=='work')]; // workouts are the dot, not a bar
     const marker=timed.some(x=>x.kind==='work')?'done':split&&!split.rest&&!split.done?'sched':'';
-    const bars=list.slice(0,2).map(x=>`<span class="mb ${x.kind==='event'?'t-'+x.color:x.kind} ${x.over?'over':''}">${x.kind==='bill'?ic('receipt',2.2):''}${esc(x.title)}</span>`).join('');
+    const bars=list.slice(0,2).map(x=>`<span class="mb ${x.kind==='event'?'t-'+x.color:x.kind} ${x.over?'over':''}">${x.bill?ic('receipt',2.2):''}${esc(x.title)}</span>`).join('');
     cells+=`<button class="mc ${inM?'':'out'} ${off===s.cal.day?'sel':''}" data-a="calDay" data-x="${off}"><div class="mc-h"><b class="${off===0?'today':''}">${dd.getDate()}</b>${marker?`<i class="mc-w ${marker}"></i>`:''}</div>${bars}${list.length>2?`<span class="more">+${list.length-2}</span>`:''}</button>`;
   }
   return `<div class="mh">${'MTWTFSS'.split('').map(x=>`<span>${x}</span>`).join('')}</div><div class="mg">${cells}</div>
@@ -315,14 +305,20 @@ function newEventForm(s,o={}){
   // Today with no time picked: the next half hour, which after 23:30 is tomorrow.
   if(o.start==null&&day===0){start=(Math.floor(s.nowMin/30)+1)*30; if(start===1440){day=1;start=0}}
   return {id:null,editing:false,kind:o.kind||'event',title:'',day,start,end:Math.min(1439,start+60),allDay:false,
-    dueOn:true,due:start,dueTouched:false,frameOn:false,amount:'',billRepeat:'monthly',
+    dueOn:true,due:start,dueTouched:false,timeTouched:false,repeatTouched:false,frameOn:false,cat:'Personal',amount:'',
     reminders:remOn(s)&&s.notif.default>=0?[s.notif.default]:[],repeat:'none',color:'sage',notes:'',showNotes:false};
 }
+// Picking Bills suggests a monthly repeat and no set time, unless either was already chosen.
+function billDefaults(f){
+  const bill=f.kind==='task'&&f.cat==='Bills';
+  if(!f.repeatTouched) f.repeat=bill?'monthly':'none';
+  if(!f.timeTouched&&!f.dueTouched) f.dueOn=!bill;
+}
 function eventSheetHTML(s){
-  const f=s.ev, isEv=f.kind==='event', isBill=f.kind==='bill', custom=f.day!==0&&f.day!==1, err=formErr(f), bad=!!err;
+  const f=s.ev, isEv=f.kind==='event', bill=!isEv&&f.cat==='Bills', custom=f.day!==0&&f.day!==1, err=formErr(f), bad=!!err;
   const timeIn=(label,k,v)=>`<label><span class="eyebrow">${label}</span><div class="input"><input type="time" data-in="ev.${k}" value="${toHHMM(v)}"></div></label>`;
   const errHTML=`<p class="f-err js-everr" role="alert" ${bad?'':'hidden'}>${err}</p>`;
-  const times=isBill?'':isEv?`<button class="toggle" data-a="evAllDay"><span>All day</span><span class="sw-t ${f.allDay?'on':''}"></span></button>
+  const times=isEv?`<button class="toggle" data-a="evAllDay"><span>All day</span><span class="sw-t ${f.allDay?'on':''}"></span></button>
     ${f.allDay?'':`<div class="fields two">${timeIn('Starts','start',f.start)}${timeIn('Ends','end',f.end)}</div>${errHTML}`}`
     :`<div class="eyebrow" style="margin-top:22px">Time</div>${timeChips(f.dueOn,f.frameOn,'evTime')}
     ${f.frameOn?`<div class="fields two">${timeIn('From','start',f.start)}${timeIn('To','end',f.end)}</div>`:''}
@@ -331,20 +327,19 @@ function eventSheetHTML(s){
   const repeatChips=(list,on)=>`<div class="eyebrow" style="margin-top:22px">Repeat</div><div class="chips" role="radiogroup" aria-label="Repeat">${list.map(r=>`<button class="chip ${on===r?'on':''}" role="radio" aria-checked="${on===r}" data-a="evRepeat" data-x="${r}">${REPEAT_LABEL[r]}</button>`).join('')}</div>${(on==='monthly'||on==='yearly')&&dateOf(f.day).getDate()>28?'<p class="f-hint">Shorter months use their last day.</p>':''}`;
   return `<div class="grab"></div>
     <div class="rb"><span class="eyebrow">${f.editing?'Edit':'New'} ${f.kind}</span><button class="x-btn" data-a="close" aria-label="Close">${ic('x',2.4)}</button></div>
-    <input class="big-input js-evtitle" data-in="ev.title" placeholder="${isEv?'Add title':isBill?'What’s the bill?':'What needs doing?'}" value="${esc(f.title)}" autocomplete="off">
-    ${f.editing?'':`<div class="seg white" style="margin-top:18px"><button class="${isEv?'on':''}" data-a="evKind" data-x="event">Event</button><button class="${f.kind==='task'?'on':''}" data-a="evKind" data-x="task">Task</button><button class="${isBill?'on':''}" data-a="evKind" data-x="bill">Bill</button></div>`}
-    ${isBill?`<label style="display:block;margin-top:22px"><span class="eyebrow">Amount · optional</span><div class="input"><span style="margin-right:8px">${CURRENCY}</span><input type="text" inputmode="decimal" data-in="ev.amount" value="${esc(f.amount)}" placeholder="Leave empty if it varies" aria-label="Amount"></div></label>`:''}
-    <div class="eyebrow" style="margin-top:22px">${isBill?(f.editing?'Next due':'First due'):f.repeat!=='none'?'First day':'Date'}</div>
+    <input class="big-input js-evtitle" data-in="ev.title" placeholder="${isEv?'Add title':'What needs doing?'}" value="${esc(f.title)}" autocomplete="off">
+    ${f.editing?'':`<div class="seg white" style="margin-top:18px"><button class="${isEv?'on':''}" data-a="evKind" data-x="event">Event</button><button class="${f.kind==='task'?'on':''}" data-a="evKind" data-x="task">Task</button></div>`}
+    ${isEv?'':`<div class="eyebrow" style="margin-top:22px">Category</div><div class="chips">${catChips(f.cat,'evCat')}</div>${bill?amountField(f.amount,'ev.amount'):''}`}
+    <div class="eyebrow" style="margin-top:22px">${f.repeat==='none'?'Date':bill?'First due':'First day'}</div>
     <div class="chips"><button class="chip ${f.day===0?'on':''}" data-a="evDay" data-x="0">Today</button><button class="chip ${f.day===1?'on':''}" data-a="evDay" data-x="1">Tomorrow</button><input type="date" class="chip date-in ${custom?'on':''}" data-in="ev.date" value="${isoOf(f.day)}" aria-label="Pick a date"></div>
     ${times}
-    ${remOn(s)&&!isBill?`<div class="eyebrow" style="margin-top:22px">Reminders${s.notif.enabled?'':' · push is off'}</div>
+    ${remOn(s)?`<div class="eyebrow" style="margin-top:22px">Reminders${s.notif.enabled?'':' · push is off'}</div>
     <div class="chips">${REMINDER_OPTS.map(([m,l])=>`<button class="chip ${f.reminders.includes(m)?'on':''}" data-a="evRem" data-x="${m}">${l}</button>`).join('')}</div>`:''}
-    ${isBill?repeatChips(BILL_REPEATS,f.billRepeat):''}
-    ${isBill?'':repeatChips(EVENT_REPEATS,f.repeat)}
+    ${repeatChips(REPEATS,f.repeat)}
     ${isEv?`
     <div class="eyebrow" style="margin-top:22px">Color</div><div class="swatches">${Object.keys(TINTS).map(k=>`<button class="t-${k} ${f.color===k?'on':''}" data-a="evColor" data-x="${k}" aria-label="${k}" title="${k}"></button>`).join('')}</div>`:''}
     <div style="margin-top:16px"><button class="rowlink" data-a="evNotes">${ic('notes',2)}${f.notes||f.showNotes?'Notes':'Add notes'}</button>${f.showNotes||f.notes?`<textarea class="soft-in" data-in="ev.notes" placeholder="Notes">${esc(f.notes)}</textarea>`:''}</div>
-    <div class="te-foot ev-foot">${f.err?`<p class="f-err" role="alert">${f.err}</p>`:''}<button class="btn primary block js-evsave" data-a="evSave" ${f.title.trim()&&!bad?'':'disabled'}>${f.editing?'Save changes':isEv?'Add Event':isBill?'Add Bill':'Add Task'}</button></div>`;
+    <div class="te-foot ev-foot">${f.err?`<p class="f-err" role="alert">${f.err}</p>`:''}<button class="btn primary block js-evsave" data-a="evSave" ${f.title.trim()&&!bad?'':'disabled'}>${f.editing?'Save changes':isEv?'Add Event':'Add Task'}</button></div>`;
 }
 function detailHTML(inst){
   const s=inst.state, d=s.detail;
@@ -358,20 +353,6 @@ function detailHTML(inst){
       ${e.repeat!=='none'?row('repeat',`Repeats ${REPEAT_TEXT[e.repeat]}. Edits apply to every occurrence`):''}
       ${e.notes?row('notes',esc(e.notes)):''}</div>
       <div class="dt-foot"><button class="te-del ${d.confirm?'armed':''}" data-a="evDelete" aria-label="${d.confirm?'Tap again to delete':'Delete event'}">${ic('trash',2.2)}${d.confirm?(e.repeat!=='none'?'Delete every occurrence?':'Delete?'):''}</button>${d.confirm&&e.repeat!=='none'?'':'<button class="btn primary" data-a="evEdit">Edit</button>'}</div>`;
-  }
-  if(d.kind==='bill'){
-    const b=s.bills.find(x=>x.id===d.id); if(!b) return head('Bill','','Deleted');
-    const it=billItem(b,d.day), p=b.paid[d.day];
-    const last=Object.keys(b.paid).map(Number).filter(k=>k<d.day).sort((x,y)=>y-x)[0];
-    return head(`Bill · ${REPEAT_LABEL[b.repeat]}`,ic('receipt',2),it.title)+
-      `${it.amount!=null?`<div class="bill-big ${it.done?'done':''}">${money(it.amount)}</div>`:''}
-      <div class="dt-rows">${row('cal',p?`Due ${dayLabel(d.day)}`:it.over?`<b class="over">Overdue</b> · was due ${dayLabel(d.day)}`:d.day<=1?inDays(d.day):`Due ${dayLabel(d.day)}${d.day<=BILL_EARLY?` · in ${d.day} days`:''}`)}
-      ${p?row('check',`Paid ${p.on===0?'today':p.on===-1?'yesterday':dayLabel(p.on)}`):''}
-      ${b.ended?'':row('repeat',`Repeats ${REPEAT_TEXT[b.repeat]}`)}
-      ${last!=null?row('clock',`Last one: ${dayLabel(last)}${b.paid[last].amount!=null?` · ${money(b.paid[last].amount)}`:''}, paid`):''}
-      ${b.notes?row('notes',esc(b.notes)):''}</div>
-      <button class="btn ${it.done?'ghost':'primary'} block" style="margin-top:20px" data-a="billPay" data-x="${b.id}:${d.day}">${it.done?'Mark as not paid':'Mark as paid'}</button>
-      ${b.ended?'':`<div class="dt-foot" style="margin-top:10px"><button class="te-del ${d.confirm?'armed':''}" data-a="evDelete" aria-label="${d.confirm?'Tap again to delete':'Delete bill'}">${ic('trash',2.2)}${d.confirm?'Delete and stop repeating?':''}</button>${d.confirm?'':'<button class="btn ghost" data-a="evEdit">Edit</button>'}</div>`}`;
   }
   if(d.kind==='task'){
     const t=s.todos.find(x=>x.id===d.id); if(!t) return head('Task','','Deleted');
@@ -437,24 +418,18 @@ const CAL_ACTIONS={
     else c.day+=dir*(c.view==='3day'?3:c.view==='list'?7:1);
   },
   slot(i,x,d){openOverlay(i.state,'event',{day:+x,start:+d});i.anim=true;i.focus='.js-evtitle'},
-  evOpen(i,x){const [kind,id,day]=x.split(':');const s=i.state;if(kind==='task'){A.taskOpen(i,+id);return}s.detail={kind,id:+id,day:+day};s.overlay='detail';i.anim=true},
+  evOpen(i,x){const [kind,id,day]=x.split(':');const s=i.state;if(kind==='task'){A.taskOpen(i,`${id}:${day}`);return}s.detail={kind,id:+id,day:+day};s.overlay='detail';i.anim=true},
   calTask(i,x){A.toggleTodo(i,x)},
-  billPay(i,x){
-    const s=i.state,[id,day]=x.split(':').map(Number),b=s.bills.find(x=>x.id===id),before=streakOf(s);
-    if(b.paid[day]) delete b.paid[day]; else b.paid[day]={title:b.title,amount:b.amount,on:0};
-    const p=b.paid[day];
-    i.popTodo='bill'+x;i.flash=streakOf(s)>before?'streak':'tasks';
-    toast(i,p?`${b.title} paid`:`${b.title} not paid`,p?'payBill() → todos (completed, bill_id + due_date) + daily_activity +1':'unpayBill() → deletes that todo + daily_activity −1');
-  },
   calTaskDone(i){A.toggleTodo(i,i.state.detail.id)},
-  evKind(i,x){const f=i.state.ev;f.kind=x;if(!f.dueTouched&&!f.frameOn)f.due=f.start},
+  evKind(i,x){const f=i.state.ev;f.kind=x;if(!f.dueTouched&&!f.frameOn)f.due=f.start;billDefaults(f)},
+  evCat(i,x){i.state.ev.cat=x;billDefaults(i.state.ev);if(x==='Bills')i.focus='[data-in="ev.amount"]'},
   evDay(i,x){i.state.ev.day=+x},
   evAllDay(i){const f=i.state.ev;f.allDay=!f.allDay},
   evRem(i,x){const f=i.state.ev,m=+x;f.reminders=f.reminders.includes(m)?f.reminders.filter(r=>r!==m):[...f.reminders,m].sort((a,b)=>a-b)},
-  evRepeat(i,x){const f=i.state.ev;f[f.kind==='bill'?'billRepeat':'repeat']=x},
+  evRepeat(i,x){const f=i.state.ev;f.repeat=x;f.repeatTouched=true},
   // Due at and Timeframe are independent: either, both or neither.
   evTime(i,x){
-    const f=i.state.ev;
+    const f=i.state.ev;f.timeTouched=true;
     if(x==='due'){f.dueOn=!f.dueOn;if(f.dueOn&&f.frameOn&&!f.dueTouched)f.due=f.end;return}
     f.frameOn=!f.frameOn;
     if(!f.frameOn||!f.dueOn) return;
@@ -471,18 +446,10 @@ const CAL_ACTIONS={
       const data={title:f.title.trim(),day:f.day,start:f.allDay?null:f.start,end:f.allDay?null:f.end,allDay:f.allDay,color:f.color,reminders:[...f.reminders],repeat:f.repeat,notes:f.notes};
       if(f.id) Object.assign(s.events.find(e=>e.id===f.id),data); else s.events.push({id:uid(),...data});
       toast(i,f.id?'Event updated':'Event added',`${f.id?'updateEvent':'createEvent'}() → events + event_reminders (${f.reminders.length})`);
-    } else if(f.kind==='bill'){
-      const n=parseFloat(String(f.amount).replace(/,/g,''));
-      const data={title:f.title.trim(),amount:n>0?Math.round(n*100)/100:null,repeat:f.billRepeat,notes:f.notes};
-      const b=f.id&&s.bills.find(x=>x.id===f.id);
-      // A new date or repeat restarts the schedule from the next due date; paid ones stay as they were.
-      if(b){if(f.day!==f.wasDay||f.billRepeat!==b.repeat)data.day=f.day;Object.assign(b,data)}
-      else s.bills.push({id:uid(),day:f.day,paid:{},...data});
-      toast(i,b?'Bill updated':'Bill added',b?'updateBill() → bills (paid ones unchanged)':'createBill() → bills');
     } else {
       const [due,from,to]=formTimes(f);
-      const data={title:f.title.trim(),day:f.day,time:due,from,to,reminders:[...f.reminders],notes:f.notes};
-      if(f.id) Object.assign(s.todos.find(t=>t.id===f.id),data); else {const t={id:uid(),cat:'Personal',pri:'Medium',done:false,added:0,...data};setTaskRepeat(t,f.day,f.repeat);s.todos.push(t)}
+      const data={title:f.title.trim(),cat:f.cat,amount:f.cat==='Bills'?parseAmount(f.amount):null,day:f.day,time:due,from,to,reminders:[...f.reminders],notes:f.notes};
+      if(f.id) Object.assign(s.todos.find(t=>t.id===f.id),data); else {const t={id:uid(),pri:'Medium',done:false,added:0,...data};setTaskRepeat(t,f.day,f.repeat);s.todos.push(t)}
       toast(i,f.id?'Task updated':'Task added',`${f.id?'updateTodo':'createTodo'}() → todos.due_date${due==null?'':' + due_time'}${from==null?'':' + start_time, end_time'}${f.repeat==='none'?'':` · repeats ${f.repeat}`}`);
     }
     s.overlay=null;if(s.screen==='calendar')s.cal.day=f.day;
@@ -491,7 +458,6 @@ const CAL_ACTIONS={
   evEdit(i){
     const s=i.state,d=s.detail;
     if(d.kind==='event'){const e=s.events.find(x=>x.id===d.id);s.ev={id:e.id,editing:true,kind:'event',title:e.title,day:e.day,start:e.start??540,end:e.end??600,allDay:!!e.allDay,reminders:[...e.reminders],repeat:e.repeat,color:e.color,notes:e.notes||'',showNotes:false}}
-    else if(d.kind==='bill'){const b=s.bills.find(x=>x.id===d.id),day=nextUnpaid(b);s.ev={...newEventForm(s,{day}),id:b.id,editing:true,kind:'bill',title:b.title,wasDay:day,amount:b.amount==null?'':String(b.amount),billRepeat:b.repeat,notes:b.notes||''}}
     else {const t=s.todos.find(x=>x.id===d.id);s.ev={id:t.id,editing:true,kind:'task',title:t.title,day:t.day??0,start:t.from??540,end:t.to??600,dueOn:t.time!=null,due:t.time??600,dueTouched:t.time!=null,frameOn:t.from!=null,reminders:[...(t.reminders||[])],repeat:'none',color:'sage',notes:t.notes||'',showNotes:false}}
     s.overlay='event';
   },
@@ -504,7 +470,6 @@ const CAL_ACTIONS={
     }
     clearTimeout(i.teT);
     if(d.kind==='event'){const e=s.events.find(x=>x.id===d.id);s.events=s.events.filter(x=>x.id!==d.id);toast(i,e&&e.repeat!=='none'?'All occurrences deleted':'Event deleted','deleteEvent() → events (cascades event_reminders)')}
-    else if(d.kind==='bill'){const b=s.bills.find(x=>x.id===d.id);if(Object.keys(b.paid).length)b.ended=true;else s.bills=s.bills.filter(x=>x!==b);toast(i,'Bill deleted','deleteBill() → bills (paid ones stay in todos)')}
     else {s.todos=s.todos.filter(x=>x.id!==d.id);toast(i,'Task deleted','deleteTodo() → todos')}
     s.overlay=null;
   },

@@ -320,11 +320,12 @@ still shows while a session runs.
   grid; with a session running, the grid scrolls clear of the mini bar.
 
 ### 11 · New event / task sheet
-- Large title input. Event/Task/Bill toggle (white thumb). Date chips (Today,
+- Large title input. Event/Task toggle (white thumb). Tasks
+  show the category chips (Work, Personal, Health, Admin, Bills, custom). Date chips (Today,
   Tomorrow, a date picker). Events: an "All day" switch, then start and end
   time wells. Tasks: see **Task time** below. Reminder chips that can be combined (At start, 5 min,
   10 min, 30 min, 1 hr, 1 day). Repeat chips (None/Daily/Weekly/
-  Bi-weekly/Monthly; events and tasks). Color swatches,
+  Bi-weekly/Monthly/Yearly; events and tasks). Color swatches,
   where the selected one gets a deep-green ring. Notes. A primary save button
   in a fixed footer, disabled until there's a title and the end is after the
   start. If saving fails, the sheet stays open with the message above the
@@ -354,19 +355,22 @@ still shows while a session runs.
   this one / this and following / all is deferred.
 
 ### 15 · Bills
-- A type of its own, added from the same sheet: name, optional amount, first
-  due date, repeat (Weekly/Bi-weekly/Monthly/Yearly), notes. No time.
-  Monthly and yearly bills on the 29th–31st use the last day of shorter months.
-- **Today**: a Bills section above Tasks (hidden when empty) with the total
-  still to pay. A bill appears 3 days early, on its due date, and stays as
-  "Overdue · Thu 4 Sep" until paid. Each missed due date is its own row.
-- Paying counts as a completed task (streak, goals). Bills due today or
-  overdue count in today's percentage; early ones only once paid.
-- **Calendar**: every due date, in the all-day strip, with a receipt icon;
-  red when overdue, struck through when paid.
-- **Details**: amount, due date, repeat, the last one paid, Mark as paid,
-  Edit, delete (second tap: "Delete and stop repeating?"). Edits never change
-  paid ones, and deleting keeps them.
+- A **task category**, not a type of its own (owner, 2026-12-26). Picking
+  **Bills** in any task sheet reveals an optional **Amount** under the chips.
+  It also suggests a monthly repeat, today as the due date and no set time;
+  picking another category takes those back unless they were changed.
+- **Today**: bills sit in the task list with the amount beside the title. A
+  repeating bill appears 3 days early and stays as "Overdue · Thu 4 Sep" until
+  paid. Unlike other repeating tasks, each missed due date keeps its own row.
+- Paying counts as a completed task (streak, goals). Repeating bills due today
+  or overdue count in today's percentage; early ones only once paid.
+- **Calendar**: every due date, with a receipt icon in Month and List; red
+  when overdue. A bill can be ticked before its due date.
+- **Details** (the task sheet): amount under the title, the due date, what was
+  last paid, Mark as paid. Edits never change paid ones, and deleting keeps
+  them on earlier days.
+- Monthly and yearly repeats on the 29th–31st use the last day of shorter
+  months.
 
 ### 12 · Notifications
 - **Permission**: the first time you save something with a reminder, the

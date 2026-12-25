@@ -418,7 +418,7 @@ Asked for by the owner on 2026-12-26. Design: `design/DESIGN.md` 11 and 15.
 
 **9.0 Design**
 
-- [x] Prototype: task time chips, repeating tasks, Bill type, new repeat options
+- [x] Prototype: task time chips, repeating tasks, Bills category with an amount, new repeat options
 - [ ] Owner tries it at phone size and approves before any app UI is built
 
 **9.1 Data** (one additive migration)
@@ -426,12 +426,12 @@ Asked for by the owner on 2026-12-26. Design: `design/DESIGN.md` 11 and 15.
 - [ ] `todos.start_time`, `todos.end_time` (null = no timeframe). `CHECK`: both
       or neither, end after start, needs a `due_date`, `due_time` not before
       `end_time`
-- [ ] `event_repeat` gains `biweekly` and `monthly`
-- [ ] `todo_series` table for repeating tasks and bills: kind
-      (`task`/`bill`), title, amount (nullable), category, priority, first day,
-      due time, timeframe, repeat, notes, ended. Turns are expanded in code,
-      like repeating events
-- [ ] Ticking a turn or paying a bill inserts a completed `todos` row with
+- [ ] `todos.amount` (nullable), used by the Bills category
+- [ ] `event_repeat` gains `biweekly`, `monthly` and `yearly`
+- [ ] `todo_series` table for repeating tasks: title, category, priority, amount,
+      first day, due time, timeframe, repeat, notes, ended. Turns are expanded in
+      code, like repeating events. One-off tasks stay plain `todos`
+- [ ] Ticking a turn inserts a completed `todos` row with
       `series_id`, its due date and amount (unique per series and due date), so
       streak, goals and trends need no changes; undoing deletes it. Both
       recount `daily_activity` in the same batch
@@ -441,9 +441,10 @@ Asked for by the owner on 2026-12-26. Design: `design/DESIGN.md` 11 and 15.
 
 **9.2 Task timeframes and repeats** — calendar sheet, task sheet, Today row, time grid, Up next
 
-**9.3 Event repeats** — bi-weekly and monthly
+**9.3 Event repeats** — bi-weekly, monthly and yearly
 
-**9.4 Bills** — sheet, details, Today section, all four calendar views
+**9.4 Bills category** — category chips in the calendar sheet, amount field,
+Today rows, calendar views
 
 **9.5 Verify** — tests, tsc, eslint, build, Chrome checks at 390/360/320 px,
 then the owner's phone
