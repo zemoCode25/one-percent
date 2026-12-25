@@ -69,7 +69,7 @@ long-lived decisions and ruled-out ideas live in
   confirm the phase. Neon `multi-user` is deleted; `APP_PASSWORD` is unused but still in Vercel (the owner has to approve removing it).
   Delete Neon `backup-before-accounts-2026-12-26` after about a week,
   with the owner's OK.
-- **Phase 11 — Cancel session and rest timer:** built on `feat/rest-timer`
+- **Phase 11 — Cancel session, delete a set, rest timer:** built on `feat/rest-timer`
   (from `feat/multi-user`), not merged or deployed. No migration. 77/77 unit
   tests, tsc, eslint, `next build` and the two-user test pass; so does a Chrome
   run of the production build against Neon `dev`. Awaiting the owner's

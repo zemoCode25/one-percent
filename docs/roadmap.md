@@ -539,6 +539,7 @@ Google's app verification, custom exercises, separate preview database.
 - [x] Cancel an active session, with a confirmation
 - [x] Rest times in Settings, for all exercises or one by one
 - [x] Rest countdown after each logged set, also in the mini session bar
+- [x] Delete a logged set during a session, with a second tap to confirm
 - [ ] Owner's phone check
 
 ### Later (not scheduled)

@@ -378,7 +378,7 @@ function setRow(inst,st,i,ex){
     st.failure&&`<span class="ic-meta fail">${ic('zap',2.2)}Failure</span>`,
     `<span class="ic-meta">${ic('clock',2)}${st.rest}m</span>`,
   ].filter(Boolean).join('');
-  return `<div class="set ${st.key===inst.lastSet?'slide':''}"><span class="n">${i+1}</span><span class="main">${main}</span><span class="meta">${meta}</span></div>`;
+  return `<div class="set ${st.key===inst.lastSet?'slide':''}"><span class="n">${i+1}</span><span class="main">${main}</span>${inst.delKey===st.key?'':`<span class="meta">${meta}</span>`}<button class="set-del ${inst.delKey===st.key?'armed':''}" data-a="delSet" data-x="${st.key}" aria-label="${inst.delKey===st.key?'Tap again to delete':'Delete'} set ${i+1}">${ic('trash',2)}${inst.delKey===st.key?'Delete?':''}</button></div>`;
 }
 function logger(inst,item,ex){
   const d=item.draft, u=inst.state.unit;
@@ -860,6 +860,15 @@ const A={
     const st={...last,key:uid()}; if(ex.unilateral) st.side=last.side==='L'?'R':'L';
     it.sets.push(st);i.lastSet=st.key;it.draft=draftFrom(ex,st);startRest(i.state,st.rest);
     toast(i,`Set ${it.sets.length} repeated`,'logSet() · one tap, same values');
+  },
+  // First tap arms the button for 3 seconds, the second deletes.
+  delSet(i,x){
+    const s=i.state,it=cur(s),key=+x;clearTimeout(i.delT);
+    if(i.delKey!==key){i.delKey=key;i.delT=setTimeout(()=>{i.delKey=null;render(i)},3000);return}
+    i.delKey=null;
+    if(Math.max(...s.session.items.flatMap(e=>e.sets.map(y=>y.key)))===key) s.rest=null; // its rest goes with it
+    it.sets=it.sets.filter(y=>y.key!==key);
+    toast(i,'Set deleted','deleteSet() → workout_sets');
   },
   minimize(i){i.state.screen='today';i.keepScroll=false},
   finish(i){

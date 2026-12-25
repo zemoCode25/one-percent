@@ -193,6 +193,9 @@ still shows while a session runs.
 - **Set logger** (every exercise is machine or cable, so reps + weight + rest):
   - Logged sets: index badge · main value (`8 reps · 105 kg`) · muted meta
     (`to failure · 2 min rest`). New rows slide in.
+    A trash button on each row deletes that set: the first tap turns it into
+    "Delete?" for 3 seconds, the second deletes. Deleting the newest set also
+    stops its rest timer.
   - "Set N" eyebrow with the target on the right ("Target 2 × 8 · 105 kg").
   - Reps stepper and weight stepper. Weight shows in the display unit, is
     stored in kg, and steps by the exercise's `weight_step_kg`.
@@ -440,6 +443,7 @@ still shows while a session runs.
 | Edit a program         | `updateProgram`       | `program_exercises`                       |
 | Start session          | `startSession`        | `workout_sessions.status` → active        |
 | Log / repeat set       | `logSet`              | `daily_activity.sets_logged`              |
+| Delete a logged set    | `deleteSet`           | running session only                      |
 | Finish session         | `closeSession`        | `daily_activity.session_count`, intensity |
 | Cancel session         | `cancelSession`       | deletes the session and its sets          |
 | Save rest times        | `updateRestTimes`     | `exercises.default_rest_seconds`          |
