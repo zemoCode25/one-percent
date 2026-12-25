@@ -80,8 +80,9 @@ long-lived decisions and ruled-out ideas live in
   Neon `dev` pass at 390, 360 and 320 px. Migration `0003_bills_and_repeats`
   (additive) is on Neon `dev` and production.
 
-- **Phase 12 — Create your own exercises:** built on `feat/create-exercise`
-  (2026-12-26), **not merged or deployed**. No migration. 83/83 unit tests, tsc,
+- **Phase 12 — Create your own exercises:** **merged to `main` and deployed**
+  from `feat/create-exercise` with the owner's OK (`10a7f8b`, 2026-12-26).
+  Awaiting the owner's phone check. No migration. 83/83 unit tests, tsc,
   eslint, `next build` and the two-user test pass; Chrome run of the production
   build against Neon `dev` passes for all three add lists at 390 px, form also
   at 320 px.
@@ -92,7 +93,7 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** `feat/create-exercise` (Phase 12), not merged. `feat/rest-timer` (Phase 11) is merged. `feat/bills-app` (Phase 9 app build) is merged.
+- **Branch:** `feat/create-exercise` (Phase 12) is merged. `feat/rest-timer` (Phase 11) is merged. `feat/bills-app` (Phase 9 app build) is merged.
   `feat/multi-user` (Phase 10) is merged. `feat/calendar`, `fix/calendar-review` and
   `fix/calendar-review-followup` are merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
@@ -122,7 +123,8 @@ long-lived decisions and ruled-out ideas live in
 
 ## Next steps
 
-- **Phase 12:** owner tries the form, then merge to `main` with their OK.
+- **Phase 12 phone check:** create an exercise from Train and log a set with it,
+  then confirm Phase 12 done.
 
 0. **Phase 9 phone check:** add a bill, pay it, try a timeframe and a daily task,
    then confirm Phase 9 done. Phase 10 should merge `main` before writing
