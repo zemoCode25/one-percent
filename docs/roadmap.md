@@ -412,11 +412,47 @@ and tasks, and never for something deleted, moved or already done.
 | Migration reaches production before the code | Both are additive, so the old code keeps working |
 | 8B stalls on setup | 8A ships without it |
 
+### Phase 9 — Task timeframes, bills and more repeats
+
+Asked for by the owner on 2026-12-26. Design: `design/DESIGN.md` 11 and 15.
+
+**9.0 Design**
+
+- [x] Prototype: task time chips, repeating tasks, Bills category with an amount, new repeat options
+- [ ] Owner tries it at phone size and approves before any app UI is built
+
+**9.1 Data** (one additive migration)
+
+- [ ] `todos.start_time`, `todos.end_time` (null = no timeframe). `CHECK`: both
+      or neither, end after start, needs a `due_date`, `due_time` not before
+      `end_time`
+- [ ] `todos.amount` (nullable), used by the Bills category
+- [ ] `event_repeat` gains `biweekly`, `monthly` and `yearly`
+- [ ] `todo_series` table for repeating tasks: title, category, priority, amount,
+      first day, due time, timeframe, repeat, notes, ended. Turns are expanded in
+      code, like repeating events. One-off tasks stay plain `todos`
+- [ ] Ticking a turn inserts a completed `todos` row with
+      `series_id`, its due date and amount (unique per series and due date), so
+      streak, goals and trends need no changes; undoing deletes it. Both
+      recount `daily_activity` in the same batch
+- [ ] Missed task turns are replaced by the next one; missed bills stay
+- [ ] Tests: month ends, 29 Feb, bi-weekly, two missed months, editing and
+      deleting a bill with paid ones
+
+**9.2 Task timeframes and repeats** — calendar sheet, task sheet, Today row, time grid, Up next
+
+**9.3 Event repeats** — bi-weekly, monthly and yearly
+
+**9.4 Bills category** — category chips in the calendar sheet, amount field,
+Today rows, calendar views
+
+**9.5 Verify** — tests, tsc, eslint, build, Chrome checks at 390/360/320 px,
+then the owner's phone
+
 ### Phase 10 — Accounts (Google sign-in)
 
 Added by the owner on 2026-12-26. Reverses "single-user, no auth". Branch:
-`feat/multi-user`. (9 is left free for the bills work on
-`feat/bills-timeframes`.) Design: `design/DESIGN.md` §16.
+`feat/multi-user`. Design: `design/DESIGN.md` §16.
 
 **Goal:** the owner and one other person each sign in with Google and see only
 their own data, on a data model that can open to more people later.
@@ -443,7 +479,8 @@ their own data, on a data model that can open to more people later.
 - [ ] Migration A, additive: auth tables, `timezone` and `weight_unit` on the
       user, nullable `user_id` on every root table (`exercises`,
       `program_exercises`, `workout_schedule`, `workout_sessions`, `todos`,
-      `events`, `goals`, `daily_activity`, plus bills if merged by then).
+      `events`, `goals`, `daily_activity`, and `todo_series` once Phase 9.1
+      adds it).
       `session_exercises` and `workout_sets` inherit it from their session
 - [ ] Backfill script: create the `OWNER_EMAIL` user, assign every row, stop if
       any row is left without an owner
