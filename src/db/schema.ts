@@ -116,7 +116,7 @@ export const authVerifications = pgTable(
 
 // ───────── Workouts ─────────
 
-/** Exercise library. Seeded; only target_* and weight_step_kg change at runtime. */
+/** Each user's exercise library: the starter rows plus the ones they create. Never deleted at runtime. */
 export const exercises = pgTable(
   "exercises",
   {

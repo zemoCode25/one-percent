@@ -532,7 +532,7 @@ and streak are unchanged.
 
 **Before opening it to the public (not now):** replace the email list with open
 sign-up, privacy policy and terms, delete account and data export, rate limits,
-Google's app verification, custom exercises, separate preview database.
+Google's app verification, separate preview database.
 
 ### Phase 11 — Cancel session and rest timer ✅ done (`5162782`, confirmed 2026-12-26 on the owner's phone)
 
@@ -542,7 +542,17 @@ Google's app verification, custom exercises, separate preview database.
 - [x] Delete a logged set during a session, with a second tap to confirm
 - [x] Owner's phone check
 
+### Phase 12 — Create your own exercises
+
+- [x] Form in the prototype, then the app: name, split, Push/Pull, sets, reps,
+      weight, rest and weight step
+- [x] "Create new exercise" in all three add lists: today's plan, a running
+      session, the Program editor
+- [ ] Owner's phone check
+
 ### Later (not scheduled)
+
+- Rename or delete an exercise
 
 - Dark theme
 - Replacing the placeholder app icon

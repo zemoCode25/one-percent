@@ -107,8 +107,9 @@ Every table below has a required `user_id`, except `session_exercises` and
 `auth_verifications`, which Better Auth uses. Full column types, constraints,
 indexes and enums are in `docs/schema.md`; keep it and this summary in step.
 
-- **`exercises`** — exercise library, seed data, 16 rows. Rows are never added
-  or removed at runtime; only the target and weight-step fields are edited.
+- **`exercises`** — each user's exercise library: 16 seeded rows plus the ones
+  they create (`createExercise`, up to 100 in all). Never removed at runtime;
+  only the target, weight-step and rest fields are edited.
   `group` is the exercise's home split.
   `id, name, slug, group ('upper'|'lower'), section ('push'|'pull'|null),
   parent_id, tracks_weight, tracks_distance, tracks_feeling, is_unilateral,
@@ -231,7 +232,9 @@ tab; Today and Train each open their own progress page.
   something else" is a secondary link. Below it, **Today's plan** lists the
   day's exercises with their targets: tap a row to edit the target
   (permanent); Edit mode reorders and skips (today only); "Add exercise" adds
-  for today only. Start runs the plan as edited. Gear icon (top-right) opens
+  for today only. Every add list (here, in a session, in the Program editor)
+  also has **Create new exercise**: name, split, Push/Pull, sets, reps, weight,
+  rest and weight step. Start runs the plan as edited. Gear icon (top-right) opens
   the settings sheet holding the weekly schedule, the **Program** editor
   (each split's permanent list: reorder, remove, add, edit targets, for any
   split regardless of today) and **Rest times** (all exercises or one by one).

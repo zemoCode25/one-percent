@@ -14,6 +14,7 @@ import {
 } from "@/lib/training";
 import { cn } from "@/lib/utils";
 import { CloseButton } from "./close-button";
+import { CreateExerciseButton, NewExerciseView } from "./new-exercise";
 import { updateProgram } from "./settings-actions";
 
 type Common = {
@@ -234,7 +235,7 @@ function RoundButton({
 }
 
 // "Add to Upper": every exercise not already in the split, grouped by its
-// home split. Picking one appends it and goes back to the editor.
+// home split. Picking or creating one appends it and goes back to the editor.
 export function AddExerciseView({
   split,
   ids,
@@ -243,6 +244,7 @@ export function AddExerciseView({
   onBack,
 }: Omit<Common, "byId"> & { exercises: ExerciseInfo[]; onBack: () => void }) {
   const [error, setError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
   const [pending, startTransition] = useTransition();
   const have = new Set(ids);
   const rest = exercises.filter((e) => !have.has(e.id));
@@ -254,6 +256,21 @@ export function AddExerciseView({
       if (failed) setError(failed);
       else onBack();
     });
+  }
+
+  if (creating) {
+    return (
+      <NewExerciseView
+        split={split}
+        unit={unit}
+        description={`Saved to your exercises. Added to every future ${SPLIT_LABEL[split]} day.`}
+        onBack={() => setCreating(false)}
+        onCreated={(id) => {
+          setCreating(false);
+          add(id);
+        }}
+      />
+    );
   }
 
   return (
@@ -270,6 +287,7 @@ export function AddExerciseView({
           {error}
         </p>
       )}
+      <CreateExerciseButton disabled={pending} onClick={() => setCreating(true)} />
       {rest.length === 0 && (
         <p className="mt-4 text-[16px] font-medium text-muted-foreground">
           Every exercise is already in {SPLIT_LABEL[split]}.

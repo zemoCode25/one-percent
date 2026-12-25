@@ -42,6 +42,12 @@ this before changing an established pattern. Live status lives in
 - **Cancelling a session deletes it and its sets:** nothing is kept as
   "cancelled", and `daily_activity` only ever counted finished sessions.
 
+- **Creating an exercise is separate from adding it to a list (Phase 12):**
+  `createExercise` only fills the library; the add list then adds it like any
+  other. If that second step fails, the exercise is already in the list to tap.
+- **No duplicate exercise names per person:** compared by slug, so "Leg  Press"
+  and "leg-press" count as the same.
+
 ### Database & deployment
 
 - **`docs/schema.md` is the detailed schema; `AGENTS.md` keeps a summary:**
