@@ -5,7 +5,7 @@ import { adjustRest, clearRest, type RestView } from "@/lib/rest-timer";
 import { formatElapsed } from "@/lib/workout";
 
 const PLACE =
-  "fixed inset-x-4 bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+12px)] z-30 flex h-[58px] items-center overflow-hidden rounded-full font-bold";
+  "fixed inset-x-4 bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+8px)] z-30 flex h-[58px] items-center overflow-hidden rounded-full font-bold";
 const BUTTON = "relative h-11 min-w-11 rounded-full px-2 text-[15px] tabular-nums active:scale-95";
 
 // The rest countdown on the session screen, above the tab bar (DESIGN.md "03 ·

@@ -208,7 +208,7 @@ button.eyebrow svg{width:14px;height:14px}
 .tab svg{width:26px;height:26px}
 .tab.on{color:var(--green)}
 .home{position:absolute;bottom:9px;left:50%;width:140px;height:5px;margin-left:-70px;border-radius:9px;background:#DDDED8}
-.mini{position:absolute;left:16px;right:16px;bottom:112px;height:58px;border-radius:999px;background:var(--green);color:#fff;display:flex;align-items:center;gap:10px;padding:0 20px;z-index:4;font-weight:700;transition:transform calc(150ms * var(--motion-scale)) ease-out;animation:miniIn calc(260ms * var(--motion-scale)) cubic-bezier(0.2,0,0,1)}
+.mini{position:absolute;left:16px;right:16px;bottom:108px;height:58px;border-radius:999px;background:var(--green);color:#fff;display:flex;align-items:center;gap:10px;padding:0 20px;z-index:4;font-weight:700;transition:transform calc(150ms * var(--motion-scale)) ease-out;animation:miniIn calc(260ms * var(--motion-scale)) cubic-bezier(0.2,0,0,1)}
 @keyframes miniIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .mini:active{transform:scale(.96)}
 .mini .dot{width:10px;height:10px;border-radius:50%;background:var(--lime);animation:breathe calc(2.4s * var(--motion-scale)) ease-in-out infinite}
@@ -782,7 +782,7 @@ button.streak::before{content:"";position:absolute;inset:0;z-index:-1;pointer-ev
 .evb-cb.rep svg{width:12px;height:12px}
 
 /* Rest timer (active session) and cancel */
-.rest-bar{position:absolute;left:16px;right:16px;bottom:112px;height:58px;border-radius:999px;background:var(--green);color:#fff;display:flex;align-items:center;gap:6px;padding:0 8px 0 20px;z-index:4;font-weight:700;overflow:hidden}
+.rest-bar{position:absolute;left:16px;right:16px;bottom:108px;height:58px;border-radius:999px;background:var(--green);color:#fff;display:flex;align-items:center;gap:6px;padding:0 8px 0 20px;z-index:4;font-weight:700;overflow:hidden}
 .rest-bar>*{position:relative}
 .rest-bar .rest-fill{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.12);transition:width 250ms linear}
 .rest-bar span{color:#CFE3C2;font-weight:600}
@@ -796,3 +796,6 @@ button.streak::before{content:"";position:absolute;inset:0;z-index:-1;pointer-ev
 .h-cancel{height:40px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-size:14px;font-weight:700}
 .cancel-link{display:block;width:100%;height:48px;margin-top:8px;color:var(--danger);font-size:15px;font-weight:700}
 .mini-step b.rest-val{width:54px}
+.set-del{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;height:44px;min-width:40px;margin:-8px -10px -8px 0;border-radius:999px;color:var(--muted);font-size:13px;font-weight:700}
+.set-del svg{width:16px;height:16px}
+.set-del.armed{padding:0 12px;background:var(--danger-tint);color:var(--danger)}

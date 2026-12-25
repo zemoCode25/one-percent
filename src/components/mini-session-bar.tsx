@@ -28,7 +28,7 @@ export function MiniSessionBar({
     <Link
       href="/train"
       aria-label={`Resume ${SPLIT_LABEL[session.split]} session`}
-      className="fixed inset-x-4 bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+12px)] z-30 flex h-[58px] items-center gap-2.5 rounded-full bg-green px-5 font-bold text-white"
+      className="fixed inset-x-4 bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+8px)] z-30 flex h-[58px] items-center gap-2.5 rounded-full bg-green px-5 font-bold text-white"
     >
       <span
         aria-hidden
