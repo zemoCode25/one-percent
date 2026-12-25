@@ -752,3 +752,5 @@ button.streak::before{content:"";position:absolute;inset:0;z-index:-1;pointer-ev
 .te-f .chips{margin-top:var(--s-3)}
 .te-times{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-3);margin-top:var(--s-3)}
 .te-times label span{display:block;margin-bottom:4px;font-size:13px;font-weight:600;color:var(--muted)}
+.evb-cb.rep{border:0;background:none;color:var(--muted)}
+.evb-cb.rep svg{width:12px;height:12px}

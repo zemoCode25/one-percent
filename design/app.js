@@ -231,14 +231,14 @@ function todayScreen(inst){
     const ti=taskIconOf(t), tone=taskToneOf(t), pc=PRI_CLS[t.pri]||'p-med';
     const catTag=(t.cat||ti)?`<span class="tag tone-${tone}">${ti?ic(ti,2.2):''}${t.cat?esc(t.cat):''}</span>`:'';
     const priTag=!t.done?`<span class="pri-ic ${pc}" title="${t.pri} priority">${ic('flag',2.2)}${PRI_SHORT[t.pri]||t.pri}</span>`:'';
-    const age=ageShort(t.added??0);
+    const rep=repeats(t), age=rep?REPEAT_LABEL[t.repeat]:ageShort(t.added??0);
     const due=dueInline(t.day,t.done);
     if(due&&(t.time!=null||t.from!=null)&&due.k!=='over'){const at=taskTime(t.time,t.from,t.to);due.t=t.day===0?at:`${t.day===1?'Tomorrow':dayLabel(t.day)} ${at.replace('Due ','')}`}
     const bCls=withBorder&&!t.done?`pri-b ${pc}`:'';
     return `<div class="todo ${bCls} ${t.done?'done':''} ${inst.popTodo===t.id?'pop':''}">
       <button class="todo-check" data-a="toggleTodo" data-x="${t.id}" role="checkbox" aria-checked="${t.done}" aria-label="Mark ${esc(t.title)} as ${t.done?'not done':'done'}"><span class="cb">${t.done?ic('check',3):''}</span></button>
       <button class="todo-open" data-a="taskOpen" data-x="${t.id}" aria-label="Edit ${esc(t.title)}">
-        <span class="todo-body"><span class="tt">${esc(t.title)}</span><span class="todo-sub"><span class="todo-dates">${due&&t.time!=null&&t.from!=null?'':`<span>${age}</span>`}${due?`${t.time!=null&&t.from!=null?'':'<span class="dot-sep" aria-hidden="true">·</span>'}<span class="todo-due ${due.k}">${ic('cal',2.1)}${due.t}</span>`:''}</span>${(catTag||priTag)?`<span class="todo-tags">${catTag}${priTag}</span>`:''}</span></span>
+        <span class="todo-body"><span class="tt">${esc(t.title)}</span><span class="todo-sub"><span class="todo-dates">${due&&t.time!=null&&t.from!=null?'':`<span>${age}</span>`}${due?`${t.time!=null&&t.from!=null?'':'<span class="dot-sep" aria-hidden="true">·</span>'}<span class="todo-due ${due.k}">${ic(rep?'repeat':'cal',2.1)}${due.t}</span>`:''}</span>${(catTag||priTag)?`<span class="todo-tags">${catTag}${priTag}</span>`:''}</span></span>
       </button></div>`;
   };
   let tasksHTML='<div class="empty">No tasks yet. Tap + to add one.</div>';
@@ -613,7 +613,7 @@ const addedTxt=off=>off===0?'Added today':off===-1?'Added yesterday':`Added ${da
 const nextMonday=()=>TODAY===0?7:7-TODAY;     // TODAY is Mon-based
 function teDirty(s){
   const e=s.te,t=s.todos.find(x=>x.id===e.id);if(!t)return false;
-  return e.title.trim()!==t.title||(e.cat||null)!==(t.cat||null)||(e.icon||null)!==(taskIconOf(t)||null)||e.pri!==t.pri||e.day!==(t.day??null)||(e.time??null)!==(t.time??null)||(e.from??null)!==(t.from??null)||(e.to??null)!==(t.to??null)||e.notes.trim()!==(t.notes||'');
+  return e.title.trim()!==t.title||(e.cat||null)!==(t.cat||null)||(e.icon||null)!==(taskIconOf(t)||null)||e.pri!==t.pri||e.day!==(t.day??null)||(e.day!=null&&e.repeat!==(t.repeat||'none'))||(e.time??null)!==(t.time??null)||(e.from??null)!==(t.from??null)||(e.to??null)!==(t.to??null)||e.notes.trim()!==(t.notes||'');
 }
 function teSync(el,s){
   const b=el.querySelector('.js-tesave');if(!b)return;
@@ -637,13 +637,15 @@ function taskSheetHTML(s){
           <input type="date" class="te-date" data-in="te.due" value="${e.day==null?'':isoOf(e.day)}" aria-label="Pick a due date">
           ${e.day!=null?'<button class="te-clear" data-a="teDue" data-x="">Clear</button>':''}</div>
         ${e.day==null?'':`${timeChips(e.time!=null,e.from!=null,'teTime',true)}${e.from!=null||e.time!=null?`<div class="te-times">${e.from!=null?timeIn('From','from',e.from)+timeIn('To','to',e.to):''}${e.time!=null?timeIn('Due at','time',e.time):''}</div>`:''}${timeErr?`<p class="f-err" role="alert">${timeErr}</p>`:''}`}</div>
+      ${e.day==null?'':`<div class="te-f"><div class="te-h"><span>${ic('repeat')}Repeat</span></div>
+        <div class="chips" style="margin-top:0" role="radiogroup" aria-label="Repeat">${EVENT_REPEATS.map(r=>`<button class="chip sm ${e.repeat===r?'on':''}" role="radio" aria-checked="${e.repeat===r}" data-a="teRepeat" data-x="${r}">${REPEAT_LABEL[r]}</button>`).join('')}</div></div>`}
       <div class="te-f"><div class="te-h"><span>${ic('tag')}Category &amp; icon</span></div>
         <div class="chips" style="margin-top:0">${TE_CATS.map(c=>`<button class="chip sm ic-chip tone-${CAT_TONE[c]} ${e.cat===c?'on':''}" data-a="teCat" data-x="${c}">${ic(CAT_ICON[c],2.1)}${c}</button>`).join('')}${custom?`<button class="chip sm on" data-a="teCat" data-x="${esc(e.cat)}">${esc(e.cat)}</button>`:''}<button class="chip sm add" data-a="teCustom" aria-label="New category">${ic('plus',2.2)}</button></div>
         ${e.customOpen?'<input class="soft-in" data-in="te.cat" aria-label="Custom category" placeholder="New category" maxlength="40" style="margin:10px 0 0">':''}
         <div class="icon-picks sm">${TASK_ICONS.map(([k,lbl])=>`<button class="icon-opt tone-${ICON_TONE[k]||'stone'} ${e.icon===k?'on':''}" data-a="teIcon" data-x="${k}" aria-label="${lbl} icon" title="${lbl}">${ic(k,2)}</button>`).join('')}</div></div>
       <div class="te-f"><div class="te-h"><span>${ic('notes')}Notes</span></div><textarea class="soft-in" data-in="te.notes" aria-label="Notes" placeholder="Add notes" maxlength="2000" style="margin:0">${esc(e.notes)}</textarea></div>
     </div>
-    <div class="te-foot"><button class="te-del ${e.confirm?'armed':''}" data-a="teDel" aria-label="${e.confirm?'Tap again to delete this task':'Delete task'}">${ic('trash',2.2)}${e.confirm?'Delete?':''}</button><button class="btn primary js-tesave" data-a="teSave" ${dirty&&e.title.trim()&&!timeErr?'':'disabled'}>${dirty?'Save changes':'No changes'}</button></div>`;
+    <div class="te-foot"><button class="te-del ${e.confirm?'armed':''}" data-a="teDel" aria-label="${e.confirm?'Tap again to delete this task':'Delete task'}">${ic('trash',2.2)}${e.confirm?(repeats(t)?'Delete all?':'Delete?'):''}</button><button class="btn primary js-tesave" data-a="teSave" ${dirty&&e.title.trim()&&!timeErr?'':'disabled'}>${dirty?'Save changes':'No changes'}</button></div>`;
 }
 
 const TAB_OF={taskProgress:'today',trainProgress:'train'};   // progress pages sit under a tab
@@ -807,7 +809,7 @@ const A={
   // Task details sheet
   taskOpen(i,x){
     const s=i.state,t=s.todos.find(t=>t.id==x);if(!t)return;
-    s.backs=[];s.te={id:t.id,title:t.title,cat:t.cat||null,icon:taskIconOf(t),pri:t.pri,day:t.day??null,time:t.time??null,from:t.from??null,to:t.to??null,notes:t.notes||'',confirm:false,customOpen:false};
+    s.backs=[];s.te={id:t.id,title:t.title,cat:t.cat||null,icon:taskIconOf(t),pri:t.pri,day:t.day??null,time:t.time??null,from:t.from??null,to:t.to??null,repeat:t.repeat||'none',notes:t.notes||'',confirm:false,customOpen:false};
     s.overlay='task';i.anim=true;
   },
   teDone(i){A.toggleTodo(i,i.state.te.id)},
@@ -816,6 +818,7 @@ const A={
   teIcon(i,x){const e=i.state.te;e.icon=e.icon===x?null:x},
   teCustom(i){const e=i.state.te;e.customOpen=!e.customOpen;if(e.customOpen)i.focus='[data-in="te.cat"]'},
   teDue(i,x){const e=i.state.te;const o=x===''?null:+x;e.day=e.day===o?null:o;if(e.day==null)e.time=e.from=e.to=null},
+  teRepeat(i,x){i.state.te.repeat=x},
   teTime(i,x){
     const e=i.state.te;
     if(x==='due') e.time=e.time!=null?null:e.to??540;
@@ -834,7 +837,8 @@ const A={
   },
   teSave(i){
     const s=i.state,e=s.te,t=s.todos.find(t=>t.id===e.id);if(!t||!e.title.trim()||!teDirty(s)||taskTimeErr(e.time,e.from,e.to))return;
-    Object.assign(t,{title:e.title.trim(),cat:e.cat,icon:e.icon||null,pri:e.pri,day:e.day??undefined,time:e.time??null,from:e.from??null,to:e.to??null,notes:e.notes.trim()});
+    Object.assign(t,{title:e.title.trim(),cat:e.cat,icon:e.icon||null,pri:e.pri,time:e.time??null,from:e.from??null,to:e.to??null,notes:e.notes.trim()});
+    if(e.day!==(t.day??null)||(e.day!=null&&e.repeat!==(t.repeat||'none'))) setTaskRepeat(t,e.day,e.repeat);
     s.overlay=null;
     toast(i,'Task updated','updateTodo() → todos (completed_at untouched)');
   },
