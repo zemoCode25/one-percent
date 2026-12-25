@@ -70,7 +70,7 @@ long-lived decisions and ruled-out ideas live in
   Delete Neon `backup-before-accounts-2026-12-26` after about a week,
   with the owner's OK.
 - **Phase 11 — Cancel session, delete a set, rest timer:** built on `feat/rest-timer`
-  (from `feat/multi-user`), not merged or deployed. No migration. 77/77 unit
+  **merged to `main` and deployed** (`5162782`, 2026-12-26). No migration. 77/77 unit
   tests, tsc, eslint, `next build` and the two-user test pass; so does a Chrome
   run of the production build against Neon `dev`. Awaiting the owner's
   phone check.
@@ -90,7 +90,7 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** `feat/rest-timer` (Phase 11): active, not merged. `feat/bills-app` (Phase 9 app build) is merged.
+- **Branch:** `feat/rest-timer` (Phase 11) is merged. `feat/bills-app` (Phase 9 app build) is merged.
   `feat/multi-user` (Phase 10) is merged. `feat/calendar`, `fix/calendar-review` and
   `fix/calendar-review-followup` are merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
