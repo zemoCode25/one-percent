@@ -206,6 +206,8 @@ without a migration. `to_failure` is a per-set switch, off by default.
   that machine's stack. Any value can still be typed.
 - The logger shows the target (e.g. "Target 2 × 8 · 105 kg") next to the
   logged sets.
+- **Delete a set:** a trash button on each logged row, second tap confirms.
+  Only while the session is running (`deleteSet`).
 
 ## Screens
 

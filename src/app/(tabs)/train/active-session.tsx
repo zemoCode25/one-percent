@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, ChevronDown, Clock, CloudOff, Dumbbell, Minus, Plus, Repeat, Zap } from "lucide-react";
+import { Check, ChevronDown, Clock, CloudOff, Dumbbell, Minus, Plus, Repeat, Trash2, Zap } from "lucide-react";
 import Link from "next/link";
 import { useOffline } from "next/offline";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { SessionTimer } from "@/components/session-timer";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
@@ -29,7 +29,7 @@ import {
   type SessionExerciseItem,
 } from "@/lib/workout";
 import { AddExerciseSheet } from "./add-exercise-sheet";
-import { addSessionExercise, cancelSession, closeSession, logSet } from "./session-actions";
+import { addSessionExercise, cancelSession, closeSession, deleteSet, logSet } from "./session-actions";
 
 type PendingSet = {
   tempId: string;
@@ -78,6 +78,7 @@ function makeInitialDraft(
 // - Accordion exercise cards (Push/Pull/Other/Added headings), one open at a time
 // - Set logger: logged sets, pre-filled reps + weight steppers, rest (min),
 //   to-failure switch, one-tap Repeat Last Set + Log Set
+// - Each saved set can be deleted (second tap confirms)
 // - Logging a set starts the rest timer (RestBar, drawn by MiniSessionBar)
 // - Add exercise sheet + Finish Session (discards empty sessions)
 // - Cancel session, behind a confirmation: deletes the session and its sets
@@ -96,7 +97,12 @@ export function ActiveSessionView({
   const byId = new Map(exercises.map((e) => [e.id, e]));
 
   const [items, setItems] = useState<SessionExerciseItem[]>(session.items);
-  const [confirmedSets, setConfirmedSets] = useState<LoggedSet[]>(session.sets);
+  const [savedSets, setConfirmedSets] = useState<LoggedSet[]>(session.sets);
+  // Hidden as soon as they're deleted. Kept by id, so a page refresh that was
+  // already on its way can't bring one back.
+  const [deletedIds, setDeletedIds] = useState<number[]>([]);
+  const [deleting, setDeleting] = useState(0);
+  const confirmedSets = savedSets.filter((s) => !deletedIds.includes(s.id));
   const [pendingSets, setPendingSets] = useState<PendingSet[]>([]);
   const [openId, setOpenId] = useState<number | null>(session.items[0]?.exerciseId ?? null);
   const [lastAnimatedKey, setLastAnimatedKey] = useState<string | null>(null);
@@ -166,6 +172,7 @@ export function ActiveSessionView({
       .filter((s) => s.exerciseId === exerciseId)
       .map((s) => ({
         key: `s-${s.id}`,
+        id: s.id as number | null,
         reps: s.reps,
         weightKg: s.weightKg,
         restSeconds: s.restSeconds,
@@ -176,6 +183,7 @@ export function ActiveSessionView({
       .filter((s) => s.exerciseId === exerciseId)
       .map((s) => ({
         key: s.tempId,
+        id: null,
         reps: s.reps,
         weightKg: s.weightKg,
         restSeconds: s.restSeconds,
@@ -218,6 +226,28 @@ export function ActiveSessionView({
       } catch {
         setPendingSets((prev) => prev.filter((p) => p.tempId !== tempId));
         setLogError("Couldn't log that set. Check your connection and try again.");
+      }
+    });
+  }
+
+  function handleDeleteSet(setId: number) {
+    setLogError(null);
+    // The newest set started the rest timer, so its rest goes with it.
+    if (pendingSets.length === 0 && setId === Math.max(...confirmedSets.map((s) => s.id))) clearRest();
+    setDeletedIds((prev) => [...prev, setId]);
+    setDeleting((n) => n + 1);
+    const restore = (message: string) => {
+      setDeletedIds((prev) => prev.filter((id) => id !== setId));
+      setLogError(message);
+    };
+    queueRef.current = queueRef.current.then(async () => {
+      try {
+        const result = await deleteSet(setId);
+        if (!result.ok) restore(result.error);
+      } catch {
+        restore("Couldn't delete that set. Check your connection and try again.");
+      } finally {
+        setDeleting((n) => n - 1);
       }
     });
   }
@@ -333,7 +363,7 @@ export function ActiveSessionView({
     return ex ? planSectionHeading(ex, session.split, item.added) : null;
   });
 
-  const waitingToSync = isOffline || pendingSets.length > 0;
+  const waitingToSync = isOffline || pendingSets.length > 0 || deleting > 0;
   const totalLogged = confirmedSets.length + pendingSets.length;
 
   return (
@@ -479,17 +509,17 @@ export function ActiveSessionView({
                           <div
                             key={st.key}
                             className={cn(
-                              "flex min-h-[48px] items-center gap-3 border-b border-hair py-2",
+                              "flex min-h-[48px] items-center gap-2 border-b border-hair py-0.5",
                               st.key === lastAnimatedKey && "animate-slide motion-reduce:animate-none",
                             )}
                           >
                             <span className="grid size-6 flex-none place-items-center rounded-full bg-chip text-[12px] font-bold text-muted-foreground tabular-nums">
                               {idx + 1}
                             </span>
-                            <span className="flex-1 text-[16px] font-bold tracking-[-0.01em] tabular-nums">
+                            <span className="ml-1 flex-1 text-[16px] font-bold tracking-[-0.01em] whitespace-nowrap tabular-nums">
                               {main}
                             </span>
-                            <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-muted-foreground tabular-nums">
+                            <span className="flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-[13px] font-semibold text-muted-foreground tabular-nums">
                               {st.toFailure && (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-lime-tint px-2 py-0.5 text-[11px] font-bold text-green">
                                   <Zap className="size-3" strokeWidth={2.2} aria-hidden />
@@ -504,6 +534,7 @@ export function ActiveSessionView({
                               )}
                               {st.pending && <span>{isOffline ? "sync…" : "saving…"}</span>}
                             </span>
+                            {st.id !== null && <DeleteSetButton number={idx + 1} onDelete={() => handleDeleteSet(st.id!)} />}
                           </div>
                         );
                       })}
@@ -786,6 +817,31 @@ export function ActiveSessionView({
         </DrawerContent>
       </Drawer>
     </main>
+  );
+}
+
+/** First tap asks "Delete?" for three seconds, the second deletes. */
+function DeleteSetButton({ number, onDelete }: { number: number; onDelete: () => void }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const timer = setTimeout(() => setArmed(false), 3000);
+    return () => clearTimeout(timer);
+  }, [armed]);
+
+  return (
+    <button
+      type="button"
+      aria-label={armed ? `Tap again to delete set ${number}` : `Delete set ${number}`}
+      onClick={() => (armed ? onDelete() : setArmed(true))}
+      className={cn(
+        "-mr-2.5 inline-flex h-11 min-w-10 flex-none items-center justify-center gap-1 rounded-full text-[13px] font-bold",
+        armed ? "bg-danger-tint px-3 text-destructive" : "text-muted-foreground",
+      )}
+    >
+      <Trash2 className="size-4" strokeWidth={2} aria-hidden />
+      {armed && "Delete?"}
+    </button>
   );
 }
 

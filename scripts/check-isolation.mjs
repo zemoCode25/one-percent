@@ -165,6 +165,8 @@ try {
   await attack("edit event", app.event.updateEvent(eventForm("hacked", { id: event })));
   await attack("delete event", app.event.deleteEvent(event));
   await attack("log set in session", app.session.logSet({ sessionId: started.sessionId, exerciseId: exB, reps: 1, weightKg: 1, restSeconds: 1, toFailure: false }));
+  const [{ id: setA }] = await sql`select w.id from workout_sets w join workout_sessions s on s.id = w.session_id where s.user_id = ${A.id}`;
+  await attack("delete set", app.session.deleteSet(setA));
   await attack("add exercise to session", app.session.addSessionExercise(started.sessionId, exB));
   await attack("cancel session", app.session.cancelSession(started.sessionId));
   await attack("close session", app.session.closeSession(started.sessionId));
@@ -189,6 +191,11 @@ try {
 
   await refused("rest time for A's exercise", app.settings.updateRestTimes([{ id: exB, seconds: 60 }, { id: exA2, seconds: 60 }]));
 
+  // A set logged by accident can be deleted, twice without harm.
+  const oops = await app.session.logSet({ sessionId: mine.sessionId, exerciseId: exB, reps: 9, weightKg: 20, restSeconds: 60, toFailure: false });
+  const gone = [await app.session.deleteSet(oops.set?.id), await app.session.deleteSet(oops.set?.id)];
+  check("B: deletes own set", gone.every((r) => r.ok) && (await sql`select 1 from workout_sets where id = ${oops.set.id}`).length === 0, JSON.stringify(gone));
+
   // Cancelling deletes the session and its sets, and counts nothing.
   await app.session.logSet({ sessionId: mine.sessionId, exerciseId: exB, reps: 5, weightKg: 20, restSeconds: 60, toFailure: false });
   const cancelled = await app.session.cancelSession(mine.sessionId);
@@ -205,6 +212,8 @@ try {
   as(A);
   const closed = await app.session.closeSession(started.sessionId);
   check("A: finishes the workout", closed.ok && closed.setCount === 1, JSON.stringify(closed));
+  const late = await app.session.deleteSet(setA);
+  check("A: a finished workout keeps its sets", !late.ok && (await sql`select 1 from workout_sets where id = ${setA}`).length === 1, JSON.stringify(late));
   await app.session.cancelSession(started.sessionId);
   check("A: cancelling can't delete a finished workout", (await sql`select 1 from workout_sessions where id = ${started.sessionId}`).length === 1);
 } finally {

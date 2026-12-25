@@ -1,12 +1,12 @@
 "use server";
 
 // Workout session Server Actions (DESIGN.md §6, Phase 6):
-// updateTodayPlan, startSession, addSessionExercise, logSet, closeSession,
-// cancelSession.
+// updateTodayPlan, startSession, addSessionExercise, logSet, deleteSet,
+// closeSession, cancelSession.
 // Every action checks the session cookie via requireAuth(), validates all
 // inputs, converts DB errors into failed results instead of throwing, and
 // updates daily_activity atomically in closeSession via db.batch.
-import { and, asc, count, eq, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { programExercises, sessionExercises, workoutSessions, workoutSets } from "@/db/schema";
@@ -328,6 +328,39 @@ export async function logSet(input: unknown): Promise<LogSetResult> {
     console.error("[sessions] logSet failed", error);
     return { ok: false, error: SAVE_FAILED };
   }
+}
+
+/**
+ * Deletes one logged set from the running session. A set already gone counts
+ * as deleted, so a retry is harmless; a finished workout's sets stay.
+ */
+export async function deleteSet(setIdInput: unknown): Promise<ActionResult> {
+  const user = await requireAuth();
+  const setId = parsePositiveId(setIdInput);
+  if (setId === null) return { ok: false, error: "Unknown set." };
+  const db = getDb();
+
+  try {
+    const mine = db.select({ id: workoutSessions.id }).from(workoutSessions).where(eq(workoutSessions.userId, user.id));
+    const running = db
+      .select({ id: workoutSessions.id })
+      .from(workoutSessions)
+      .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.status, "active")));
+    const [, left] = await db.batch([
+      db.delete(workoutSets).where(and(eq(workoutSets.id, setId), inArray(workoutSets.sessionId, running))),
+      db
+        .select({ id: workoutSets.id })
+        .from(workoutSets)
+        .where(and(eq(workoutSets.id, setId), inArray(workoutSets.sessionId, mine))),
+    ]);
+    if (left.length > 0) return { ok: false, error: "This session is no longer active." };
+  } catch (error) {
+    console.error("[sessions] deleteSet failed", error);
+    return { ok: false, error: SAVE_FAILED };
+  }
+
+  revalidatePath("/train");
+  return { ok: true };
 }
 
 /**
