@@ -320,10 +320,11 @@ still shows while a session runs.
   grid; with a session running, the grid scrolls clear of the mini bar.
 
 ### 11 · New event / task sheet
-- Large title input. Event/Task toggle (white thumb). Date chips (Today,
-  Tomorrow, a date picker). An "All day" / "No specific time" switch. Start
-  and end time wells. Reminder chips that can be combined (At start, 5 min,
-  10 min, 30 min, 1 hr, 1 day). Repeat (None/Daily/Weekly). Color swatches,
+- Large title input. Event/Task/Bill toggle (white thumb). Date chips (Today,
+  Tomorrow, a date picker). Events: an "All day" switch, then start and end
+  time wells. Tasks: see **Task time** below. Reminder chips that can be combined (At start, 5 min,
+  10 min, 30 min, 1 hr, 1 day). Repeat chips (None/Daily/Weekly/
+  Bi-weekly/Monthly; events only). Color swatches,
   where the selected one gets a deep-green ring. Notes. A primary save button
   in a fixed footer, disabled until there's a title and the end is after the
   start. If saving fails, the sheet stays open with the message above the
@@ -334,8 +335,32 @@ still shows while a session runs.
   (the prototype's "Show reminders" switch).
 - A task created here is saved as a `todo` with `due_date` (+ `due_time`), so
   it also appears in the Today list.
+- **Task time**: two chips that switch on independently, **Due at** (one time)
+  and **Timeframe** (from, to). Both, either or neither ("Any time that
+  day"). Both are on the task's own day. Turning one on fills it from the
+  other: due when the timeframe ends, or an hour that ends when it's due.
+  A due time before the end of the timeframe is refused.
+- With a timeframe the calendar box has its real length; with only a due time
+  it's drawn as 30 minutes. With both there's one box: "11:30–12:15 · due
+  18:00". Up next reads "Now" inside the timeframe, then counts down to the
+  due time; "Overdue" only once both have passed.
 - Editing a repeating event changes **all** occurrences. Google's choice of
   this one / this and following / all is deferred.
+
+### 15 · Bills
+- A type of its own, added from the same sheet: name, optional amount, first
+  due date, repeat (Weekly/Bi-weekly/Monthly/Yearly), notes. No time.
+  Monthly and yearly bills on the 29th–31st use the last day of shorter months.
+- **Today**: a Bills section above Tasks (hidden when empty) with the total
+  still to pay. A bill appears 3 days early, on its due date, and stays as
+  "Overdue · Thu 4 Sep" until paid. Each missed due date is its own row.
+- Paying counts as a completed task (streak, goals). Bills due today or
+  overdue count in today's percentage; early ones only once paid.
+- **Calendar**: every due date, in the all-day strip, with a receipt icon;
+  red when overdue, struck through when paid.
+- **Details**: amount, due date, repeat, the last one paid, Mark as paid,
+  Edit, delete (second tap: "Delete and stop repeating?"). Edits never change
+  paid ones, and deleting keeps them.
 
 ### 12 · Notifications
 - **Permission**: the first time you save something with a reminder, the
