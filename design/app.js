@@ -99,6 +99,9 @@ const defaultProgram=()=>Object.fromEntries(Object.keys({upper:1,lower:1}).map(k
 // from the other split's library, "Added" if it was added for today only.
 const secOf=(id,split,todayAdded)=>todayAdded?'added':EXM[id].group!==split?'other':EXM[id].section;
 const REST_MIN=2; // default_rest_seconds placeholder: 120 s
+const restOf=ex=>ex.rest??REST_MIN;              // minutes; edited in Settings → Rest times
+const REST_STEP=15, REST_RANGE=[15,600];         // seconds
+const clampRest=v=>Math.min(REST_RANGE[1],Math.max(REST_RANGE[0],v));
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const TODAY=5; // Saturday 6 September
 const BASE_STREAK=11;
@@ -113,7 +116,7 @@ const tgtTxt=(ex,u)=>`${ex.target.sets} × ${ex.target.reps} · ${ex.target.kg?f
 
 // Draft pre-fill: last logged set for this exercise, else the exercise's target.
 function draftFrom(ex,last){
-  const base={side:ex.unilateral?'L':null,reps:ex.target.reps,weight:ex.target.kg,rest:REST_MIN,distance:ex.distance==='steps'?10:35,feeling:3,failure:false};
+  const base={side:ex.unilateral?'L':null,reps:ex.target.reps,weight:ex.target.kg,rest:restOf(ex),distance:ex.distance==='steps'?10:35,feeling:3,failure:false};
   if(!last) return base;
   return {...base,...last,side:ex.unilateral?(last.side==='L'?'R':'L'):null};
 }
@@ -131,6 +134,17 @@ function planFor(s){
   const sp=s.schedule[TODAY]; if(!sp) return null;
   if(!s.plan||s.plan.split!==sp) s.plan={split:sp,ids:[...s.program[sp]],skipped:[],added:[],edit:false,dirty:false};
   return s.plan;
+}
+// Rest timer: starts when a set is logged, counts down that set's rest.
+const REST_SHOWN_AFTER=60e3; // how long "Rest done" stays up
+const restLeft=r=>Math.ceil((r.endsAt-Date.now())/1000);
+const restLive=s=>s.session&&s.rest&&Date.now()<s.rest.endsAt+REST_SHOWN_AFTER;
+function startRest(s,min){const ms=(parseFloat(min)||0)*60000;s.rest=ms>0?{endsAt:Date.now()+ms,total:ms}:null}
+function restBar(s){
+  if(!restLive(s)) return '';
+  const left=restLeft(s.rest);
+  if(left<=0) return `<div class="rest-bar done" role="status">${ic('check',2.8)}<b>Rest done</b><button class="rest-x" data-a="restSkip" aria-label="Dismiss">${ic('x',2.4)}</button></div>`;
+  return `<div class="rest-bar" role="timer" aria-label="Rest"><i class="rest-fill js-restfill" style="width:${Math.min(100,(s.rest.endsAt-Date.now())/s.rest.total*100)}%"></i><span>Rest</span><b class="js-rest">${fmtTime(left*1000)}</b><button data-a="restAdd" data-x="-15" aria-label="15 seconds less">−15</button><button data-a="restAdd" data-x="15" aria-label="15 seconds more">+15</button><button class="go" data-a="restSkip">Skip</button></div>`;
 }
 const planActive=p=>p.ids.filter(id=>!p.skipped.includes(id));
 
@@ -403,13 +417,14 @@ function sessionScreen(inst){
     </div>`;
   }).join('');
   return `<div class="s-head">
-      <div class="rb"><button class="hbtn" data-a="minimize" aria-label="Minimise session">${ic('down',2.4)}</button><div style="display:flex;align-items:center;gap:8px"><span class="timer"><i></i><span class="js-timer">${fmtTime(Date.now()-se.startedAt)}</span></span>${totalSets?`<button class="h-finish" data-a="finish">${ic('check',2.6)}Finish</button>`:''}</div></div>
+      <div class="rb"><button class="hbtn" data-a="minimize" aria-label="Minimise session">${ic('down',2.4)}</button><div style="display:flex;align-items:center;gap:8px"><span class="timer"><i></i><span class="js-timer">${fmtTime(Date.now()-se.startedAt)}</span></span>${totalSets?`<button class="h-finish" data-a="finish">${ic('check',2.6)}Finish</button>`:`<button class="h-cancel" data-a="open" data-x="cancelSession">Cancel</button>`}</div></div>
       <h1>${SPLIT[se.split]}</h1><p>${se.items.length} exercises${totalSets?` · ${totalSets} ${totalSets===1?'set':'sets'}`:''}</p>
     </div>
     <div class="pad">
       ${cards}
       <button class="add-ex" data-a="open" data-x="addExercise">${ic('plus',2.2)}Add exercise</button>
       <button class="btn dark block" style="margin-top:22px" data-a="finish">${ic('check',2.6)}Finish Session</button>
+      <button class="cancel-link" data-a="open" data-x="cancelSession">Cancel session</button>
     </div>`;
 }
 
@@ -574,6 +589,7 @@ function profileScreen(inst){
     <button class="btn ghost block prof-out" data-a="signOut">Sign out</button>
   </div>`;
 }
+const restSummary=()=>{const v=[...new Set(EX.map(e=>restOf(e)*60))].sort((a,b)=>a-b);return v.length===1?`${fmtTime(v[0]*1000)} for every exercise`:`${fmtTime(v[0]*1000)} to ${fmtTime(v.at(-1)*1000)}`};
 function overlayHTML(inst){
   const s=inst.state; let body='';
   if(CAL_OVERLAYS.includes(s.overlay)) return calOverlayHTML(inst);
@@ -587,7 +603,28 @@ function overlayHTML(inst){
       <button class="btn primary block" style="margin-top:20px" data-a="saveSched" ${changed?'':'disabled'}>${changed?'Save schedule':'Saved'}</button>
       <h2 class="sheet-t ic-h" style="margin-top:32px">${ic('train',2.2)}Program</h2>
       <p class="sheet-sub" style="margin-bottom:8px">Default exercises for each split.</p>
-      ${['upper','lower'].map(k=>{const l=s.program[k], n=l.length;return `<button class="pick" data-a="pushOv" data-x="program" data-d="${k}"><div><b>${SPLIT[k]}</b><br><span>${n} exercise${n===1?'':'s'}${s.schedule[TODAY]===k?' · today':''}</span></div>${ic('right')}</button>`}).join('')}`;
+      ${['upper','lower'].map(k=>{const l=s.program[k], n=l.length;return `<button class="pick" data-a="pushOv" data-x="program" data-d="${k}"><div><b>${SPLIT[k]}</b><br><span>${n} exercise${n===1?'':'s'}${s.schedule[TODAY]===k?' · today':''}</span></div>${ic('right')}</button>`}).join('')}
+      <h2 class="sheet-t ic-h" style="margin-top:32px">${ic('clock',2.2)}Rest</h2>
+      <p class="sheet-sub" style="margin-bottom:8px">The timer that starts when you log a set.</p>
+      <button class="pick" data-a="pushOv" data-x="rest"><div><b>Rest times</b><br><span>${restSummary()}</span></div>${ic('right')}</button>`;
+  }
+  if(s.overlay==='rest'){
+    const vals=Object.values(s.restDraft), same=vals.every(v=>v===vals[0]), changed=EX.some(e=>s.restDraft[e.id]!==restOf(e)*60);
+    const row=(label,x,val)=>`<div class="goal-row"><span>${label}</span><div class="mini-step"><button data-a="restStep" data-x="${x}" data-d="-1" aria-label="Less rest, ${label}">${ic('minus',2.4)}</button><b class="rest-val">${val}</b><button data-a="restStep" data-x="${x}" data-d="1" aria-label="More rest, ${label}">${ic('plus',2.4)}</button></div></div>`;
+    body=`<div class="grab"></div>
+      <div class="rb"><h2 class="sheet-t">Rest times</h2><button class="x-btn" data-a="close" aria-label="Back">${ic('x',2.4)}</button></div>
+      <p class="sheet-sub" style="margin-bottom:12px">Rest after each set, in minutes and seconds.</p>
+      ${row('All exercises','all',same?fmtTime(vals[0]*1000):'Mixed')}
+      ${['upper','lower'].map(g=>`<div class="eyebrow grp-h">${SPLIT[g]}</div>`+EX.filter(e=>e.group===g).map(e=>row(e.name,e.id,fmtTime(s.restDraft[e.id]*1000))).join('')).join('')}
+      <button class="btn primary block" style="margin-top:20px" data-a="restSave" ${changed?'':'disabled'}>${changed?'Save rest times':'Saved'}</button>`;
+  }
+  if(s.overlay==='cancelSession'&&s.session){
+    const n=s.session.items.reduce((a,b)=>a+b.sets.length,0);
+    body=`<div class="grab"></div>
+      <h2 class="sheet-t">Cancel this session?</h2>
+      <p class="sheet-sub" style="margin-bottom:20px">${n?`${n} logged ${n===1?'set':'sets'} will be deleted. This can't be undone.`:'Nothing is logged yet, so nothing is lost.'}</p>
+      <button class="btn danger block" data-a="cancelSession">Cancel session</button>
+      <button class="btn ghost block" style="margin-top:12px" data-a="close">Keep training</button>`;
   }
   if(s.overlay==='addTodo'){
     const n=s.nt;
@@ -724,9 +761,10 @@ function render(inst){
   const fab=s.screen==='today'?['addTodo','Add task']:s.screen==='calendar'?['event','New event']:null;
   el.innerHTML=`
     <div class="status"><span>${hm(s.nowMin)}</span><span class="sb"><i></i><i></i><b><em></em></b></span></div>
-    <div class="scroll ${s.screen==='calendar'?'cal-mode':''} ${s.screen==='login'?'login-mode':''} ${fab?'has-fab':''} ${showMini?'has-mini':''}">${screen}</div>
+    <div class="scroll ${s.screen==='calendar'?'cal-mode':''} ${s.screen==='login'?'login-mode':''} ${fab?'has-fab':''} ${showMini||(inSession&&restLive(s))?'has-mini':''}">${screen}</div>
     ${fab?`<button class="fab ${showMini?'raised':''}" data-a="open" data-x="${fab[0]}" aria-label="${fab[1]}">${ic('plus',2.6)}</button>`:''}
-    ${showMini?`<button class="mini" data-a="tab" data-x="train"><span class="dot"></span>${SPLIT[s.session.split]} <span class="t js-timer">${fmtTime(Date.now()-s.session.startedAt)}</span><span class="go">Resume${ic('right',2.4)}</span></button>`:''}
+    ${showMini?`<button class="mini" data-a="tab" data-x="train"><span class="dot"></span>${SPLIT[s.session.split]} ${restLive(s)?(restLeft(s.rest)>0?`<span class="t">Rest <span class="js-rest">${fmtTime(restLeft(s.rest)*1000)}</span></span>`:'<span class="t">Rest done</span>'):`<span class="t js-timer">${fmtTime(Date.now()-s.session.startedAt)}</span>`}<span class="go">Resume${ic('right',2.4)}</span></button>`:''}
+    ${inSession?restBar(s):''}
     ${s.screen==='login'?'':tabbar(s)}
     ${s.overlay?overlayHTML(inst):''}
     ${inst.notif?notifHTML(inst):''}
@@ -763,6 +801,7 @@ const A={
     const s=i.state;(s.backs||(s.backs=[])).push(s.overlay);
     if(x==='program'){s.progSplit=d;s.progEdit=false}
     if(x==='addExercise') s.addFor=d||null;
+    if(x==='rest') s.restDraft=Object.fromEntries(EX.map(e=>[e.id,restOf(e)*60]));
     s.overlay=x;i.anim=true;
   },
   close(i){const s=i.state;const b=(s.backs||[]).pop();s.overlay=b||null;if(!b){s.backs=[];s.addFor=null}else if(b!=='addExercise')s.addFor=null},
@@ -811,7 +850,7 @@ const A={
   feel(i,x){cur(i.state).draft.feeling=+x},
   fail(i){const d=cur(i.state).draft;d.failure=!d.failure},
   log(i){
-    const it=cur(i.state),ex=EXM[it.id],st=buildSet(ex,it.draft);
+    const it=cur(i.state),ex=EXM[it.id],st=buildSet(ex,it.draft);startRest(i.state,st.rest);
     it.sets.push(st);i.lastSet=st.key;
     if(ex.unilateral) it.draft.side=it.draft.side==='L'?'R':'L';
     toast(i,`Set ${it.sets.length} logged`,'logSet() → workout_sets');
@@ -819,18 +858,34 @@ const A={
   repeat(i){
     const it=cur(i.state),ex=EXM[it.id],last=it.sets.at(-1);if(!last)return;
     const st={...last,key:uid()}; if(ex.unilateral) st.side=last.side==='L'?'R':'L';
-    it.sets.push(st);i.lastSet=st.key;it.draft=draftFrom(ex,st);
+    it.sets.push(st);i.lastSet=st.key;it.draft=draftFrom(ex,st);startRest(i.state,st.rest);
     toast(i,`Set ${it.sets.length} repeated`,'logSet() · one tap, same values');
   },
   minimize(i){i.state.screen='today';i.keepScroll=false},
   finish(i){
     const s=i.state,se=s.session,n=se.items.reduce((a,b)=>a+b.sets.length,0);
     s.lastDuration=Math.max(1,Math.round((Date.now()-se.startedAt)/60000));
-    s.session=null;
+    s.session=null;s.rest=null;
     if(n) s.sessionEndMin=s.nowMin;
     if(n){s.sessionDone=true;if(!s.doneDays.includes(TODAY))s.doneDays.push(TODAY);}
     i.keepScroll=false;
     toast(i,n?`Session saved · ${n} sets · ${s.lastDuration} min`:'Empty session discarded',n?'closeSession() → daily_activity.session_count +1':'');
+  },
+  cancelSession(i){
+    const s=i.state,n=s.session.items.reduce((a,b)=>a+b.sets.length,0);
+    s.session=null;s.rest=null;s.overlay=null;s.backs=[];i.keepScroll=false;
+    toast(i,'Session cancelled',`cancelSession() → workout_sessions row deleted${n?` with ${n} ${n===1?'set':'sets'}`:''}`);
+  },
+  restAdd(i,x){const r=i.state.rest;if(!r)return;r.endsAt=Math.max(Date.now(),r.endsAt+x*1000);r.total=Math.max(r.total,r.endsAt-Date.now())},
+  restSkip(i){i.state.rest=null},
+  restStep(i,x,d){
+    const D=i.state.restDraft, ids=x==='all'?Object.keys(D):[x];
+    if(x==='all'){const v=clampRest(Math.max(...Object.values(D))+d*REST_STEP);ids.forEach(k=>D[k]=v)}else D[x]=clampRest(D[x]+d*REST_STEP);
+  },
+  restSave(i){
+    const s=i.state;s.rests={...s.restDraft};
+    for(const e of EX) e.rest=s.restDraft[e.id]/60;
+    A.close(i);toast(i,'Rest times saved','updateRestTimes() → exercises.default_rest_seconds');
   },
   addEx(i,x){
     const s=i.state,se=s.session,ex=EXM[x];
@@ -953,6 +1008,7 @@ function mount(el){
     delete s.bills;s.billsSeen=true;s.events=s.events.filter(e=>e.title!=='Rent due');
   }
   if(inst.state.targets) for(const [id,t] of Object.entries(inst.state.targets)) if(EXM[id]) EXM[id].target=t; // saved target edits
+  if(inst.state.rests) for(const [id,v] of Object.entries(inst.state.rests)) if(EXM[id]) EXM[id].rest=v/60; // saved rest times
   INST.push(inst);
   if(!restored&&FRAMES[key]&&FRAMES[key].boot) FRAMES[key].boot(inst);
   const motionMs=ms=>{
@@ -1073,3 +1129,18 @@ document.querySelectorAll('[data-reset]').forEach(b=>b.addEventListener('click',
   render(inst);
 }));
 setInterval(()=>{for(const inst of INST){const s=inst.state;if(!s.session)continue;const t=fmtTime(Date.now()-s.session.startedAt);inst.el.querySelectorAll('.js-timer').forEach(n=>n.textContent=t)}},1000);
+// Rest countdown: update in place, and redraw once when it ends or its "Rest done" note expires.
+setInterval(()=>{for(const inst of INST){
+  const s=inst.state;if(!s.rest||!s.session)continue;
+  const left=restLeft(s.rest), phase=!restLive(s)?'gone':left<=0?'done':'on';
+  if(phase==='on'){
+    inst.el.querySelectorAll('.js-rest').forEach(n=>n.textContent=fmtTime(left*1000));
+    inst.el.querySelectorAll('.js-restfill').forEach(n=>n.style.width=Math.min(100,(s.rest.endsAt-Date.now())/s.rest.total*100)+'%');
+  }else if(inst.restPhase!==phase){
+    if(phase==='done'&&inst.restPhase==='on'&&navigator.vibrate) navigator.vibrate([200,100,200]);
+    if(phase==='gone') s.rest=null;
+    if(!inst.el.contains(document.activeElement)||!/INPUT|TEXTAREA/.test(document.activeElement.tagName)) render(inst);
+    else {inst.el.querySelectorAll('.js-rest').forEach(n=>n.textContent='0:00');continue}
+  }
+  inst.restPhase=phase;
+}},250);

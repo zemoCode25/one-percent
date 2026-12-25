@@ -196,7 +196,11 @@ still shows while a session runs.
   - "Set N" eyebrow with the target on the right ("Target 2 × 8 · 105 kg").
   - Reps stepper and weight stepper. Weight shows in the display unit, is
     stored in kg, and steps by the exercise's `weight_step_kg`.
-  - Rest (min) typed field, always shown.
+  - Rest (min) typed field, always shown, pre-filled from Settings → Rest times.
+  - **Rest timer**: logging or repeating a set starts a countdown pill above the
+    tab bar (−15, +15, Skip; the fill shrinks). At zero it turns lime, says
+    "Rest done", buzzes on Android and hides after a minute. When minimised, the
+    mini session bar shows the rest instead of the session time.
   - To-failure switch on every exercise, off by default.
   - The draft pre-fills from the last logged set, or from the target if the
     exercise has never been logged.
@@ -209,6 +213,8 @@ still shows while a session runs.
   grouped by split (Upper / Lower) and showing each target.
 - **Finish Session** (dark) closes the session. An empty session is thrown
   away and never counted.
+- **Cancel session**: a red text button under Finish, and "Cancel" in the header
+  until the first set. Opens a sheet saying how many sets will be deleted.
 
 ### 05 · Training progress (from the Train activity grid)
 - "‹ Train" back link, then the title.
@@ -234,6 +240,8 @@ still shows while a session runs.
 - Weekly Schedule: 7 rows, each an Upper/Lower/Rest segmented control.
   Today's row is tinted. "Save schedule" stays disabled until something
   changes.
+- **Rest times**: a row showing the current range; opens a list with a stepper
+  for all exercises and one for each (15-second steps, 0:15 to 10:00).
 - **Program**: an Upper row and a Lower row (exercise count, "· today" on
   today's split). Each opens the **program editor** sheet on top of
   settings, for any split regardless of today:
@@ -433,6 +441,8 @@ still shows while a session runs.
 | Start session          | `startSession`        | `workout_sessions.status` → active        |
 | Log / repeat set       | `logSet`              | `daily_activity.sets_logged`              |
 | Finish session         | `closeSession`        | `daily_activity.session_count`, intensity |
+| Cancel session         | `cancelSession`       | deletes the session and its sets          |
+| Save rest times        | `updateRestTimes`     | `exercises.default_rest_seconds`          |
 | Save schedule          | `upsertSchedule`      | future `daily_activity.is_rest_day` rows  |
 | Goal steppers          | `updateGoal`          | —                                         |
 | Create / edit event    | `createEvent` / `updateEvent` | `event_reminders` rows            |
