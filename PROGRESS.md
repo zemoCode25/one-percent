@@ -57,6 +57,11 @@ long-lived decisions and ruled-out ideas live in
     deployed (`6df5932`): a task finished in its own sheet still shows as done
     past midnight, a 23:30 event gets its full hour back when moved, and a
     missing `APP_TIMEZONE` no longer breaks the build or hides the tab bar.
+- **Phase 10 — Accounts (Google sign-in):** planned in
+  [docs/roadmap.md](docs/roadmap.md); prototype screens built on
+  `feat/multi-user` (worktree `../onepercent-multi-user`, off `main`).
+  Waiting for the owner to approve the design. No app code or database change
+  yet. `feat/bills-timeframes` edits the same `design/` files.
 - **Phase 8B — Push reminders:** **skipped** by the owner (2026-12-25). The plan
   stays in [docs/roadmap.md](docs/roadmap.md); don't start it without asking.
 

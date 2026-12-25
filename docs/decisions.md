@@ -63,6 +63,17 @@ this before changing an established pattern. Live status lives in
   non-empty.
 - **Node 24.x pinned (`engines`):** same major locally and on Vercel.
 
+### Accounts (Phase 10, planned; not built yet)
+
+- **Multiple users with Google sign-in (owner, 2026-12-26):** reverses
+  "single-user, no auth". For two people now, on a data model that can open up
+  later. `AGENTS.md` keeps the old rule until 10.1 lands, so the docs match the
+  running code.
+- **Invite list in `ALLOWED_EMAILS`, no admin screen:** enough for two people,
+  and opening sign-up later means replacing one check.
+- **No onboarding screens:** new users get the starter program without weights;
+  the owner's weights aren't safe defaults for someone else.
+
 ### PWA, security & Next.js 16
 
 - **`@serwist/turbopack`, not `@serwist/next`:** Next 16 builds with
