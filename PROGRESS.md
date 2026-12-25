@@ -10,7 +10,8 @@ long-lived decisions and ruled-out ideas live in
 
 - **Phases done & confirmed on phone:** Phase 0 (`0cc3fff`), Phase 1
   (`523dd08`), Phase 3 (`15ebeb2`), Phase 3 follow-up edit task (`959a0be`),
-  Phase 4 (`ab7db22`), Phase 5 (`fe3f9ac`).
+  Phase 4 (`ab7db22`), Phase 5 (`fe3f9ac`), Phase 11
+  (`5162782`).
 - **Phase 2 — App shell:** live at https://one-percent-cyan.vercel.app
   (`ba79ce8`); **1 item left**: Home Screen install check.
 - **Phase 6 — Session logging:** **built, verified & merged to `main`**
@@ -69,11 +70,6 @@ long-lived decisions and ruled-out ideas live in
   confirm the phase. Neon `multi-user` is deleted; `APP_PASSWORD` is unused but still in Vercel (the owner has to approve removing it).
   Delete Neon `backup-before-accounts-2026-12-26` after about a week,
   with the owner's OK.
-- **Phase 11 — Cancel session, delete a set, rest timer:** built on `feat/rest-timer`
-  **merged to `main` and deployed** (`5162782`, 2026-12-26). No migration. 77/77 unit
-  tests, tsc, eslint, `next build` and the two-user test pass; so does a Chrome
-  run of the production build against Neon `dev`. Awaiting the owner's
-  phone check.
 - **Phase 8B — Push reminders:** **skipped** by the owner (2026-12-25). The plan
   stays in [docs/roadmap.md](docs/roadmap.md); don't start it without asking.
 
