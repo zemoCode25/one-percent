@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, Folder, Heart, Plus, Tag, User } from "lucide-react";
+import { Briefcase, Check, Folder, Heart, Plus, Receipt, Tag, User } from "lucide-react";
 import { useState } from "react";
 import {
   CATEGORY_ICON_COLOR,
@@ -8,6 +8,9 @@ import {
   PRIORITY_STYLES,
   categoryToneOf,
 } from "@/lib/task-style";
+import { isBill } from "@/lib/bills";
+import { REPEATS, REPEAT_LABEL, type Repeat } from "@/lib/repeat";
+import { moveFrameStart, taskTimeError, toggleDue, toggleFrame, type TaskTimes } from "@/lib/task-time";
 import { DEFAULT_CATEGORIES, LIMITS, PRIORITIES, type Priority } from "@/lib/todo-input";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +29,7 @@ export function CategoryIcon({
   if (key === "personal") return <User className={className} strokeWidth={strokeWidth} aria-hidden />;
   if (key === "health") return <Heart className={className} strokeWidth={strokeWidth} aria-hidden />;
   if (key === "admin") return <Folder className={className} strokeWidth={strokeWidth} aria-hidden />;
+  if (isBill(category)) return <Receipt className={className} strokeWidth={strokeWidth} aria-hidden />;
   return <Tag className={className} strokeWidth={strokeWidth} aria-hidden />;
 }
 
@@ -152,6 +156,174 @@ export function PrioritySegment({
       </div>
       <input type="hidden" name={name} value={value} />
     </>
+  );
+}
+
+/** What a bill costs. Optional: some change every month. */
+export function AmountField({
+  value,
+  onChange,
+  autoFocus,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  autoFocus?: boolean;
+}) {
+  return (
+    <label className="mt-4 block">
+      <span className="text-eyebrow text-muted-foreground uppercase">Amount · optional</span>
+      <span className="mt-2 flex h-12 items-center gap-2 rounded-field bg-field px-4 text-[16px] font-semibold focus-within:ring-2 focus-within:ring-green">
+        <span aria-hidden className="text-muted-foreground">
+          ₱
+        </span>
+        <input
+          name="amount"
+          inputMode="decimal"
+          autoComplete="off"
+          aria-label="Amount"
+          placeholder="Leave empty if it varies"
+          maxLength={16}
+          autoFocus={autoFocus}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="min-w-0 flex-1 bg-transparent tabular-nums outline-none placeholder:font-medium placeholder:text-muted-2"
+        />
+      </span>
+    </label>
+  );
+}
+
+/** How often it repeats, for events and tasks alike. `date` is the first day. */
+export function RepeatPicker({
+  value,
+  onChange,
+  date,
+  small,
+}: {
+  value: Repeat;
+  onChange: (value: Repeat) => void;
+  date: string;
+  small?: boolean;
+}) {
+  const shortMonths = (value === "monthly" || value === "yearly") && Number(date.slice(8)) > 28;
+  return (
+    <>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Repeat">
+        {REPEATS.map((r) => (
+          <Chip key={r} small={small} on={value === r} onClick={() => onChange(r)}>
+            {REPEAT_LABEL[r]}
+          </Chip>
+        ))}
+      </div>
+      {shortMonths && <p className="mt-2 text-meta text-muted-foreground">Shorter months use their last day.</p>}
+      <input type="hidden" name="repeat" value={value} />
+    </>
+  );
+}
+
+/**
+ * A task's times: "Due at" and "Timeframe" switch on separately, so it can have
+ * either, both or neither.
+ */
+export function TaskTimeFields({
+  value,
+  onChange,
+  suggested,
+  small,
+}: {
+  value: TaskTimes;
+  onChange: (value: TaskTimes) => void;
+  /** The hour a new timeframe starts with, if there's one to suggest. */
+  suggested?: { start: string; end: string };
+  small?: boolean;
+}) {
+  const { dueTime, startTime, endTime } = value;
+  const error = taskTimeError(value);
+  const chip = (label: string, on: boolean, next: () => TaskTimes) => (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={on}
+      onClick={() => onChange(next())}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border font-semibold transition-all active:scale-95",
+        small ? "h-10 pr-3.5 pl-3 text-[14px]" : "h-11 pr-4 pl-3.5 text-[15px]",
+        on ? "border-lime bg-lime font-bold text-green" : "border-border-strong bg-card text-ink-soft",
+      )}
+    >
+      {on ? (
+        <Check className="size-3.5" strokeWidth={2.8} aria-hidden />
+      ) : (
+        <Plus className="size-3.5" strokeWidth={2.4} aria-hidden />
+      )}
+      {label}
+    </button>
+  );
+  return (
+    <>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Time">
+        {chip("Due at", dueTime !== null, () => toggleDue(value))}
+        {chip("Timeframe", startTime !== null, () => toggleFrame(value, suggested))}
+      </div>
+      {startTime !== null && endTime !== null && (
+        <div className="mt-3 grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
+          <TimeInput label="From" value={startTime} onChange={(t) => onChange(moveFrameStart(value, t))} />
+          <TimeInput
+            label="To"
+            value={endTime}
+            onChange={(t) => onChange({ ...value, endTime: t })}
+            invalid={error !== null && endTime <= startTime}
+          />
+        </div>
+      )}
+      {dueTime !== null && (
+        <div className="mt-3">
+          <TimeInput
+            label="Due at"
+            value={dueTime}
+            onChange={(t) => onChange({ ...value, dueTime: t })}
+            invalid={error !== null && endTime !== null && startTime !== null && endTime > startTime}
+          />
+        </div>
+      )}
+      {error ? (
+        <p role="alert" className="mt-3 text-meta font-semibold text-destructive">
+          {error}
+        </p>
+      ) : (
+        dueTime === null &&
+        startTime === null && <p className="mt-2 text-meta text-muted-foreground">Any time that day.</p>
+      )}
+      <input type="hidden" name="dueTime" value={dueTime ?? ""} />
+      <input type="hidden" name="startTime" value={startTime ?? ""} />
+      <input type="hidden" name="endTime" value={endTime ?? ""} />
+    </>
+  );
+}
+
+function TimeInput({
+  label,
+  value,
+  onChange,
+  invalid,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  invalid?: boolean;
+}) {
+  return (
+    <label className="block min-w-0">
+      <span className="text-eyebrow text-muted-foreground uppercase">{label}</span>
+      <input
+        type="time"
+        value={value}
+        // Clearing isn't a time; the chip turns it off.
+        onChange={(e) => e.target.value && onChange(e.target.value.slice(0, 5))}
+        aria-invalid={invalid || undefined}
+        className="mt-1.5 h-12 w-full min-w-0 rounded-field bg-field px-4 text-[17px] font-bold tabular-nums outline-none aria-invalid:ring-2 aria-invalid:ring-destructive max-[359px]:px-2.5 max-[359px]:text-[16px]"
+      />
+    </label>
   );
 }
 

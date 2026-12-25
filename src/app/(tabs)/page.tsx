@@ -4,6 +4,7 @@ import { getActivity } from "@/lib/activity-reads";
 import { getCalendarRange } from "@/lib/calendar-reads";
 import { appTimeZone, formatEyebrowDate, localDate } from "@/lib/day";
 import { buildGrid } from "@/lib/grid";
+import { countsToday } from "@/lib/series";
 import { requireAuth } from "@/lib/session";
 import { getTodayWorkoutStatus } from "@/lib/session-reads";
 import { computeStreak } from "@/lib/streak";
@@ -41,7 +42,7 @@ export default async function TodayPage() {
     <Screen title="Today" eyebrow={formatEyebrowDate(timeZone, now)} eyebrowHref="/calendar">
       <TodayCard
         done={todos.filter((t) => t.done).length}
-        total={todos.length}
+        total={todos.filter((t) => countsToday(t, today)).length}
         streak={streak}
         activeToday={activeToday}
         week={buildGrid(activity.rows, activity.today, activity.restDaysOfWeek, 1).weeks[0]}
@@ -55,7 +56,7 @@ export default async function TodayPage() {
       />
       <UpNextCard data={calendar} timeZone={timeZone} initialNow={now.getTime()} />
       <TaskList todos={todos} today={activity.today} />
-      <AddTodoSheet raised={workout.activeSession !== null} />
+      <AddTodoSheet today={activity.today} raised={workout.activeSession !== null} />
     </Screen>
   );
 }

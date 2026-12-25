@@ -7,6 +7,7 @@ import { EVENT_BAR } from "@/lib/event-style";
 import { cn } from "@/lib/utils";
 
 // Today's next timed event or task, counting down, or a task that's overdue.
+// A task with a timeframe is on now during it, then counts down to its due time.
 // Hidden when nothing's left.
 // Tapping it opens the calendar on today.
 export function UpNextCard({
@@ -21,7 +22,7 @@ export function UpNextCard({
   const now = useNow(timeZone, initialNow);
   const next = upNext(itemsForDay(data, now.today, now).timed, now.minute);
   if (!next) return null;
-  const { item, state } = next;
+  const { item, state, at, due } = next;
 
   return (
     <Link
@@ -40,7 +41,8 @@ export function UpNextCard({
         )}
       />
       <span className="min-w-0 flex-1">
-        <span className="block text-eyebrow text-muted-foreground uppercase">Up next · {formatMinutes(item.start)}</span>
+        <span className="block text-eyebrow text-muted-foreground uppercase">Up next · {due && "Due "}
+          {formatMinutes(at)}</span>
         <b className="mt-[3px] block truncate text-[17px] leading-[1.3] font-bold tracking-[-0.015em]">{item.title}</b>
       </span>
       <span
@@ -51,7 +53,7 @@ export function UpNextCard({
           state === "overdue" && "bg-danger-tint text-destructive",
         )}
       >
-        {state === "overdue" ? "Overdue" : untilLabel(item.start, now.minute)}
+        {state === "overdue" ? "Overdue" : untilLabel(at, now.minute)}
       </span>
     </Link>
   );

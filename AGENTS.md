@@ -89,7 +89,7 @@ owner — not multi-tenant.
 - **Rest days are explicit data**, driven by the weekly schedule, so the grid
   renders them as neutral cells rather than gaps that read as failure.
 
-## Data model (10 tables, Drizzle)
+## Data model (11 tables, Drizzle)
 
 No `user_id` on any table (see above). Full column types, constraints,
 indexes and enums are in `docs/schema.md`; keep it and this summary in step.
@@ -118,10 +118,15 @@ indexes and enums are in `docs/schema.md`; keep it and this summary in step.
   weight_kg, rest_seconds, distance, feeling (1-5), to_failure,
   side ('left'|'right'|null), created_at`
 - **`todos`** — `id, title, notes, category, priority, due_date, due_time,
-  completed_at, created_at` — `due_time` needs a `due_date`
+  start_time, end_time, amount, series_id, completed_at, created_at` — times need
+  a `due_date`; `amount` is for the Bills category
+- **`todo_series`** — repeating tasks and bills, expanded in code. `id, title,
+  notes, category, priority, amount, first_date, due_time, start_time, end_time,
+  repeat, created_at`. Ticking a turn inserts a completed `todos` row with its
+  `series_id` and due date; undoing deletes it
 - **`events`** — calendar events; never count toward the streak or goals.
   `id, title, notes, date, start_time, end_time, repeat
-  ('none'|'daily'|'weekly'), color ('sage'|'stone'|'sand'|'mist'),
+  ('none'|'daily'|'weekly'|'biweekly'|'monthly'|'yearly'), color ('sage'|'stone'|'sand'|'mist'),
   created_at` — null times mean all day; edits affect every occurrence
 - **`goals`** — `id, type ('todos_completed'|'workout_sessions'),
   period ('week'|'month'), target, active`

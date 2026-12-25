@@ -11,7 +11,6 @@ import {
   isLoaded,
   monthGrid,
   nextSlot,
-  occursOn,
   parseCalendarParams,
   relativeDay,
   shiftMonth,
@@ -28,6 +27,7 @@ import {
   type TimedItem,
 } from "./calendar";
 import { addDays, dayOfWeek, localMinutes } from "./day";
+import { occursOn } from "./repeat";
 import type { TodayTodo } from "./todos";
 
 const event = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
@@ -42,7 +42,13 @@ const event = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
   ...over,
 });
 const todo = (over: Partial<TodayTodo> = {}): TodayTodo => ({
+  key: `t${over.id ?? 1}`,
   id: 1,
+  series: null,
+  amount: null,
+  startTime: null,
+  endTime: null,
+  fixed: false,
   title: "Task",
   category: null,
   priority: "medium",
@@ -115,8 +121,8 @@ describe("itemsForDay", () => {
       "2026-12-24",
       now,
     );
-    assert.deepEqual(day.allDay.map((i) => i.key), ["split:2026-12-24", "event:2:2026-12-24", "task:3"]);
-    assert.deepEqual(day.timed.map((i) => i.key), ["task:4", "event:1:2026-12-24"]);
+    assert.deepEqual(day.allDay.map((i) => i.key), ["split:2026-12-24", "event:2:2026-12-24", "task:t3"]);
+    assert.deepEqual(day.timed.map((i) => i.key), ["task:t4", "event:1:2026-12-24"]);
     assert.equal(day.timed[0].end, 510);
   });
   it("shows the scheduled split today and later, and only logged sessions in the past", () => {
@@ -324,13 +330,13 @@ describe("times", () => {
       "2026-12-24",
       now,
     );
-    assert.deepEqual(next(timed, 540), ["task:3", "now"]); // the minute it's due
+    assert.deepEqual(next(timed, 540), ["task:t3", "now"]); // the minute it's due
     assert.deepEqual(next(timed, 580), ["event:1:2026-12-24", "later"]); // 3 and 4 overdue
     assert.deepEqual(next(timed, 600), ["event:1:2026-12-24", "now"]);
-    assert.deepEqual(next(timed, 660), ["task:5", "later"]);
+    assert.deepEqual(next(timed, 660), ["task:t5", "later"]);
     assert.deepEqual(next(timed, 721), ["event:2:2026-12-24", "later"]);
-    assert.deepEqual(next(timed, 900), ["task:3", "overdue"]); // oldest first
-    assert.deepEqual(next(timed, 1439), ["task:3", "overdue"]);
+    assert.deepEqual(next(timed, 900), ["task:t3", "overdue"]); // oldest first
+    assert.deepEqual(next(timed, 1439), ["task:t3", "overdue"]);
   });
   it("puts an event on now before a task due this minute", () => {
     const { timed } = itemsForDay(
@@ -340,10 +346,26 @@ describe("times", () => {
     );
     assert.deepEqual(next(timed, 600), ["event:1:2026-12-24", "now"]);
   });
+  it("follows a task through its timeframe to its due time", () => {
+    const { timed } = itemsForDay(
+      data({ todos: [todo({ startTime: "11:30", endTime: "12:15", dueTime: "18:00" })] }),
+      "2026-12-24",
+      now,
+    );
+    assert.deepEqual([timed[0].start, timed[0].end], [690, 735]);
+    const at = (minute: number) => {
+      const found = upNext(timed, minute);
+      return found && [found.state, found.at, found.due];
+    };
+    assert.deepEqual(at(600), ["later", 690, false]);
+    assert.deepEqual(at(700), ["now", 690, false]);
+    assert.deepEqual(at(735), ["later", 1080, true]); // waits for the due time
+    assert.deepEqual(at(1081), ["overdue", 1080, true]);
+  });
   it("drops an overdue task once it's done, but still draws it half an hour tall", () => {
     const day = (done: boolean) =>
       itemsForDay(data({ todos: [todo({ id: 3, dueTime: "09:00", done })] }), "2026-12-24", now).timed;
-    assert.deepEqual(next(day(false), 600), ["task:3", "overdue"]);
+    assert.deepEqual(next(day(false), 600), ["task:t3", "overdue"]);
     assert.equal(next(day(true), 600), null);
     assert.equal(day(false)[0].end - day(false)[0].start, 30);
   });

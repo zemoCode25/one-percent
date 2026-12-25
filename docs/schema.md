@@ -40,7 +40,7 @@ in `AGENTS.md` ("Data model") in step.
 | `priority` | `low`, `medium`, `high` | `todos.priority` |
 | `goal_type` | `todos_completed`, `workout_sessions` | `goals.type` |
 | `goal_period` | `week`, `month` | `goals.period` |
-| `event_repeat` | `none`, `daily`, `weekly` | `events.repeat` |
+| `event_repeat` | `none`, `daily`, `weekly`, `biweekly`, `monthly`, `yearly` | `events.repeat`, `todo_series.repeat` |
 | `event_color` | `sage`, `stone`, `sand`, `mist` | `events.color` |
 
 ## How the workout tables fit together
@@ -182,6 +182,29 @@ One logged set.
 - Index on `(exercise_id, created_at)`: last set for pre-fill, and the
   progression chart.
 
+### `todo_series`
+
+Repeating tasks and bills, one row each. Turns are worked out in code
+(`src/lib/series.ts`); only a finished turn is stored, as a completed `todos` row.
+
+| Column | Type | Null | Default | Notes |
+| ------ | ---- | ---- | ------- | ----- |
+| `id` | integer identity | no | | PK |
+| `title` | text | no | | |
+| `notes` | text | yes | | |
+| `category` | text | yes | | `Bills` makes it a bill |
+| `priority` | `priority` | no | `'medium'` | |
+| `amount` | numeric(10,2) | yes | | bills only; null = it varies |
+| `first_date` | date | no | | turns count from here |
+| `due_time` | time | yes | | |
+| `start_time` | time | yes | | timeframe |
+| `end_time` | time | yes | | timeframe |
+| `repeat` | `event_repeat` | no | | |
+| `created_at` | timestamptz | no | `now()` | |
+
+- `CHECK`: `repeat` isn't `none`.
+- `CHECK`: the timeframe rule under `todos`.
+
 ### `todos`
 
 | Column | Type | Null | Default | Notes |
@@ -193,10 +216,17 @@ One logged set.
 | `priority` | `priority` | no | `'medium'` | |
 | `due_date` | date | yes | | |
 | `due_time` | time | yes | | local time; null = any time that day |
+| `start_time` | time | yes | | timeframe; both or neither |
+| `end_time` | time | yes | | timeframe |
+| `amount` | numeric(10,2) | yes | | bills only; a paid bill keeps what it cost |
+| `series_id` | integer → `todo_series` | yes | | set on a finished turn; `ON DELETE SET NULL` |
 | `completed_at` | timestamptz | yes | | null = open |
 | `created_at` | timestamptz | no | `now()` | |
 
-- `CHECK`: `due_time` needs a `due_date`.
+- `CHECK`: `due_time` needs a `due_date`, and so does a timeframe.
+- `CHECK`: `start_time` and `end_time` both null, or `end_time > start_time` and
+  `due_time` not before `end_time`.
+- Unique `(series_id, due_date)`: a turn is done once.
 - Index on `(completed_at)` for the trend chart.
 - Index on `(due_date)` for the calendar.
 
@@ -311,6 +341,10 @@ would overwrite the dev URLs with production's).
 | `event_reminders`, `reminder_deliveries`, `push_subscriptions` | Phase 8B (`docs/roadmap.md`) |
 
 ## Change log
+
+- **2026-12-26:** added `todo_series`, and `start_time`, `end_time`, `amount` and
+  `series_id` on `todos`; `event_repeat` gained three values (migration
+  `0003_bills_and_repeats`, additive only). 10 → 11 tables.
 
 - **2026-12-25:** added `events` and `todos.due_time` for the calendar
   (migration `0002_calendar`, additive only). 9 → 10 tables.

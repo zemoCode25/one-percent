@@ -419,35 +419,42 @@ Asked for by the owner on 2026-12-26. Design: `design/DESIGN.md` 11 and 15.
 **9.0 Design**
 
 - [x] Prototype: task time chips, repeating tasks, Bills category with an amount, new repeat options
-- [ ] Owner tries it at phone size and approves before any app UI is built
+- [x] Owner tries it at phone size and approves before any app UI is built
 
 **9.1 Data** (one additive migration)
 
-- [ ] `todos.start_time`, `todos.end_time` (null = no timeframe). `CHECK`: both
+- [x] `todos.start_time`, `todos.end_time` (null = no timeframe). `CHECK`: both
       or neither, end after start, needs a `due_date`, `due_time` not before
       `end_time`
-- [ ] `todos.amount` (nullable), used by the Bills category
-- [ ] `event_repeat` gains `biweekly`, `monthly` and `yearly`
-- [ ] `todo_series` table for repeating tasks: title, category, priority, amount,
-      first day, due time, timeframe, repeat, notes, ended. Turns are expanded in
+- [x] `todos.amount` (nullable), used by the Bills category
+- [x] `event_repeat` gains `biweekly`, `monthly` and `yearly`
+- [x] `todo_series` table for repeating tasks: title, category, priority, amount,
+      first day, due time, timeframe, repeat, notes. Turns are expanded in
       code, like repeating events. One-off tasks stay plain `todos`
-- [ ] Ticking a turn inserts a completed `todos` row with
+- [x] Ticking a turn inserts a completed `todos` row with
       `series_id`, its due date and amount (unique per series and due date), so
       streak, goals and trends need no changes; undoing deletes it. Both
       recount `daily_activity` in the same batch
-- [ ] Missed task turns are replaced by the next one; missed bills stay
-- [ ] Tests: month ends, 29 Feb, bi-weekly, two missed months, editing and
+- [x] Missed task turns are replaced by the next one; missed bills stay
+- [x] Tests: month ends, 29 Feb, bi-weekly, two missed months, editing and
       deleting a bill with paid ones
 
-**9.2 Task timeframes and repeats** — calendar sheet, task sheet, Today row, time grid, Up next
+**9.2 Task timeframes and repeats**
 
-**9.3 Event repeats** — bi-weekly, monthly and yearly
+- [x] calendar sheet, task sheet, Today row, time grid, Up next
 
-**9.4 Bills category** — category chips in the calendar sheet, amount field,
-Today rows, calendar views
+**9.3 Event repeats**
 
-**9.5 Verify** — tests, tsc, eslint, build, Chrome checks at 390/360/320 px,
-then the owner's phone
+- [x] bi-weekly, monthly and yearly
+
+**9.4 Bills category**
+
+- [x] Category chips in the calendar sheet, amount field, Today rows, calendar views
+
+**9.5 Verify**
+
+- [x] Tests, tsc, eslint, build, Chrome checks at 390/360/320 px
+- [ ] Owner checks it on the phone
 
 ### Phase 10 — Accounts (Google sign-in)
 

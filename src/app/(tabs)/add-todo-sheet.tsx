@@ -12,21 +12,32 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
+import { isBill } from "@/lib/bills";
+import type { Repeat } from "@/lib/repeat";
+import { NO_TIMES, taskTimeError } from "@/lib/task-time";
 import { LIMITS, type Priority } from "@/lib/todo-input";
 import { createTodo, type CreateTodoState } from "./todo-actions";
-import { CategoryPicker, PrioritySegment } from "./todo-fields";
+import { AmountField, CategoryPicker, PrioritySegment, RepeatPicker, TaskTimeFields } from "./todo-fields";
 
 // The lime FAB and Add Todo sheet (Impeccable v2): title input leads directly
 // beside the close button (no redundant kicker), tinted category icons,
-// pastel priority segment, and expandable due date / notes.
-export function AddTodoSheet({ raised = false }: { raised?: boolean }) {
+// pastel priority segment, and expandable due date / notes. A due date brings
+// times and a repeat; picking Bills suggests one due today, every month.
+export function AddTodoSheet({ today, raised = false }: { today: string; raised?: boolean }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [formKey, setFormKey] = useState(0);
   const [priority, setPriority] = useState<Priority>("medium");
-  const [showDue, setShowDue] = useState(false);
+  const [amount, setAmount] = useState("");
+  const [times, setTimes] = useState(NO_TIMES);
+  // Undefined until chosen, so what Bills suggests goes away with the category.
+  const [pickedDue, setPickedDue] = useState<string | undefined>();
+  const [pickedRepeat, setPickedRepeat] = useState<Repeat | undefined>();
   const [showNotes, setShowNotes] = useState(false);
+  const bill = isBill(category);
+  const dueDate = pickedDue ?? (bill ? today : null);
+  const repeat = pickedRepeat ?? (bill ? "monthly" : "none");
   const formRef = useRef<HTMLFormElement>(null);
 
   function reset() {
@@ -34,7 +45,10 @@ export function AddTodoSheet({ raised = false }: { raised?: boolean }) {
     setCategory(null);
     setFormKey((k) => k + 1);
     setPriority("medium");
-    setShowDue(false);
+    setAmount("");
+    setTimes(NO_TIMES);
+    setPickedDue(undefined);
+    setPickedRepeat(undefined);
     setShowNotes(false);
     formRef.current?.reset();
   }
@@ -99,23 +113,37 @@ export function AddTodoSheet({ raised = false }: { raised?: boolean }) {
           <p className="mt-5 text-eyebrow text-muted-foreground uppercase">Category</p>
           <div className="mt-2">
             <CategoryPicker key={formKey} value={category} onChange={setCategory} />
+            {bill && <AmountField value={amount} onChange={setAmount} autoFocus />}
           </div>
 
           <p className="mt-5 mb-2 text-eyebrow text-muted-foreground uppercase">Priority</p>
           <PrioritySegment value={priority} onChange={setPriority} />
 
           <div className="mt-4 flex flex-col">
-            <RowLink icon={<CalendarDays />} onClick={() => setShowDue(true)} hidden={showDue}>
+            <RowLink icon={<CalendarDays />} onClick={() => setPickedDue(today)} hidden={dueDate !== null}>
               Add due date
             </RowLink>
-            {showDue && (
-              <input
-                type="date"
-                name="dueDate"
-                aria-label="Due date"
-                autoFocus
-                className="mb-2 h-12 w-full rounded-field bg-field px-4 text-[16px] font-semibold outline-none"
-              />
+            {dueDate !== null && (
+              <div className="mb-3">
+                <p className="mb-2 text-eyebrow text-muted-foreground uppercase">
+                  {repeat === "none" ? "Due date" : bill ? "First due" : "First day"}
+                </p>
+                <input
+                  type="date"
+                  name="dueDate"
+                  aria-label="Due date"
+                  value={dueDate}
+                  onChange={(e) => setPickedDue(e.target.value)}
+                  className="mb-3 h-12 w-full rounded-field bg-field px-4 text-[16px] font-semibold outline-none"
+                />
+                {dueDate !== "" && (
+                  <>
+                    <TaskTimeFields value={times} onChange={setTimes} small />
+                    <p className="mt-5 mb-2 text-eyebrow text-muted-foreground uppercase">Repeat</p>
+                    <RepeatPicker value={repeat} onChange={setPickedRepeat} date={dueDate} small />
+                  </>
+                )}
+              </div>
             )}
             <RowLink icon={<NotebookPen />} onClick={() => setShowNotes(true)} hidden={showNotes}>
               Add notes
@@ -141,7 +169,7 @@ export function AddTodoSheet({ raised = false }: { raised?: boolean }) {
 
           <Button
             type="submit"
-            disabled={!title.trim() || pending}
+            disabled={!title.trim() || pending || (Boolean(dueDate) && taskTimeError(times) !== null)}
             className="mt-5 h-primary w-full rounded-full text-row font-bold disabled:bg-[#ECECE7] disabled:text-muted-2 disabled:opacity-100"
           >
             {pending ? "Adding…" : "Add Task"}

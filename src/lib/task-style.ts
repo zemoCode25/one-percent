@@ -1,9 +1,12 @@
 // Visual tokens and concise date/label helpers for Today's task cards and
 // pickers (prototype Impeccable v2). Pure — safe for both client and server.
-import { formatMinutes, toMinutes } from "./calendar";
+import { isBill } from "./bills";
 import { addDays } from "./day";
 import { formatDay } from "./due";
+import { REPEAT_LABEL } from "./repeat";
+import { taskTimeText } from "./task-time";
 import type { Priority } from "./todo-input";
+import type { TodayTodo } from "./todos";
 
 export type CategoryTone = "blue" | "plum" | "teal" | "amber" | "stone";
 
@@ -101,21 +104,32 @@ export function createdAgeShort(createdDate: string, today: string): string {
 
 export type InlineDue = { text: string; tone: "overdue" | "soon" | "later" };
 
+type RowTodo = Pick<
+  TodayTodo,
+  "category" | "createdDate" | "done" | "dueDate" | "dueTime" | "startTime" | "endTime" | "series"
+>;
+
 /**
- * Compact due label for task cards: "Due today", "Due 17:00" (today with a
- * time), "Due tomorrow 9:00", "Overdue", "Due Thu 31 Dec".
+ * The small print on a task card: how old it is (or how often it repeats) and
+ * when it's due: "Due today", "Due 17:00", "9:00–10:00 · due 17:00", "Tomorrow
+ * 9:00", "Overdue". A late bill names its date, as two can be owed at once. The
+ * age makes way when the due text is long.
  */
-export function dueInlineLabel(
-  dueDate: string | null,
-  dueTime: string | null,
-  today: string,
-  done: boolean,
-): InlineDue | null {
-  if (!dueDate) return null;
-  if (dueDate < today && !done) return { text: "Overdue", tone: "overdue" };
-  const time = dueTime ? formatMinutes(toMinutes(dueTime)) : null;
-  if (dueDate === today) return { text: `Due ${time ?? "today"}`, tone: "soon" };
-  const at = time ? ` ${time}` : "";
-  if (dueDate === addDays(today, 1)) return { text: `Due tomorrow${at}`, tone: "soon" };
-  return { text: `Due ${formatDay(dueDate)}${at}`, tone: "later" };
+export function rowDates(todo: RowTodo, today: string): { age: string | null; due: InlineDue | null } {
+  const { dueDate, done } = todo;
+  const age = todo.series ? REPEAT_LABEL[todo.series.repeat] : createdAgeShort(todo.createdDate, today);
+  if (!dueDate) return { age, due: null };
+  const bill = isBill(todo.category);
+  if (bill && done) return { age, due: { text: "Paid", tone: "later" } };
+  if (dueDate < today && !done) {
+    return bill
+      ? { age: null, due: { text: `Overdue · ${formatDay(dueDate)}`, tone: "overdue" } }
+      : { age, due: { text: "Overdue", tone: "overdue" } };
+  }
+  const tone = dueDate === today || dueDate === addDays(today, 1) ? "soon" : "later";
+  const day = dueDate === today ? "today" : dueDate === addDays(today, 1) ? "tomorrow" : formatDay(dueDate);
+  const time = taskTimeText(todo);
+  if (!time) return { age, due: { text: `Due ${day}`, tone } };
+  const text = dueDate === today ? time : `${day[0].toUpperCase()}${day.slice(1)} ${time.replace("Due ", "")}`;
+  return { age: todo.dueTime && todo.startTime ? null : age, due: { text, tone } };
 }

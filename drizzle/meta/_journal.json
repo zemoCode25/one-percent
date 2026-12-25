@@ -22,6 +22,13 @@
       "when": 1798134018676,
       "tag": "0002_calendar",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798228217590,
+      "tag": "0003_bills_and_repeats",
+      "breakpoints": true
     }
   ]
 }

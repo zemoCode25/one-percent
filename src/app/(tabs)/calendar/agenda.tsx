@@ -1,4 +1,4 @@
-import { Repeat } from "lucide-react";
+import { Receipt, Repeat } from "lucide-react";
 import {
   LIST_DAYS,
   dateRange,
@@ -14,8 +14,11 @@ import {
   type CalendarItem,
   type Now,
 } from "@/lib/calendar";
+import { formatMoney, isBill, isLate } from "@/lib/bills";
 import { formatDay } from "@/lib/due";
 import { EVENT_BAR, EVENT_FILL } from "@/lib/event-style";
+import { REPEAT_LABEL } from "@/lib/repeat";
+import { taskTimeText } from "@/lib/task-time";
 import type { TodayTodo } from "@/lib/todos";
 import { cn } from "@/lib/utils";
 import { TaskCheck } from "./task-check";
@@ -102,8 +105,12 @@ export function MonthView({ onPickDay, ...props }: ViewProps & { onPickDay: (dat
                     "block truncate rounded-[5px] px-1 py-0.5 text-[11px] leading-[1.25] font-bold",
                     item.kind === "event" ? EVENT_FILL[item.event.color] : "bg-card inset-ring inset-ring-hair",
                     item.kind === "task" && item.todo.done && "text-muted-2 line-through",
+                    item.kind === "task" && isLate(item.todo, now.today) && "text-destructive",
                   )}
                 >
+                  {item.kind === "task" && isBill(item.todo.category) && (
+                    <Receipt className="mr-0.5 inline size-[10px] align-[-1px]" strokeWidth={2.4} aria-hidden />
+                  )}
                   {item.title}
                 </span>
               ))}
@@ -162,6 +169,7 @@ function DayAgenda({ data, date, now, onOpen, onToggleTask }: ViewProps) {
 function AgendaRow({ item, now, onOpen, onToggleTask }: Pick<ViewProps, "now" | "onOpen" | "onToggleTask"> & { item: CalendarItem }) {
   const phase = itemPhase(item, now);
   const done = item.kind === "task" && item.todo.done;
+  const late = item.kind === "task" && isLate(item.todo, now.today);
   const range = item.start === null ? "All day" : formatTimeRange(item.start, item.end);
 
   let bar: string;
@@ -175,14 +183,31 @@ function AgendaRow({ item, now, onOpen, onToggleTask }: Pick<ViewProps, "now" | 
           <>
             <span aria-hidden>·</span>
             <Repeat className="size-3" strokeWidth={2} aria-hidden />
-            {item.event.repeat}
+            {REPEAT_LABEL[item.event.repeat]}
           </>
         )}
       </>
     );
   } else if (item.kind === "task") {
     bar = "bg-card inset-ring-[1.5px] inset-ring-ring-border";
-    sub = "Task";
+    const { todo } = item;
+    const bill = isBill(todo.category);
+    const what = !bill ? "Task" : todo.done ? "Paid" : late ? "Overdue" : "Bill";
+    sub = (
+      <>
+        {bill && <Receipt className="size-3 flex-none" strokeWidth={2} aria-hidden />}
+        <span className="truncate">
+          {[what, bill && todo.amount !== null && formatMoney(todo.amount), taskTimeText(todo)].filter(Boolean).join(" · ")}
+        </span>
+        {todo.series && (
+          <>
+            <span aria-hidden>·</span>
+            <Repeat className="size-3 flex-none" strokeWidth={2} aria-hidden />
+            {REPEAT_LABEL[todo.series.repeat]}
+          </>
+        )}
+      </>
+    );
   } else if (item.kind === "split") {
     bar = item.done ? "bg-lime" : "bg-card inset-ring-[1.5px] inset-ring-green";
     sub = item.done ? "Workout done" : "Scheduled workout";
@@ -213,7 +238,12 @@ function AgendaRow({ item, now, onOpen, onToggleTask }: Pick<ViewProps, "now" | 
           >
             {item.title}
           </b>
-          <span className="mt-0.5 flex items-center gap-1 text-[13px] font-medium text-muted-foreground">{sub}</span>
+          <span
+            className={cn(
+              "mt-0.5 flex min-w-0 items-center gap-1 text-[13px] font-medium whitespace-nowrap",
+              late ? "text-destructive" : "text-muted-foreground",
+            )}
+          >{sub}</span>
         </span>
       </button>
       {item.kind === "task" && <TaskCheck todo={item.todo} onToggle={onToggleTask} size="md" className="-mr-2 w-11" />}

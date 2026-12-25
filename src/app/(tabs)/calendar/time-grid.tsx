@@ -15,7 +15,9 @@ import {
   type Now,
   type Placed,
 } from "@/lib/calendar";
+import { formatMoney, isBill, isLate } from "@/lib/bills";
 import { EVENT_FILL } from "@/lib/event-style";
+import { taskTimeText } from "@/lib/task-time";
 import type { TodayTodo } from "@/lib/todos";
 import { SPLIT_LABEL } from "@/lib/training";
 import { cn } from "@/lib/utils";
@@ -81,7 +83,7 @@ export function TimeGrid({
             {items.map(({ allDay }, i) => (
               <ul key={days[i]} className="flex min-h-8 min-w-0 flex-col gap-1">
                 {allDay.map((item) => (
-                  <AllDayChip key={item.key} item={item} short={!single} {...handlers} />
+                  <AllDayChip key={item.key} item={item} today={now.today} short={!single} {...handlers} />
                 ))}
               </ul>
             ))}
@@ -149,11 +151,19 @@ export function TimeGrid({
   );
 }
 
-function AllDayChip({ item, short, onOpen, onToggleTask }: ItemHandlers & { item: CalendarItem; short: boolean }) {
+function AllDayChip({
+  item,
+  today,
+  short,
+  onOpen,
+  onToggleTask,
+}: ItemHandlers & { item: CalendarItem; today: string; short: boolean }) {
   const isTask = item.kind === "task";
   const isSplit = item.kind === "split";
   const rest = isSplit && item.split === null;
   const done = (isTask && item.todo.done) || (isSplit && item.done);
+  const late = isTask && isLate(item.todo, today);
+  const cost = isTask && !short && isBill(item.todo.category) ? item.todo.amount : null;
   const label = isSplit
     ? item.split === null
       ? "Rest"
@@ -182,7 +192,14 @@ function AllDayChip({ item, short, onOpen, onToggleTask }: ItemHandlers & { item
         className={cn("flex min-w-0 flex-1 items-center gap-[5px] pr-2 text-left", isTask ? "pl-0.5" : "pl-2")}
       >
         {isSplit && !rest && <Dumbbell className="size-3.5 flex-none" strokeWidth={2} aria-hidden />}
-        <span className={cn("truncate", isTask && done && "text-muted-2 line-through")}>{label}</span>
+        <span className={cn("min-w-0 flex-1 truncate", late && "text-destructive", isTask && done && "text-muted-2 line-through")}>
+          {label}
+        </span>
+        {cost !== null && (
+          <span className={cn("flex-none tabular-nums", late && "text-destructive", done && "text-muted-2")}>
+            {formatMoney(cost)}
+          </span>
+        )}
       </button>
     </li>
   );
@@ -196,7 +213,7 @@ function TimedBox({ box, now, onOpen, onToggleTask }: ItemHandlers & { box: Plac
   const isWork = item.kind === "work";
   const done = isTask && item.todo.done;
   const time = isTask
-    ? `Due ${formatMinutes(item.start)}`
+    ? (taskTimeText(item.todo) ?? "Task")
     : isWork && item.session.active
       ? "In progress"
       : isWork

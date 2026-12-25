@@ -1,7 +1,8 @@
 // Validation for calendar events coming from forms (Server Actions receive
 // untrusted FormData). Pure, so it can be tested without a database.
-import { EVENT_COLORS, REPEATS, toHM, type CalendarEvent, type EventColor, type EventRepeat } from "./calendar";
+import { EVENT_COLORS, toHM, type CalendarEvent, type EventColor } from "./calendar";
 import { isRealDate } from "./day";
+import { isRepeat } from "./repeat";
 import { LIMITS, isTime, type Parsed } from "./todo-input";
 
 export type EventInput = Omit<CalendarEvent, "id">;
@@ -23,7 +24,7 @@ export function parseEventInput(form: FormData): Parsed<EventInput> {
   if (start && toHM(end) <= toHM(start)) return { ok: false, error: "The end has to be after the start." };
 
   const repeat = text(form.get("repeat")) || "none";
-  if (!(REPEATS as readonly string[]).includes(repeat)) return { ok: false, error: "Pick none, daily or weekly." };
+  if (!isRepeat(repeat)) return { ok: false, error: "Pick how often it repeats." };
 
   const color = text(form.get("color")) || "sage";
   if (!(EVENT_COLORS as readonly string[]).includes(color)) return { ok: false, error: "Pick one of the colors." };
@@ -39,7 +40,7 @@ export function parseEventInput(form: FormData): Parsed<EventInput> {
       date,
       startTime: start ? toHM(start) : null,
       endTime: end ? toHM(end) : null,
-      repeat: repeat as EventRepeat,
+      repeat,
       color: color as EventColor,
     },
   };

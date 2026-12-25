@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { formatTimeRange, relativeDay, toMinutes, type CalendarEvent, type CalendarItem, type Now } from "@/lib/calendar";
 import { EVENT_FILL } from "@/lib/event-style";
+import { REPEAT_TEXT } from "@/lib/repeat";
 import { cn } from "@/lib/utils";
 import { startSession } from "../train/session-actions";
 import { deleteEvent } from "./event-actions";
@@ -131,7 +132,7 @@ function EventDetails({
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deleting, startDelete] = useTransition();
-  const repeats = event.repeat !== "none";
+  const repeats = event.repeat === "none" ? null : REPEAT_TEXT[event.repeat];
 
   // The delete button arms for a few seconds, then disarms.
   useEffect(() => {
@@ -161,7 +162,7 @@ function EventDetails({
     <>
       <div className="min-h-0 overflow-y-auto px-gutter">
         <SheetHead
-          kind={repeats ? `Event · repeats ${event.repeat}` : "Event"}
+          kind={repeats ? `Event · repeats ${repeats}` : "Event"}
           title={event.title}
           description="Event details, with edit and delete."
           swatch={EVENT_FILL[event.color]}
@@ -173,7 +174,7 @@ function EventDetails({
               ? formatTimeRange(toMinutes(event.startTime), toMinutes(event.endTime))
               : "All day"}
           </Row>
-          {repeats && <Row icon={<Repeat />}>Repeats {event.repeat}. Edits apply to every occurrence.</Row>}
+          {repeats && <Row icon={<Repeat />}>Repeats {repeats}. Edits apply to every occurrence.</Row>}
           {event.notes && <Row icon={<NotebookPen />}>{event.notes}</Row>}
         </ul>
         {error && (
