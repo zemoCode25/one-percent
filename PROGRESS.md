@@ -57,13 +57,17 @@ long-lived decisions and ruled-out ideas live in
     deployed (`6df5932`): a task finished in its own sheet still shows as done
     past midnight, a 23:30 event gets its full hour back when moved, and a
     missing `APP_TIMEZONE` no longer breaks the build or hides the tab bar.
-- **Phase 10 — Accounts (Google sign-in):** planned in
-  [docs/roadmap.md](docs/roadmap.md); prototype screens built on
-  `feat/multi-user` (worktree `../onepercent-multi-user`, off `main`).
-  Waiting for the owner to approve the design. No app code or database change
-  yet. `feat/bills-timeframes` edits the same `design/` files.
+- **Phase 10 — Accounts (Google sign-in):** prototype and plan built on
+  `feat/multi-user`, merged to `main` at the owner's request (2026-12-26). No
+  app code or database change yet: the app still uses `APP_PASSWORD`. Worktree:
+  `../onepercent-multi-user`. Needs the two Gmail addresses, a Google OAuth
+  client, and its own Neon branch before 10.1.
 - **Phase 8B — Push reminders:** **skipped** by the owner (2026-12-25). The plan
   stays in [docs/roadmap.md](docs/roadmap.md); don't start it without asking.
+
+- **Phase 9 — Task timeframes, bills, more repeats:** prototype built on
+  `feat/bills-timeframes`, merged to `main` at the owner's request (2026-12-26).
+  No app code or database change yet; the app build (9.1 onward) is next.
 
 > **⏰ Reminder for the owner (from 2026-12-20): confirm the install check**
 > (Add to Home Screen, opens full-screen, tab bar clear of the bottom edge)
@@ -71,7 +75,8 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** none; `feat/calendar`, `fix/calendar-review` and
+- **Branch:** `feat/bills-timeframes` (Phase 9) and `feat/multi-user` (Phase 10),
+  prototypes and plans merged. `feat/calendar`, `fix/calendar-review` and
   `fix/calendar-review-followup` are merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
   (migrated through `0002_calendar` and seeded).
@@ -103,6 +108,8 @@ long-lived decisions and ruled-out ideas live in
 
 ## Next steps
 
+0. **Phase 9.1:** build the data layer once the owner says go (Phase 10, on
+   `feat/multi-user`, should pull `main` before its own migration).
 1. **Owner: Phase 2 install check** — Add to Home Screen on Android or iPhone,
    verify standalone launch and bottom tab-bar clearance, then confirm Phase 2
    done.

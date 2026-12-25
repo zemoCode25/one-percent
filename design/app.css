@@ -279,7 +279,8 @@ button.eyebrow svg{width:14px;height:14px}
 .stepper b{width:84px;text-align:center;font-size:30px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .stepper b small{font-size:14px;font-weight:700;color:var(--muted);margin-left:2px;letter-spacing:0}
 .fields{display:grid;gap:var(--s-3);margin-top:var(--s-4)}
-.fields.two{grid-template-columns:1fr 1fr}
+.fields.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:359px){.fields.two .input{padding:0 10px}.fields.two .input input{font-size:16px}}
 .input{display:flex;align-items:center;background:var(--field);border-radius:var(--r-field);height:52px;padding:0 var(--s-4);margin-top:var(--s-2)}
 .input input{flex:1;min-width:0;border:0;background:none;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
 .input span{font-size:14px;color:var(--muted);font-weight:600}
@@ -749,3 +750,25 @@ button.streak::before{content:"";position:absolute;inset:0;z-index:-1;pointer-ev
 .ex-select select{-webkit-appearance:none;appearance:none;width:100%;height:48px;padding:0 44px 0 var(--s-4);border:1px solid var(--hair);border-radius:var(--r-field);background:#fff;font:inherit;font-size:16px;font-weight:700;letter-spacing:-.01em;color:var(--green);cursor:pointer}
 .ex-select select:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .ex-select svg{position:absolute;right:var(--s-4);top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--green-soft);pointer-events:none}
+
+/* Bills: tasks in the Bills category, with an amount */
+.tt-r{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-3);min-width:0}
+.tt-r .tt{min-width:0}
+.bill-amt{flex:none;font-size:15px;font-weight:700;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+.todo.done .bill-amt,.bill-big.done{color:var(--muted-2)}
+.bill-big{margin-top:2px;font-size:32px;font-weight:800;letter-spacing:-.035em;line-height:1.1;font-variant-numeric:tabular-nums}
+.te-bill{margin-top:6px;font-size:14px;font-weight:600;color:var(--muted)}
+.te-bill.over{color:var(--danger)}
+.te-bill span{font-weight:500;color:var(--muted)}
+.amt{display:block;margin-top:var(--s-4)}
+.adc.task em{margin-left:auto;font-style:normal;font-variant-numeric:tabular-nums}
+.adc.task.over,.ag-r.over .ag-m span,.mb.over{color:var(--danger)}
+.mb svg{width:9px;height:9px;margin-right:2px;vertical-align:-1px}
+/* Task time: Due at + Timeframe */
+.f-hint{margin-top:var(--s-3);font-size:14px;font-weight:500;color:var(--muted)}
+.te-f .chips{margin-top:var(--s-3)}
+.chips+.te-times{margin-bottom:var(--s-3)}
+.te-times{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-3);margin-top:var(--s-3)}
+.te-times label span{display:block;margin-bottom:4px;font-size:13px;font-weight:600;color:var(--muted)}
+.evb-cb.rep{border:0;background:none;color:var(--muted)}
+.evb-cb.rep svg{width:12px;height:12px}

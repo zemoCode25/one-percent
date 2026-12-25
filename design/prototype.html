@@ -439,6 +439,15 @@
           <button class="nav-b" data-go="newEvent">
             <span class="n">11</span>New event sheet
           </button>
+          <button class="nav-b" data-go="newTask">
+            <span class="n">11</span>New task<span class="sub">due + timeframe</span>
+          </button>
+          <button class="nav-b" data-go="newBill">
+            <span class="n">15</span>New task · Bills category
+          </button>
+          <button class="nav-b" data-go="billDetail">
+            <span class="n">15</span>Bill details
+          </button>
           <button class="sw-row" data-toggle="calMini">
             Workout running (mini bar)<span class="sw-t js-calmini"></span>
           </button>
@@ -579,7 +588,9 @@
         }[s.cal.view];
         const cur =
           s.overlay === "task"
-            ? "taskDetail"
+            ? s.te.cat === "Bills"
+              ? "billDetail"
+              : "taskDetail"
             : s.overlay === "addTodo"
             ? "addTodo"
             : s.overlay === "settings"
@@ -587,7 +598,7 @@
               : s.overlay === "trainElse"
                 ? "trainElse"
                 : s.overlay === "event"
-                  ? "newEvent"
+                  ? s.ev.kind === "event" ? "newEvent" : s.ev.cat === "Bills" ? "newBill" : "newTask"
                   : s.screen === "calendar"
                     ? calKey
                     : s.screen === "login"
@@ -696,6 +707,19 @@
           A.open(inst, "event");
           inst.focus = ".js-evtitle";
         },
+        newTask(s) {
+          GO.newEvent(s);
+          A.evKind(inst, "task");
+        },
+        newBill(s) {
+          GO.newTask(s);
+          A.evCat(inst, "Bills");
+        },
+        billDetail(s) {
+          A.tab(inst, "today");
+          const b = todayRows(s).find(isBill);
+          if (b) A.taskOpen(inst, `${b.id}:${b.day}`);
+        },
         nextReminder(s) {
           inst.sticky = false;
           s.remUI = true;
@@ -755,20 +779,20 @@
               s.events = [...s.eventsKept.events, ...s.events];
               s.todos.forEach((t) => {
                 const d = s.eventsKept.due[t.id];
-                if (d) [t.day, t.time] = d;
+                if (d) [t.day, t.time, t.from, t.to] = d;
               });
               s.eventsKept = null;
             } else {
               s.eventsKept = {
                 events: s.events,
                 due: Object.fromEntries(
-                  s.todos.map((t) => [t.id, [t.day, t.time]]),
+                  s.todos.map((t) => [t.id, [t.day, t.time, t.from, t.to]]),
                 ),
               };
               s.events = [];
               s.todos.forEach((t) => {
                 t.day = undefined;
-                t.time = null;
+                t.time = t.from = t.to = null;
               });
             }
           }

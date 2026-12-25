@@ -331,10 +331,12 @@ still shows while a session runs.
   grid; with a session running, the grid scrolls clear of the mini bar.
 
 ### 11 · New event / task sheet
-- Large title input. Event/Task toggle (white thumb). Date chips (Today,
-  Tomorrow, a date picker). An "All day" / "No specific time" switch. Start
-  and end time wells. Reminder chips that can be combined (At start, 5 min,
-  10 min, 30 min, 1 hr, 1 day). Repeat (None/Daily/Weekly). Color swatches,
+- Large title input. Event/Task toggle (white thumb). Tasks
+  show the category chips (Work, Personal, Health, Admin, Bills, custom). Date chips (Today,
+  Tomorrow, a date picker). Events: an "All day" switch, then start and end
+  time wells. Tasks: see **Task time** below. Reminder chips that can be combined (At start, 5 min,
+  10 min, 30 min, 1 hr, 1 day). Repeat chips (None/Daily/Weekly/
+  Bi-weekly/Monthly/Yearly; events and tasks). Color swatches,
   where the selected one gets a deep-green ring. Notes. A primary save button
   in a fixed footer, disabled until there's a title and the end is after the
   start. If saving fails, the sheet stays open with the message above the
@@ -345,8 +347,41 @@ still shows while a session runs.
   (the prototype's "Show reminders" switch).
 - A task created here is saved as a `todo` with `due_date` (+ `due_time`), so
   it also appears in the Today list.
+- **Task time**: two chips that switch on independently, **Due at** (one time)
+  and **Timeframe** (from, to). Both, either or neither ("Any time that
+  day"). Both are on the task's own day. Turning one on fills it from the
+  other: due when the timeframe ends, or an hour that ends when it's due.
+  A due time before the end of the timeframe is refused.
+- **Repeating tasks**: a daily task at a set time is Repeat "Daily" plus Due
+  at or Timeframe. Each turn has its own checkbox and counts once for its day.
+  Today shows one row per task, the latest turn; a missed turn is replaced by
+  the next one, never piled up (bills do pile up). The calendar shows done
+  turns on past days and the turns to come, which can't be ticked early.
+  Edits apply to every turn still to do; deleting keeps the done ones.
+- With a timeframe the calendar box has its real length; with only a due time
+  it's drawn as 30 minutes. With both there's one box: "11:30–12:15 · due
+  18:00". Up next reads "Now" inside the timeframe, then counts down to the
+  due time; "Overdue" only once both have passed.
 - Editing a repeating event changes **all** occurrences. Google's choice of
   this one / this and following / all is deferred.
+
+### 15 · Bills
+- A **task category**, not a type of its own (owner, 2026-12-26). Picking
+  **Bills** in any task sheet reveals an optional **Amount** under the chips.
+  It also suggests a monthly repeat, today as the due date and no set time;
+  picking another category takes those back unless they were changed.
+- **Today**: bills sit in the task list with the amount beside the title. A
+  repeating bill appears 3 days early and stays as "Overdue · Thu 4 Sep" until
+  paid. Unlike other repeating tasks, each missed due date keeps its own row.
+- Paying counts as a completed task (streak, goals). Repeating bills due today
+  or overdue count in today's percentage; early ones only once paid.
+- **Calendar**: every due date, with a receipt icon in Month and List; red
+  when overdue. A bill can be ticked before its due date.
+- **Details** (the task sheet): amount under the title, the due date, what was
+  last paid, Mark as paid. Edits never change paid ones, and deleting keeps
+  them on earlier days.
+- Monthly and yearly repeats on the 29th–31st use the last day of shorter
+  months.
 
 ### 12 · Notifications
 - **Permission**: the first time you save something with a reminder, the
