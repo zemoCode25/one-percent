@@ -94,7 +94,12 @@ const SEED_KG=Object.fromEntries(EX.map(e=>[e.id,e.target.kg]));
 const ME={name:'Alex Rivera',email:'alex@example.com'};   // the signed-in Google account
 const SPLIT={upper:'Upper',lower:'Lower'};
 const SECTION={push:'Push',pull:'Pull',other:'Other',added:'Added'};
-const defaultProgram=()=>Object.fromEntries(Object.keys({upper:1,lower:1}).map(k=>[k,EX.filter(e=>e.group===k).map(e=>e.id)]));
+const defaultProgram=()=>Object.fromEntries(Object.keys({upper:1,lower:1}).map(k=>[k,EX.filter(e=>e.group===k&&!e.custom).map(e=>e.id)]));
+// Exercises the user created. Kept in the state (s.custom) and registered again on load.
+const slugOf=n=>n.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'');
+function registerEx(e){if(!EXM[e.id]){EX.push(e);EXM[e.id]=e}}
+const WEIGHT_STEPS=[0.5,1,1.25,2,2.5,5];
+const newExErr=n=>{const id=slugOf(n.name);return id&&EXM[id]?`You already have ${EXM[id].name}.`:''};
 // Heading for an exercise in a split's list: its Push/Pull section, "Other" if it comes
 // from the other split's library, "Added" if it was added for today only.
 const secOf=(id,split,todayAdded)=>todayAdded?'added':EXM[id].group!==split?'other':EXM[id].section;
@@ -491,7 +496,7 @@ function tasksTrendCard(){
       <div class="axis"><span>8 Aug</span><span>22 Aug</span><span>6 Sep</span></div>
     </div>`;
 }
-const EX_GROUPS=[
+const exGroups=()=>[
   ['Upper · Push',EX.filter(e=>e.group==='upper'&&e.section==='push')],
   ['Upper · Pull',EX.filter(e=>e.group==='upper'&&e.section==='pull')],
   ['Lower',EX.filter(e=>e.group==='lower')],
@@ -503,7 +508,7 @@ function progressionCard(s){
   const best=Math.max(...pv), bestDisp=s.unit==='kg'?best:Math.round(best*2.20462);
   return `<div class="card pcard">
       <h2 class="ic-h">${ic('trending',2)}Progression</h2>
-      <label class="ex-select"><select data-in="progEx" aria-label="Exercise">${EX_GROUPS.map(([label,list])=>`<optgroup label="${label}">${list.map(e=>`<option value="${e.id}" ${e.id===s.progEx?'selected':''}>${e.name}</option>`).join('')}</optgroup>`).join('')}</select>${ic('down',2.2)}</label>
+      <label class="ex-select"><select data-in="progEx" aria-label="Exercise">${exGroups().map(([label,list])=>`<optgroup label="${label}">${list.map(e=>`<option value="${e.id}" ${e.id===s.progEx?'selected':''}>${e.name}</option>`).join('')}</optgroup>`).join('')}</select>${ic('down',2.2)}</label>
       <div class="prog-stat"><b>${bestDisp}</b><span>best · ${s.unit}</span></div>
       <svg viewBox="0 0 ${W} 120" width="100%" style="display:block;margin-top:8px;overflow:visible">
         ${[20,65,110].map(y=>`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--hair)" stroke-dasharray="3 4"/>`).join('')}
@@ -676,10 +681,28 @@ function overlayHTML(inst){
     const forProg=s.addFor==='program';
     const have=new Set(forProg?s.program[s.progSplit]:s.session?s.session.items.map(i=>i.id):(s.plan?s.plan.ids:[]));
     const rest=EX.filter(e=>!have.has(e.id));
+    const make=`<button class="add-ex" data-a="newEx">${ic('plus',2.2)}Create new exercise</button>`;
     body=`<div class="grab"></div>
       <div class="rb"><h2 class="sheet-t">${forProg?`Add to ${SPLIT[s.progSplit]}`:'Add exercise'}</h2><button class="x-btn" data-a="close" aria-label="Close">${ic('x',2.4)}</button></div>
       <p class="sheet-sub" style="margin-bottom:6px">${forProg?`Added to every future ${SPLIT[s.progSplit]} day.`:s.session?'Added to this session.':'Added for today only.'}</p>
+      ${make}
       ${rest.length?['upper','lower'].map(g=>{const l=rest.filter(e=>e.group===g);return l.length?`<div class="eyebrow grp-h">${SPLIT[g]}</div>`+l.map(e=>`<button class="ex-pick" data-a="addEx" data-x="${e.id}"><div>${e.name}<br><span>Target ${tgtTxt(e,s.unit)}</span></div>${ic('plus',2.2)}</button>`).join(''):''}).join(''):'<p class="sheet-sub">Every exercise is already in this session.</p>'}`;
+  }
+  if(s.overlay==='newExercise'){
+    const n=s.nx, forProg=s.addFor==='program', err=newExErr(n);
+    const row=(label,k,val,cls='')=>`<div class="goal-row"><span>${label}</span><div class="mini-step"><button data-a="nx" data-x="${k}" data-d="-1" aria-label="Less ${label.toLowerCase()}">${ic('minus',2.4)}</button><b class="${cls}">${val}</b><button data-a="nx" data-x="${k}" data-d="1" aria-label="More ${label.toLowerCase()}">${ic('plus',2.4)}</button></div></div>`;
+    const seg=(label,k,opts,v)=>`<div class="eyebrow" style="margin:20px 0 8px">${label}</div><div class="seg sm" role="radiogroup" aria-label="${label}">${opts.map(([x,t])=>`<button class="${v===x?'on':''}" role="radio" aria-checked="${v===x}" data-a="nxSet" data-x="${k}" data-d="${x}">${t}</button>`).join('')}</div>`;
+    body=`<div class="grab"></div>
+      <div class="rb"><h2 class="sheet-t">New exercise</h2><button class="x-btn" data-a="close" aria-label="Back">${ic('x',2.4)}</button></div>
+      <p class="sheet-sub" style="margin-bottom:12px">Saved to your exercises and added to ${forProg?`every future ${SPLIT[s.progSplit]} day`:s.session?'this session':"today's plan"}.</p>
+      <input class="soft-in" data-in="nx.name" aria-label="Exercise name" placeholder="Exercise name" maxlength="40" autocomplete="off" value="${esc(n.name)}">
+      <p class="f-err js-nxerr" role="alert" ${err?'':'hidden'}>${esc(err)}</p>
+      ${seg('Split','group',Object.entries(SPLIT),n.group)}
+      ${n.group==='upper'?seg('Section','section',[['push','Push'],['pull','Pull']],n.section):''}
+      <div class="eyebrow" style="margin:20px 0 0">Target</div>
+      ${row('Sets','sets',n.sets)}${row('Reps','reps',n.reps)}${row('Weight','kg',n.kg?fmtW(n.kg,s.unit):'Not set','tg-val')}${row('Rest','rest',fmtTime(n.rest*1000),'rest-val')}
+      ${seg('Weight step (kg)','step',WEIGHT_STEPS.map(v=>[v,v]),n.step)}
+      <button class="btn primary block js-nxsave" style="margin-top:20px" data-a="nxSave" ${slugOf(n.name)&&!err?'':'disabled'}>Create and add</button>`;
   }
   return `<div class="ov-wrap ${inst.anim?'anim':''}"><div class="backdrop" data-a="close"></div><div class="sheet" role="dialog" aria-modal="true">${body}</div></div>`;
 }
@@ -821,7 +844,7 @@ const A={
   signOut(i){const s=i.state;s.authErr=null;s.backs=[];A.tab(i,'login');toast(i,'Signed out','signOut() → auth_sessions row deleted')},
   // A first sign-in gets the starter program with no weights.
   newUser(i,on){
-    EX.forEach(e=>{e.target={...e.target,kg:on?0:SEED_KG[e.id]}});
+    EX.forEach(e=>{e.target={...e.target,kg:on?0:SEED_KG[e.id]??e.target.kg}});
     i.state.targets=on?Object.fromEntries(EX.map(e=>[e.id,e.target])):null;
     i.state.newUser=on;
   },
@@ -906,6 +929,26 @@ const A={
     if(se){se.items.push({id:x,sets:[],draft:draftFrom(ex)});se.open=x;return}
     const p=s.plan;p.ids.push(x);p.added.push(x);p.dirty=true;
     toast(i,`${ex.name} added for today`,'session_exercises (today only)');
+  },
+  newEx(i){
+    const s=i.state, group=s.addFor==='program'?s.progSplit:s.session?s.session.split:s.plan.split;
+    s.nx={name:'',group,section:'push',sets:2,reps:8,kg:0,step:2.5,rest:REST_MIN*60};
+    A.pushOv(i,'newExercise');
+  },
+  nx(i,x,d){
+    const n=i.state.nx;d=+d;
+    if(x==='kg') n.kg=Math.min(500,Math.max(0,+(n.kg+n.step*d).toFixed(2)));
+    else if(x==='rest') n.rest=clampRest(n.rest+d*REST_STEP);
+    else n[x]=Math.min(x==='sets'?10:50,Math.max(1,n[x]+d));
+  },
+  nxSet(i,x,d){i.state.nx[x]=x==='step'?+d:d},
+  nxSave(i){
+    const s=i.state,n=s.nx,id=slugOf(n.name);if(!id||newExErr(n))return;
+    // The prototype prints names straight into its HTML.
+    const e={id,name:n.name.trim().replace(/[<>&"]/g,''),group:n.group,section:n.group==='upper'?n.section:null,target:T(n.sets,n.reps,n.kg),step:n.step,rest:n.rest/60,weight:true,custom:true};
+    registerEx(e);(s.custom||(s.custom=[])).push(e);
+    A.close(i);A.addEx(i,id);           // back to the picker, then add it like any other
+    toast(i,`${e.name} created and added`,'createExercise() → exercises');
   },
   planEdit(i){const p=i.state.plan;p.edit=!p.edit},
   planMove(i,x,d){const p=i.state.plan,a=p.ids,k=a.indexOf(x),j=k+ +d;if(j<0||j>=a.length)return;[a[k],a[j]]=[a[j],a[k]];p.dirty=true},
@@ -1007,6 +1050,7 @@ function mount(el){
   const key=el.dataset.frame;
   const restored=window.restoreAppState&&window.restoreAppState(key);
   const inst={el,key,state:restored||initState(key),keepScroll:false,calAnchor:true};
+  (inst.state.custom||[]).forEach(registerEx);
   if(!inst.state.program) inst.state.program=defaultProgram(); // states saved before programs existed
   if(inst.state.screen==='progress') inst.state.screen='trainProgress'; // the Progress tab was removed
   { // states saved before bills were tasks
@@ -1106,6 +1150,11 @@ function mount(el){
       if(!['due','time','from','to'].includes(p)) teSync(el,s);
       return;
     }
+    if(k==='nx.name'){
+      s.nx.name=v;const err=newExErr(s.nx),b=el.querySelector('.js-nxsave'),x=el.querySelector('.js-nxerr');
+      if(b)b.disabled=!slugOf(v)||!!err;if(x){x.hidden=!err;x.textContent=err}
+      return;
+    }
     if(k==='title'){s.nt.title=v;const btn=el.querySelector('.js-add');if(btn)btn.disabled=!v.trim();return}
     if(k==='due'){s.nt.due=v;s.nt.dueTouched=true;return}
     if(k==='notes'){s.nt.notes=v;return}
@@ -1114,6 +1163,7 @@ function mount(el){
   });
   el.addEventListener('keydown',e=>{
     if(e.key==='Enter'&&e.target.dataset.in==='title'){A.addTodo(inst);render(inst)}
+    if(e.key==='Enter'&&e.target.dataset.in==='nx.name') e.target.blur();
     if(e.key==='Enter'&&e.target.dataset.in==='ev.title'){A.evSave(inst);render(inst)}
     if(e.key==='Enter'&&e.target.dataset.in==='te.title'){e.preventDefault();e.target.blur()}
     if(e.key==='Enter'&&e.target.dataset.in==='te.cat'){e.preventDefault();inst.state.te.customOpen=false;render(inst)}
