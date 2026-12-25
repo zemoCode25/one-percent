@@ -456,6 +456,7 @@ export function TrainIdle({
           existingIds={new Set(plan.map((p) => p.exerciseId))}
           exercises={exercises}
           unit={unit}
+          split={scheduledSplit}
           description="Added for today only."
           emptyMessage="Every exercise is already in today's plan."
           pending={savingPlan}

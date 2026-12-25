@@ -1,20 +1,29 @@
 "use server";
 
-// Settings writes (DESIGN.md §6): the weekly schedule, programs, exercise
-// targets, goals and the kg/lb preference. Like the todo actions, every one
+// Settings writes (DESIGN.md §6): the weekly schedule, programs, new exercises,
+// exercise targets, goals and the kg/lb preference. Like the todo actions, every one
 // checks the session and validates its input (a Server Action is a public
 // endpoint), and a database failure comes back as a result instead of a
 // throw that would replace the screen with the error boundary.
-import { and, eq, gte, ne, sql } from "drizzle-orm";
+import { and, count, eq, gte, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { dailyActivity, exercises, goals, programExercises, users, workoutSchedule, workoutSessions } from "@/db/schema";
 import { dayOfWeek, localDate } from "@/lib/day";
 import { requireAuth } from "@/lib/session";
-import { parseGoals, parseProgram, parseRestTimes, parseSchedule, parseTarget } from "@/lib/training";
+import {
+  MAX_EXERCISES,
+  parseGoals,
+  parseNewExercise,
+  parseProgram,
+  parseRestTimes,
+  parseSchedule,
+  parseTarget,
+} from "@/lib/training";
 import { ownsExercises } from "@/lib/training-reads";
 
 export type SettingsResult = { ok: true } | { ok: false; error: string };
+export type CreateExerciseResult = { ok: true; id: number } | { ok: false; error: string };
 
 const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
 
@@ -104,6 +113,47 @@ export async function updateProgram(split: unknown, exerciseIds: unknown): Promi
     if (known) await db.batch([clear, insert]);
   });
   return result.ok && !known ? { ok: false, error: "That list isn't valid." } : result;
+}
+
+/**
+ * Adds an exercise to the user's own library and returns its id. It isn't in
+ * any program or plan yet: the picker that opened the form adds it, the same
+ * way as an exercise that already existed.
+ */
+export async function createExercise(input: unknown): Promise<CreateExerciseResult> {
+  const user = await requireAuth();
+  const parsed = parseNewExercise(input);
+  if (!parsed) return { ok: false, error: "That exercise isn't valid." };
+  const db = getDb();
+  let full = false;
+  let id: number | undefined;
+  const result = await write("new exercise", async () => {
+    const [{ n }] = await db.select({ n: count() }).from(exercises).where(eq(exercises.userId, user.id));
+    full = n >= MAX_EXERCISES;
+    if (full) return;
+    const rows = await db
+      .insert(exercises)
+      .values({
+        userId: user.id,
+        name: parsed.name,
+        slug: parsed.slug,
+        group: parsed.group,
+        section: parsed.section,
+        targetSets: parsed.sets,
+        targetReps: parsed.reps,
+        targetWeightKg: parsed.kg,
+        weightStepKg: parsed.stepKg,
+        defaultRestSeconds: parsed.restSeconds,
+        sortOrder: sql`(select coalesce(max(${exercises.sortOrder}), 0) + 1 from ${exercises} where ${eq(exercises.userId, user.id)})`,
+      })
+      .onConflictDoNothing({ target: [exercises.userId, exercises.slug] })
+      .returning({ id: exercises.id });
+    id = rows[0]?.id;
+  });
+  if (!result.ok) return result;
+  if (full) return { ok: false, error: `You can have up to ${MAX_EXERCISES} exercises.` };
+  if (id === undefined) return { ok: false, error: `You already have an exercise called ${parsed.name}.` };
+  return { ok: true, id };
 }
 
 /**

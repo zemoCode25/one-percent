@@ -175,6 +175,11 @@ still shows while a session runs.
     "Skipped today"; the button turns to + to restore.
   - Dashed **Add exercise** below the card adds for today only ("· today
     only" on the row).
+  - **New exercise** form, from "Create new exercise" at the top of every add
+    list: name, Split, Section (Push / Pull, upper only), Sets, Reps, Weight
+    (may stay empty), Rest (15-second steps) and Weight step. Starts on the
+    split it was opened from, at 2 × 8 and 2:00. "Create and add" saves it and
+    adds it to that list; ✕ goes back to the list.
   - The lede counts what will run: "6 exercises queued · 1 skipped".
     Start Session runs the plan in its order, without skipped rows.
 - **This week** row: tint = done, dashed = missed, deep green = today,
@@ -228,7 +233,7 @@ still shows while a session runs.
   green, rest days are outlined. Legend: Less → More, plus Rest.
 - **Goal bar**: workouts this week.
 - **Exercise progression**: an exercise **dropdown** (native select, so phones
-  open their own picker) covering all 16 exercises, grouped Upper · Push /
+  open their own picker) covering every exercise, grouped Upper · Push /
   Upper · Pull / Lower; then the best weight and a 10-week line. It replaced
   a sideways chip scroller that cut names off (owner, 2026-12-23).
 
@@ -440,6 +445,7 @@ still shows while a session runs.
 | Edit a target          | `updateExerciseTarget` | `exercises.target_*`                     |
 | Continue with Google   | `signIn`              | first time: user + starter program        |
 | Sign out               | `signOut`             | that device's login session               |
+| Create an exercise     | `createExercise`      | `exercises`, then the list it was opened from |
 | Edit a program         | `updateProgram`       | `program_exercises`                       |
 | Start session          | `startSession`        | `workout_sessions.status` → active        |
 | Log / repeat set       | `logSet`              | `daily_activity.sets_logged`              |

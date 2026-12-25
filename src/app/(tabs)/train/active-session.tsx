@@ -770,6 +770,7 @@ export function ActiveSessionView({
         existingIds={new Set(items.map((i) => i.exerciseId))}
         exercises={exercises}
         unit={unit}
+        split={session.split}
         description="Added to this session."
         emptyMessage="Every exercise is already in this session."
         pending={addingEx}

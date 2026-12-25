@@ -255,7 +255,7 @@ export function parseLogSetInput(input: unknown): LogSetInput | null {
   if (weightKg !== null && weightKg !== undefined) {
     if (typeof weightKg !== "number" || !Number.isFinite(weightKg)) return null;
     if (weightKg < SET_LIMITS.kg[0] || weightKg > SET_LIMITS.kg[1]) return null;
-    if (Math.round(weightKg * 100) !== weightKg * 100) return null;
+    if (Math.round(weightKg * 100) / 100 !== weightKg) return null;
     parsedWeight = weightKg;
   }
 

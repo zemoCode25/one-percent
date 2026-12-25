@@ -191,6 +191,22 @@ try {
 
   await refused("rest time for A's exercise", app.settings.updateRestTimes([{ id: exB, seconds: 60 }, { id: exA2, seconds: 60 }]));
 
+  // A new exercise belongs to whoever made it; the same name is fine for someone else.
+  const fresh = { name: "Hack Squat", group: "lower", section: null, sets: 3, reps: 10, kg: 62.5, stepKg: 5, restSeconds: 90 };
+  const created = await app.settings.createExercise(fresh);
+  const [row] = await sql`select user_id, name, slug, "group", section, target_sets, target_reps, target_weight_kg::float kg, weight_step_kg::float step, default_rest_seconds rest, sort_order from exercises where id = ${created.id ?? -1}`;
+  check(
+    "B: creates an exercise with every option",
+    created.ok && JSON.stringify(Object.values(row)) === JSON.stringify([B.id, "Hack Squat", "hack-squat", "lower", null, 3, 10, 62.5, 5, 90, 3]),
+    JSON.stringify([created, row]),
+  );
+  await refused("a second exercise with the same name", app.settings.createExercise({ ...fresh, name: "hack  squat" }));
+  await refused("an exercise without a name", app.settings.createExercise({ ...fresh, name: " " }));
+  check("B: uses the new exercise in own session", (await app.session.addSessionExercise(mine.sessionId, created.id)).ok);
+  check("B: uses the new exercise in own program", (await app.settings.updateProgram("lower", [created.id])).ok);
+  check("A: can't see B's exercise", !(await app.getTrainingSetup(A)).exercises.some((e) => e.id === created.id));
+  check("A unchanged by B's new exercise", (await rowsOf(A)) === before);
+
   // A set logged by accident can be deleted, twice without harm.
   const oops = await app.session.logSet({ sessionId: mine.sessionId, exerciseId: exB, reps: 9, weightKg: 20, restSeconds: 60, toFailure: false });
   const gone = [await app.session.deleteSet(oops.set?.id), await app.session.deleteSet(oops.set?.id)];

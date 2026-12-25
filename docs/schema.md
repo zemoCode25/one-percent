@@ -79,14 +79,15 @@ workout_schedule   which split runs on each weekday (7 rows)
 
 ### `exercises`
 
-The exercise library. Seeded (16 rows). Rows are never created or deleted
-at runtime; only `target_*` and `weight_step_kg` are edited.
+Each user's exercise library: 16 seeded rows plus the ones they create
+(`createExercise`, at most 100 per user). Rows are never deleted at runtime;
+only `target_*`, `weight_step_kg` and `default_rest_seconds` are edited.
 
 | Column | Type | Null | Default | Notes |
 | ------ | ---- | ---- | ------- | ----- |
 | `id` | integer identity | no | | PK |
 | `name` | text | no | | e.g. "Pec Dec" |
-| `slug` | text | no | | unique; the seed inserts by it |
+| `slug` | text | no | | unique per user; the seed inserts by it, and it stops a created exercise repeating a name |
 | `group` | `split` | no | | home split; the default program for that split |
 | `section` | `section` | yes | | Push / Pull heading on upper days; null for lower |
 | `parent_id` | integer → `exercises.id` | yes | | variants; unused in the gym seed |

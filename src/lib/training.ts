@@ -61,8 +61,18 @@ export const REST_LIMITS = [15, 600] as const;
 export const REST_STEP = 15;
 export const GOAL_LIMITS = { workouts: [1, 14], todos: [5, 200] } as const;
 
+/** Exercises one person can have, starter ones included. */
+export const MAX_EXERCISES = 100;
+export const EXERCISE_NAME_MAX = 40;
+
 const isInt = (v: unknown, [lo, hi]: readonly [number, number]): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
+
+/** A weight that fits numeric(6,2). Not `kg * 100 % 1`: 4.35 * 100 isn't exactly 435. */
+const isKg = (v: unknown): v is number =>
+  typeof v === "number" && v >= TARGET_LIMITS.kg[0] && v <= TARGET_LIMITS.kg[1] && Math.round(v * 100) / 100 === v;
+
+const isWeightStep = (v: unknown): v is number => (WEIGHT_STEPS as readonly unknown[]).includes(v);
 
 export function isSplit(v: unknown): v is Split {
   return v === "upper" || v === "lower";
@@ -86,19 +96,47 @@ export function parseTarget(input: unknown): TargetInput | null {
   if (typeof input !== "object" || input === null) return null;
   const { id, sets, reps, kg, stepKg } = input as Record<string, unknown>;
   if (!isInt(id, [1, 2 ** 31 - 1]) || !isInt(sets, TARGET_LIMITS.sets) || !isInt(reps, TARGET_LIMITS.reps)) return null;
-  if (kg !== null) {
-    if (typeof kg !== "number" || !Number.isFinite(kg) || kg < TARGET_LIMITS.kg[0] || kg > TARGET_LIMITS.kg[1]) return null;
-    // numeric(6,2) in the database: keep two decimals.
-    if (Math.round(kg * 100) !== kg * 100) return null;
-  }
-  if (!(WEIGHT_STEPS as readonly unknown[]).includes(stepKg)) return null;
-  return { id, sets, reps, kg, stepKg: stepKg as number };
+  if ((kg !== null && !isKg(kg)) || !isWeightStep(stepKg)) return null;
+  return { id, sets, reps, kg, stepKg };
+}
+
+/** "Leg  Press" and "leg-press" are the same exercise; empty if the name has no letters or digits. */
+export function exerciseSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export type NewExercise = {
+  name: string;
+  group: Split;
+  /** Upper exercises sit under Push or Pull; lower ones have no heading. */
+  section: "push" | "pull" | null;
+  sets: number;
+  reps: number;
+  kg: number | null;
+  stepKg: number;
+  restSeconds: number;
+};
+
+export function parseNewExercise(input: unknown): (NewExercise & { slug: string }) | null {
+  if (typeof input !== "object" || input === null) return null;
+  const { name: rawName, group, section, sets, reps, kg, stepKg, restSeconds } = input as Record<string, unknown>;
+  if (typeof rawName !== "string") return null;
+  const name = rawName.trim().replace(/\s+/g, " ");
+  const slug = exerciseSlug(name);
+  if (slug === "" || name.length > EXERCISE_NAME_MAX || !isSplit(group)) return null;
+  if (group === "upper" ? section !== "push" && section !== "pull" : section !== null) return null;
+  if (!isInt(sets, TARGET_LIMITS.sets) || !isInt(reps, TARGET_LIMITS.reps) || !isInt(restSeconds, REST_LIMITS)) return null;
+  if ((kg !== null && !isKg(kg)) || !isWeightStep(stepKg)) return null;
+  return { name, slug, group, section: section as NewExercise["section"], sets, reps, kg, stepKg, restSeconds };
 }
 
 export type RestTimeInput = { id: number; seconds: number };
 
 export function parseRestTimes(input: unknown): RestTimeInput[] | null {
-  if (!Array.isArray(input) || input.length === 0 || input.length > 50) return null;
+  if (!Array.isArray(input) || input.length === 0 || input.length > MAX_EXERCISES) return null;
   const parsed: RestTimeInput[] = [];
   for (const raw of input) {
     if (typeof raw !== "object" || raw === null) return null;
