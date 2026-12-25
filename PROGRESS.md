@@ -72,7 +72,7 @@ long-lived decisions and ruled-out ideas live in
 - **Phase 11 — Cancel session and rest timer:** built on `feat/rest-timer`
   (from `feat/multi-user`), not merged or deployed. No migration. 77/77 unit
   tests, tsc, eslint, `next build` and the two-user test pass; so does a Chrome
-  run of the production build against Neon `multi-user`. Awaiting the owner's
+  run of the production build against Neon `dev`. Awaiting the owner's
   phone check.
 - **Phase 8B — Push reminders:** **skipped** by the owner (2026-12-25). The plan
   stays in [docs/roadmap.md](docs/roadmap.md); don't start it without asking.
