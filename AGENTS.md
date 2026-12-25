@@ -80,10 +80,13 @@ that can open to more people later.
   is never enough on its own; check exercise ids with `ownsExercises()`.
   "Today" uses `user.timeZone`. After changing a read or write, run
   `npm run test:isolation`.
-- **Sign-in is moving to Google (Phase 10.3).** Until then `src/proxy.ts`
-  (Next 16's name for middleware) checks `APP_PASSWORD`, and a signed-in
-  visitor is the `OWNER_EMAIL` account. Not Vercel deployment protection, which
-  interferes with the service worker and install prompt.
+- **Sign-in is Google only, through Better Auth** (`src/lib/auth.ts`).
+  `src/proxy.ts` (Next 16's name for middleware) only looks for a session
+  cookie; `requireAuth()` checks the session. The first sign-in creates the
+  account and its starter data (`src/db/starter.ts`, no weights).
+  `ALLOWED_EMAILS` limits who gets in; empty means anyone. Not Vercel
+  deployment protection, which interferes with the service worker and install
+  prompt.
 - **Manual rest entry.** Rest between sets is a typed number (minutes), not a
   live timer. Keep the set-logging screen minimal.
 - **Streak belongs to the day, not the module.** A day counts as active if the
@@ -98,7 +101,7 @@ that can open to more people later.
 Every table below has a required `user_id`, except `session_exercises` and
 `workout_sets`, which belong to their session's user. Accounts live in `users`
 (with `timezone` and `weight_unit`), `auth_sessions`, `auth_accounts` and
-`auth_verifications`, which Better Auth will use. Full column types, constraints,
+`auth_verifications`, which Better Auth uses. Full column types, constraints,
 indexes and enums are in `docs/schema.md`; keep it and this summary in step.
 
 - **`exercises`** — exercise library, seed data, 16 rows. Rows are never added
@@ -193,7 +196,8 @@ stay in the schema, all false/null, so calisthenics exercises can return later
 without a migration. `to_failure` is a per-set switch, off by default.
 
 - **Pre-fill:** the draft set copies the last logged set for that exercise; if
-  there is none, it uses the exercise's target.
+  there is none, it uses the exercise's target. A new account has no target
+  weights (`target_weight_kg` null): the weight starts empty and is asked for.
 - **Weight stepper:** steps by the exercise's `weight_step_kg`, which matches
   that machine's stack. Any value can still be typed.
 - The logger shows the target (e.g. "Target 2 × 8 · 105 kg") next to the
@@ -208,7 +212,8 @@ tab; Today and Train each open their own progress page.
   week as activity squares (tap: Task progress); today's scheduled split as a
   line (reads as complete on rest days); an **Up next** card (next timed event
   or open task today, hidden when nothing is left); todo list, with due times.
-  The date line opens the calendar on today. Floating add button opens the Add
+  The date line opens the calendar on today; the photo top-right opens
+  Profile. Floating add button opens the Add
   Todo bottom sheet.
 - **Calendar** (`/calendar?view=&date=`): Day, 3 Day, Month and List views of
   events, dated tasks and workouts. State lives in the URL. Tap an empty slot
@@ -223,9 +228,10 @@ tab; Today and Train each open their own progress page.
   for today only. Start runs the plan as edited. Gear icon (top-right) opens
   the settings sheet holding the weekly schedule, the **Program** editor
   (each split's permanent list: reorder, remove, add, edit targets, for any
-  split regardless of today), kg/lb, goal targets, password/theme. Active
-  session = dark `#163300` header + scrollable exercise cards, each expanding
+  split regardless of today). Active session = dark `#163300` header + scrollable exercise cards, each expanding
   into the set logger.
+- **Profile** (`/profile`) — the person's name, photo and email; weekly goals,
+  kg/lb and theme; sign out, which also clears the pages saved for offline.
 - **Task progress** (`/tasks/progress`) — streak, best streak and active days;
   30-day completion trend; goal bars for tasks this week and streak to record.
 - **Training progress** (`/train/progress`) — session stats; training grid

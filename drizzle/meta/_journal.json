@@ -43,6 +43,13 @@
       "when": 1798231975789,
       "tag": "0005_accounts_required",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798233032886,
+      "tag": "0006_optional_target_weight",
+      "breakpoints": true
     }
   ]
 }

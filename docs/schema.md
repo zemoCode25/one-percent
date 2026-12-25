@@ -98,7 +98,7 @@ at runtime; only `target_*` and `weight_step_kg` are edited.
 | `default_rest_seconds` | integer | no | `120` | Q2 placeholder |
 | `target_sets` | smallint | no | | e.g. 2 |
 | `target_reps` | smallint | no | | e.g. 8 |
-| `target_weight_kg` | numeric(6,2) | no | | e.g. 105.00 |
+| `target_weight_kg` | numeric(6,2) | yes | | e.g. 105.00; null = no weight yet (new accounts) |
 | `weight_step_kg` | numeric(5,2) | no | `2.5` | stepper increment; Q1 placeholder |
 | `sort_order` | smallint | no | | order in the library and pickers |
 

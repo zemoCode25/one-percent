@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Avatar } from "@/components/avatar";
 import { Screen } from "@/components/screen";
 import { getActivity } from "@/lib/activity-reads";
 import { getCalendarRange } from "@/lib/calendar-reads";
@@ -39,7 +41,16 @@ export default async function TodayPage() {
   const exerciseCount = split ? (workout.plannedActiveCount ?? training.programs[split].length) : 0;
 
   return (
-    <Screen title="Today" eyebrow={formatEyebrowDate(timeZone, now)} eyebrowHref="/calendar">
+    <Screen
+      title="Today"
+      eyebrow={formatEyebrowDate(timeZone, now)}
+      eyebrowHref="/calendar"
+      action={
+        <Link href="/profile" aria-label="Open profile" className="rounded-full transition-transform active:scale-95">
+          <Avatar name={user.name} image={user.image} />
+        </Link>
+      }
+    >
       <TodayCard
         done={todos.filter((t) => t.done).length}
         total={todos.filter((t) => countsToday(t, today)).length}

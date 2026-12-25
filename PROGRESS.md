@@ -57,14 +57,14 @@ long-lived decisions and ruled-out ideas live in
     deployed (`6df5932`): a task finished in its own sheet still shows as done
     past midnight, a 23:30 event gets its full hour back when moved, and a
     missing `APP_TIMEZONE` no longer breaks the build or hides the tab bar.
-- **Phase 10 — Accounts (Google sign-in):** 10.1 and 10.2 built on
-  `feat/multi-user` (2026-12-26), not merged. Every row has an owner and every
-  query filters by user. Still signs in with `APP_PASSWORD`, as the
-  `OWNER_EMAIL` account. Rehearsed on Neon `multi-user`, a copy of production:
-  all rows identical. Next: 10.3, once the owner approves the
-  sign-in design and the Profile screen (photo on Today), both in the prototype.
-  Worktree `../onepercent-multi-user`, which uses Neon `multi-user` (delete the
-  branch after release). Google client id and secret are in its env file.
+- **Phase 10 — Accounts (Google sign-in):** 10.1 to 10.3 built on
+  `feat/multi-user` (2026-12-26), not merged or deployed. Google sign-in,
+  Profile, starter data for new accounts, no more `APP_PASSWORD`. Unit tests,
+  tsc, eslint, `next build` and the two-user test pass; so does a Chrome run of
+  the production build with Google's token reply faked. **Not yet tried with
+  the real Google** or on a phone. Next: the owner signs in locally, then 10.4.
+  Local env uses Neon `multi-user`, a copy of production (delete the Neon
+  branch after release).
 - **Phase 8B — Push reminders:** **skipped** by the owner (2026-12-25). The plan
   stays in [docs/roadmap.md](docs/roadmap.md); don't start it without asking.
 
@@ -86,7 +86,11 @@ long-lived decisions and ruled-out ideas live in
   `fix/calendar-review-followup` are merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
   (migrated through `0003_bills_and_repeats` and seeded).
-- **Local (`dev`):** `.env.development.local` points `DATABASE_URL` /
+- **On `feat/multi-user`:** `.env.development.local` points at Neon
+  `multi-user` (migrated through `0006_optional_target_weight`). `main`'s code
+  can't save there: to work on `main`, put back
+  `.env.development.local.dev-backup`.
+- **Local (`dev`), for `main`:** `.env.development.local` points `DATABASE_URL` /
   `DATABASE_URL_UNPOOLED` at Neon `dev` (migrated through
   `0003_bills_and_repeats` and seeded; test rows removed after the Phase 9 checks).
 - **Vercel previews:** currently share Neon `main` and skip migrations.
@@ -94,9 +98,8 @@ long-lived decisions and ruled-out ideas live in
 ## Open blockers & notes
 
 - **Open questions:** Q1–Q4, Q7, Q10–Q14 in [docs/open-questions.md](docs/open-questions.md).
-- **App password:** `APP_PASSWORD` is in `.env.development.local` and Vercel
-  (Production, Preview). Changing it in both + redeploying signs out all
-  devices.
+- **App password:** `APP_PASSWORD` is still in Vercel and used by the live
+  version; remove it after Phase 10 is deployed.
 - **`.env.development.local` hygiene (optional):** still contains extra
   Vercel-pulled vars (`PG*`, `POSTGRES_*`); app code reads only `DATABASE_URL`
   and `DATABASE_URL_UNPOOLED` (`dev`). Owner can trim to those two +

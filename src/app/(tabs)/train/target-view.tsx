@@ -18,7 +18,8 @@ import { updateExerciseTarget } from "./settings-actions";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const clamp = (n: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, n));
-const toDisplay = (kg: number, unit: WeightUnit) => String(round2(unit === "kg" ? kg : kg / KG_PER_LB));
+const toDisplay = (kg: number | null, unit: WeightUnit) =>
+  kg === null ? "" : String(round2(unit === "kg" ? kg : kg / KG_PER_LB));
 
 // Target sheet (DESIGN.md "02 · Train"): Sets, Reps and Weight steppers plus
 // the weight step, which matches the machine's stack. The weight can also be
@@ -70,7 +71,7 @@ export function TargetView({
     setError(null);
     // Read the text too: Save can be tapped before the field's blur lands.
     const target = { id: exercise.id, ...draft, kg: pendingKg };
-    setKg(pendingKg);
+    if (pendingKg !== null) setKg(pendingKg);
     startTransition(async () => {
       try {
         const result = await updateExerciseTarget(target);
@@ -102,11 +103,12 @@ export function TargetView({
         value={String(draft.reps)}
         onStep={(by) => setDraft((d) => ({ ...d, reps: clamp(d.reps + by, TARGET_LIMITS.reps) }))}
       />
-      <StepRow label="Weight" onStep={(by) => setKg(pendingKg + by * draft.stepKg)}>
+      <StepRow label="Weight" onStep={(by) => setKg((pendingKg ?? 0) + by * draft.stepKg)}>
         <span className="flex items-baseline gap-1">
           <input
             aria-label={`Weight in ${unit}`}
             inputMode="decimal"
+            placeholder="–"
             value={weightText}
             onChange={(e) => setWeightText(e.target.value)}
             onBlur={commitTyped}

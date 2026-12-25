@@ -40,7 +40,7 @@ type PendingSet = {
 
 type DraftState = {
   reps: number;
-  weightKg: number;
+  weightKg: number | null;
   weightText: string;
   restText: string;
   toFailure: boolean;
@@ -48,7 +48,8 @@ type DraftState = {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const clamp = (n: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, n));
-const toWeightText = (kg: number, unit: WeightUnit) => String(round2(unit === "kg" ? kg : kg / KG_PER_LB));
+const toWeightText = (kg: number | null, unit: WeightUnit) =>
+  kg === null ? "" : String(round2(unit === "kg" ? kg : kg / KG_PER_LB));
 
 function makeInitialDraft(
   ex: ExerciseInfo,
@@ -213,7 +214,7 @@ export function ActiveSessionView({
     });
   }
 
-  function parseWeightKg(text: string, fallbackKg: number): number {
+  function parseWeightKg(text: string, fallbackKg: number | null): number | null {
     const value = Number(text.replace(",", "."));
     if (text.trim() === "" || !Number.isFinite(value)) return fallbackKg;
     return round2(clamp(unit === "kg" ? value : value * KG_PER_LB, SET_LIMITS.kg));
@@ -230,6 +231,10 @@ export function ActiveSessionView({
   function handleLogDraft(ex: ExerciseInfo) {
     const d = getDraft(ex);
     const weightKg = ex.tracksWeight ? parseWeightKg(d.weightText, d.weightKg) : null;
+    if (ex.tracksWeight && weightKg === null) {
+      setLogError(`Add a weight for ${ex.name} first.`);
+      return;
+    }
     const restSeconds = parseRestSeconds(d.restText, ex.defaultRestSeconds);
     // Commit any typed values into the draft so the next set stays in sync.
     if (weightKg !== null) {
@@ -531,7 +536,7 @@ export function ActiveSessionView({
                           label="Less weight"
                           onClick={() => {
                             const currentKg = parseWeightKg(draft.weightText, draft.weightKg);
-                            const nextKg = round2(clamp(currentKg - ex.weightStepKg, SET_LIMITS.kg));
+                            const nextKg = round2(clamp((currentKg ?? 0) - ex.weightStepKg, SET_LIMITS.kg));
                             updateDraft(ex.id, (prev) => ({
                               ...prev,
                               weightKg: nextKg,
@@ -545,6 +550,7 @@ export function ActiveSessionView({
                           <input
                             aria-label={`Weight in ${unit}`}
                             inputMode="decimal"
+                            placeholder="–"
                             value={draft.weightText}
                             onChange={(e) =>
                               updateDraft(ex.id, (prev) => ({ ...prev, weightText: e.target.value }))
@@ -568,7 +574,7 @@ export function ActiveSessionView({
                           label="More weight"
                           onClick={() => {
                             const currentKg = parseWeightKg(draft.weightText, draft.weightKg);
-                            const nextKg = round2(clamp(currentKg + ex.weightStepKg, SET_LIMITS.kg));
+                            const nextKg = round2(clamp((currentKg ?? 0) + ex.weightStepKg, SET_LIMITS.kg));
                             updateDraft(ex.id, (prev) => ({
                               ...prev,
                               weightKg: nextKg,

@@ -1,0 +1,1 @@
+ALTER TABLE "exercises" ALTER COLUMN "target_weight_kg" DROP NOT NULL;

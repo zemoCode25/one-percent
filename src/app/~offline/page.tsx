@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Offline" };
 
 // Offline fallback. Precached by the service worker (src/app/serwist route)
 // and served for any page navigation that fails with no network and no
-// cached copy. Static, reads no data, and is outside the password gate
+// cached copy. Static, reads no data, and is outside the sign-in check
 // (src/proxy.ts), so the service worker can fetch it at install time.
 export default function OfflinePage() {
   return (

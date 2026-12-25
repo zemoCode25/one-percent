@@ -47,10 +47,12 @@ if (env !== "production") {
   process.exit(0);
 }
 
-// Fail fast: without APP_PASSWORD the gate in src/proxy.ts locks everyone out
-// (it fails closed), so a deploy would ship an app nobody can sign in to.
-if (!process.env.APP_PASSWORD) {
-  console.error("[predeploy] production build without APP_PASSWORD; set it in Vercel → Settings → Environment Variables");
+// Fail fast: without these a deploy would ship an app nobody can sign in to.
+const missing = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "BETTER_AUTH_SECRET", "BETTER_AUTH_URL"].filter(
+  (name) => !process.env[name],
+);
+if (missing.length > 0) {
+  console.error(`[predeploy] production build without ${missing.join(", ")}; set in Vercel → Settings → Environment Variables`);
   process.exit(1);
 }
 

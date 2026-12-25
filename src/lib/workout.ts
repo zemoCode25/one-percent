@@ -57,7 +57,8 @@ export type ActiveSession = ActiveSessionSummary & {
 /** Editable draft values for the next set in the set logger. */
 export type SetDraft = {
   reps: number;
-  weightKg: number;
+  /** Null until one is known: no target and nothing logged yet. */
+  weightKg: number | null;
   restMin: number;
   toFailure: boolean;
 };

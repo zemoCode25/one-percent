@@ -1,21 +1,36 @@
 "use server";
 
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { appPassword, checkPassword, startSession } from "@/lib/session";
+import { TIMEZONE_COOKIE, getAuth } from "@/lib/auth";
+import { isTimeZone } from "@/lib/day";
 import { safeNext } from "./safe-next";
 
-export type LoginState = { error: string } | undefined;
+export type SignInState = { failed: true } | undefined;
 
-export async function login(_prev: LoginState, formData: FormData): Promise<LoginState> {
-  if (!appPassword()) {
-    return { error: "Sign-in isn't set up: APP_PASSWORD is missing on the server." };
+/** Off to Google. The first sign-in with an account also creates it. */
+export async function signInWithGoogle(_prev: SignInState, form: FormData): Promise<SignInState> {
+  const timeZone = form.get("timeZone");
+  if (typeof timeZone === "string" && isTimeZone(timeZone)) {
+    // Read when Google sends the person back (src/lib/auth.ts).
+    (await cookies()).set(TIMEZONE_COOKIE, timeZone, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 15,
+    });
   }
-  const password = formData.get("password");
-  if (typeof password !== "string" || !(await checkPassword(password))) {
-    // A short pause makes guessing slower. Not real rate limiting.
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    return { error: "That password isn't right." };
+  let url: string | undefined;
+  try {
+    const result = await getAuth().api.signInSocial({
+      body: { provider: "google", callbackURL: safeNext(form.get("next")), errorCallbackURL: "/login" },
+      headers: await headers(),
+    });
+    url = result.url;
+  } catch (error) {
+    console.error("[auth] starting Google sign-in failed", error);
   }
-  await startSession();
-  redirect(safeNext(formData.get("next")));
+  if (!url) return { failed: true };
+  redirect(url);
 }

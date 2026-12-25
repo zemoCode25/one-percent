@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { CalendarDays, Dumbbell, SquareCheckBig, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Three tabs per AGENTS.md; progress pages live under Today and Train.
+// Three tabs per AGENTS.md; progress pages and Profile live under a tab.
 const TABS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/", label: "Today", icon: SquareCheckBig },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
@@ -13,8 +13,8 @@ const TABS: { href: string; label: string; icon: LucideIcon }[] = [
 ];
 
 function isActive(pathname: string, href: string) {
-  // Task progress (/tasks/progress) belongs to Today.
-  return href === "/" ? pathname === "/" || pathname.startsWith("/tasks/") : pathname === href || pathname.startsWith(`${href}/`);
+  // Task progress (/tasks/progress) and Profile belong to Today.
+  return href === "/" ? pathname === "/" || pathname === "/profile" || pathname.startsWith("/tasks/") : pathname === href || pathname.startsWith(`${href}/`);
 }
 
 // DESIGN.md: white bar, hairline top border, 100px tall including the iOS
