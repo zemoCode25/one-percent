@@ -11,7 +11,7 @@ import { getDb } from "@/db";
 import { dailyActivity, exercises, goals, programExercises, users, workoutSchedule, workoutSessions } from "@/db/schema";
 import { dayOfWeek, localDate } from "@/lib/day";
 import { requireAuth } from "@/lib/session";
-import { parseGoals, parseProgram, parseSchedule, parseTarget } from "@/lib/training";
+import { parseGoals, parseProgram, parseRestTimes, parseSchedule, parseTarget } from "@/lib/training";
 import { ownsExercises } from "@/lib/training-reads";
 
 export type SettingsResult = { ok: true } | { ok: false; error: string };
@@ -130,6 +130,29 @@ export async function updateExerciseTarget(input: unknown): Promise<SettingsResu
     found = rows.length > 0;
   });
   return result.ok && !found ? { ok: false, error: "Unknown exercise." } : result;
+}
+
+/**
+ * Sets the rest time of one or more exercises: how long the timer runs after a
+ * set. Applies from the next session; logged sets keep their own rest.
+ */
+export async function updateRestTimes(input: unknown): Promise<SettingsResult> {
+  const user = await requireAuth();
+  const times = parseRestTimes(input);
+  if (!times) return { ok: false, error: "Those rest times aren't valid." };
+  const db = getDb();
+  const [first, ...others] = times.map(({ id, seconds }) =>
+    db
+      .update(exercises)
+      .set({ defaultRestSeconds: seconds })
+      .where(and(eq(exercises.userId, user.id), eq(exercises.id, id))),
+  );
+  let known = true;
+  const result = await write("rest times", async () => {
+    known = await ownsExercises(user, times.map((t) => t.id));
+    if (known) await db.batch([first, ...others]);
+  });
+  return result.ok && !known ? { ok: false, error: "Unknown exercise." } : result;
 }
 
 /** Weekly targets for workouts and tasks (the goal bars on Progress, Phase 7). */

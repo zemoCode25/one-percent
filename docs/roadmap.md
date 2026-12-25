@@ -534,6 +534,13 @@ and streak are unchanged.
 sign-up, privacy policy and terms, delete account and data export, rate limits,
 Google's app verification, custom exercises, separate preview database.
 
+### Phase 11 — Cancel session and rest timer
+
+- [x] Cancel an active session, with a confirmation
+- [x] Rest times in Settings, for all exercises or one by one
+- [x] Rest countdown after each logged set, also in the mini session bar
+- [ ] Owner's phone check
+
 ### Later (not scheduled)
 
 - Dark theme

@@ -95,7 +95,7 @@ at runtime; only `target_*` and `weight_step_kg` are edited.
 | `tracks_feeling` | boolean | no | `false` | kept for calisthenics |
 | `is_unilateral` | boolean | no | `false` | kept for calisthenics |
 | `distance_unit` | `distance_unit` | yes | | only when `tracks_distance` |
-| `default_rest_seconds` | integer | no | `120` | Q2 placeholder |
+| `default_rest_seconds` | integer | no | `120` | Q2 placeholder; edited in Settings → Rest times (15–600, steps of 15) |
 | `target_sets` | smallint | no | | e.g. 2 |
 | `target_reps` | smallint | no | | e.g. 8 |
 | `target_weight_kg` | numeric(6,2) | yes | | e.g. 105.00; null = no weight yet (new accounts) |

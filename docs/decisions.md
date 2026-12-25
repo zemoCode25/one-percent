@@ -33,6 +33,15 @@ this before changing an established pattern. Live status lives in
 - **Program edits reach today's plan only if it is untouched:** never
   overwrite choices already made for today.
 
+- **Live rest timer (owner, 2026-12-26):** reverses "manual rest entry, not a
+  live timer". The countdown is kept in `localStorage`, not the database: it only
+  matters on the phone in your hand, and must start without a connection. It
+  can't alert a locked phone; that would need push notifications (8B, skipped).
+- **A new session's rest comes from Settings, not from last time's sets:**
+  otherwise a changed rest time would never reach an exercise with history.
+- **Cancelling a session deletes it and its sets:** nothing is kept as
+  "cancelled", and `daily_activity` only ever counted finished sessions.
+
 ### Database & deployment
 
 - **`docs/schema.md` is the detailed schema; `AGENTS.md` keeps a summary:**

@@ -69,6 +69,11 @@ long-lived decisions and ruled-out ideas live in
   confirm the phase. Neon `multi-user` is deleted; `APP_PASSWORD` is unused but still in Vercel (the owner has to approve removing it).
   Delete Neon `backup-before-accounts-2026-12-26` after about a week,
   with the owner's OK.
+- **Phase 11 — Cancel session and rest timer:** built on `feat/rest-timer`
+  (from `feat/multi-user`), not merged or deployed. No migration. 77/77 unit
+  tests, tsc, eslint, `next build` and the two-user test pass; so does a Chrome
+  run of the production build against Neon `multi-user`. Awaiting the owner's
+  phone check.
 - **Phase 8B — Push reminders:** **skipped** by the owner (2026-12-25). The plan
   stays in [docs/roadmap.md](docs/roadmap.md); don't start it without asking.
 
@@ -85,7 +90,7 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** `feat/bills-app` (Phase 9 app build) is merged.
+- **Branch:** `feat/rest-timer` (Phase 11): active, not merged. `feat/bills-app` (Phase 9 app build) is merged.
   `feat/multi-user` (Phase 10) is merged. `feat/calendar`, `fix/calendar-review` and
   `fix/calendar-review-followup` are merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`

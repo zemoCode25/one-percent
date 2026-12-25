@@ -56,6 +56,9 @@ export function sectionHeading(ex: ExerciseInfo, split: Split): string | null {
 
 export const TARGET_LIMITS = { sets: [1, 10], reps: [1, 50], kg: [0, 500] } as const;
 export const WEIGHT_STEPS = [0.5, 1, 1.25, 2, 2.5, 5] as const;
+/** Rest times in Settings, in seconds. */
+export const REST_LIMITS = [15, 600] as const;
+export const REST_STEP = 15;
 export const GOAL_LIMITS = { workouts: [1, 14], todos: [5, 200] } as const;
 
 const isInt = (v: unknown, [lo, hi]: readonly [number, number]): v is number =>
@@ -90,6 +93,21 @@ export function parseTarget(input: unknown): TargetInput | null {
   }
   if (!(WEIGHT_STEPS as readonly unknown[]).includes(stepKg)) return null;
   return { id, sets, reps, kg, stepKg: stepKg as number };
+}
+
+export type RestTimeInput = { id: number; seconds: number };
+
+export function parseRestTimes(input: unknown): RestTimeInput[] | null {
+  if (!Array.isArray(input) || input.length === 0 || input.length > 50) return null;
+  const parsed: RestTimeInput[] = [];
+  for (const raw of input) {
+    if (typeof raw !== "object" || raw === null) return null;
+    const { id, seconds } = raw as Record<string, unknown>;
+    if (!isInt(id, [1, 2 ** 31 - 1]) || !isInt(seconds, REST_LIMITS)) return null;
+    if (parsed.some((p) => p.id === id)) return null;
+    parsed.push({ id, seconds });
+  }
+  return parsed;
 }
 
 export function parseGoals(input: unknown): Goals | null {
