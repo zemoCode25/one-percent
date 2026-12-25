@@ -412,6 +412,75 @@ and tasks, and never for something deleted, moved or already done.
 | Migration reaches production before the code | Both are additive, so the old code keeps working |
 | 8B stalls on setup | 8A ships without it |
 
+### Phase 10 — Accounts (Google sign-in)
+
+Added by the owner on 2026-12-26. Reverses "single-user, no auth". Branch:
+`feat/multi-user`. (9 is left free for the bills work on
+`feat/bills-timeframes`.) Design: `design/DESIGN.md` §16.
+
+**Goal:** the owner and one other person each sign in with Google and see only
+their own data, on a data model that can open to more people later.
+
+**Scope rules**
+
+- Google only. No passwords, email links, roles, sharing or admin screens.
+- Only emails in `ALLOWED_EMAILS` get in. Checked at sign-up **and** on every
+  request, so removing an email locks that person out.
+- `requireAuth()` returns the user, and every query filters by that user's id.
+  An id sent by the client is never trusted on its own, including child ids
+  (`exercise_id`, `session_id`).
+- Existing data goes to the account in `OWNER_EMAIL`.
+
+**10.0 Design**
+
+- [x] Prototype sign-in, not invited, failed, account row and new-user targets
+- [ ] Owner tries it and approves before any app UI is built
+
+**10.1 Auth tables and data ownership**
+
+- [ ] Better Auth with the Drizzle adapter, tables in our own schema (leave
+      `neon_auth` alone; check its current docs against Next 16 first)
+- [ ] Migration A, additive: auth tables, `timezone` and `weight_unit` on the
+      user, nullable `user_id` on every root table (`exercises`,
+      `program_exercises`, `workout_schedule`, `workout_sessions`, `todos`,
+      `events`, `goals`, `daily_activity`, plus bills if merged by then).
+      `session_exercises` and `workout_sets` inherit it from their session
+- [ ] Backfill script: create the `OWNER_EMAIL` user, assign every row, stop if
+      any row is left without an owner
+- [ ] Migration B: `user_id` not null and indexed; unique keys become per user
+      (exercise slug, program, one planned session per day); primary keys
+      become `(user_id, day_of_week)` and `(user_id, date)`;
+      `target_weight_kg` nullable
+- [ ] Rehearse A → backfill → B on a Neon branch copied from production, and
+      compare row counts before and after
+
+**10.2 Scope every read and write**
+
+- [ ] `requireAuth()` returns the user; all reads, actions and rollups take it
+- [ ] "Today" uses the user's timezone (from the browser at first sign-in;
+      `APP_TIMEZONE` stays the fallback); kg/lb moves from cookie to user
+- [ ] Two-user test: user B can't read, edit or delete anything of user A's
+      through any action or page
+
+**10.3 Sign-in and first run**
+
+- [ ] `/login`, sign out, proxy check; remove `APP_PASSWORD`
+- [ ] First sign-in copies the starter program, schedule and goals, no weights
+- [ ] Installed PWA on Android and iPhone returns to the app after Google
+- [ ] Signing out and in as someone else shows nothing from the first account
+
+**10.4 Release**
+
+- [ ] Google Cloud OAuth client (owner), env vars in Vercel, Neon snapshot,
+      then deploy. Previews can't use Google sign-in (changing URLs)
+
+**Done when:** both people use it on their own phones, and the owner's history
+and streak are unchanged.
+
+**Before opening it to the public (not now):** replace the email list with open
+sign-up, privacy policy and terms, delete account and data export, rate limits,
+Google's app verification, custom exercises, separate preview database.
+
 ### Later (not scheduled)
 
 - Dark theme

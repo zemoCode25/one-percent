@@ -246,8 +246,19 @@ still shows while a session runs.
     editor, and closing that returns to settings.
   - A program edit reaches today's plan only if today's plan hasn't been
     changed by hand.
-- Preferences below: weight unit kg/lb, goal targets (steppers), theme, app
-  password (set through an env var; the row only explains it).
+- Preferences below: weight unit kg/lb, goal targets (steppers), theme, and
+  the **account** row: initial, name, Google email and "Sign out".
+
+### 16 · Sign in (`/login`)
+- One button, "Continue with Google", for sign-up and sign-in: the first
+  sign-in creates the account. No tab bar. White button with Google's own
+  logo, not lime, to follow Google's branding rules.
+- **Not invited:** names the email that was refused, and the button becomes
+  "Use another account".
+- **Failed** (cancelled, offline, Google error): says so, same button.
+- No setup screens. A new user gets the starter schedule and program with
+  sets and reps but no weights ("2 × 8 · no weight yet"). The first logged set
+  fills the next one; a target can be set by tapping the exercise.
 
 ### 07 · Add Todo sheet
 - Eyebrow "NEW TASK" + close button; a large borderless title input (it
@@ -371,6 +382,8 @@ still shows while a session runs.
 | Open Train (first time today) | `ensureTodayPlan` | `workout_sessions` (planned) + `session_exercises` from the program |
 | Skip / reorder / add in Today's plan | `updateTodayPlan` | `session_exercises` (today only) |
 | Edit a target          | `updateExerciseTarget` | `exercises.target_*`                     |
+| Continue with Google   | `signIn`              | first time: user + starter program        |
+| Sign out               | `signOut`             | that device's login session               |
 | Edit a program         | `updateProgram`       | `program_exercises`                       |
 | Start session          | `startSession`        | `workout_sessions.status` → active        |
 | Log / repeat set       | `logSet`              | `daily_activity.sets_logged`              |

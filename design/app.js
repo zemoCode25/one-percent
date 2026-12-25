@@ -87,6 +87,8 @@ const EX=[
   {id:'overhead-triceps',name:'Overhead Triceps',group:'lower',target:T(2,7,12.5)},
 ].map(e=>({weight:true,step:2.5,section:null,...e}));
 const EXM=Object.fromEntries(EX.map(e=>[e.id,e]));
+const SEED_KG=Object.fromEntries(EX.map(e=>[e.id,e.target.kg]));
+const ME={name:'Alex Rivera',email:'alex@example.com'};   // the signed-in Google account
 const SPLIT={upper:'Upper',lower:'Lower'};
 const SECTION={push:'Push',pull:'Pull',other:'Other',added:'Added'};
 const defaultProgram=()=>Object.fromEntries(Object.keys({upper:1,lower:1}).map(k=>[k,EX.filter(e=>e.group===k).map(e=>e.id)]));
@@ -103,7 +105,8 @@ function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(see
 const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7);
 const fmtTime=ms=>{const t=Math.max(0,Math.floor(ms/1000));return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
 const fmtW=(kg,u)=>u==='kg'?`${+kg.toFixed(1)} kg`:`${Math.round(kg*2.20462)} lb`;
-const tgtTxt=(ex,u)=>`${ex.target.sets} × ${ex.target.reps} · ${fmtW(ex.target.kg,u)}`;
+// A new user's targets have no weight yet (target_weight_kg is null; 0 here).
+const tgtTxt=(ex,u)=>`${ex.target.sets} × ${ex.target.reps} · ${ex.target.kg?fmtW(ex.target.kg,u):'no weight yet'}`;
 
 // Draft pre-fill: last logged set for this exercise, else the exercise's target.
 function draftFrom(ex,last){
@@ -156,6 +159,7 @@ const FRAMES={
   newEvent:{screen:'calendar',overlay:'event'},
   taskDetail:{screen:'today',sessionDone:true,boot:i=>{A.taskOpen(i,i.state.todos[2].id);i.anim=false}},
   notify:{screen:'today',boot:i=>{i.state.nowMin=540;i.sticky=true;A.nextReminder(i)}},
+  login:{screen:'login'},
   proto:{screen:'today',fresh:true},
 };
 function initState(key){
@@ -520,6 +524,23 @@ function trainProgressScreen(inst){
 }
 
 /* ───────── Overlays ───────── */
+/* Sign in with Google (src/app/login). Sign-up is the same button: the first
+   sign-in creates the account. authErr: 'denied' (email not on the list) or
+   'failed' (cancelled, offline, Google error). */
+const G_LOGO='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+function loginScreen(inst){
+  const s=inst.state,e=s.authErr,busy=inst.authBusy;
+  const err=e==='denied'?`<b>${esc(ME.email)} isn't invited yet.</b> Try another Google account, or ask the owner to add you.`
+    :e==='failed'?`<b>Sign-in didn't finish.</b> Check your connection and try again.`:'';
+  return `<div class="login">
+    <div class="login-brand"><span class="login-mark">${ic('check',3)}</span><h1 class="title">onepercent</h1><p>Tasks, calendar and training in one place.</p></div>
+    <div class="login-act">
+      ${err?`<p class="login-err" role="alert">${err}</p>`:''}
+      <button class="btn ghost block g-btn" data-a="signIn" ${busy?'disabled aria-busy="true"':''}>${busy?'Opening Google…':`${G_LOGO}${e==='denied'?'Use another account':'Continue with Google'}`}</button>
+      <p class="login-note">Invite only for now.</p>
+    </div>
+  </div>`;
+}
 function overlayHTML(inst){
   const s=inst.state; let body='';
   if(CAL_OVERLAYS.includes(s.overlay)) return calOverlayHTML(inst);
@@ -542,7 +563,7 @@ function overlayHTML(inst){
         </div>
         ${notifPrefsHTML(s)}
         <div><div class="pref-l"><b>Theme</b></div><div class="seg sm">${['light','system','dark'].map(t=>`<button class="${s.theme===t?'on':''}" data-a="theme" data-x="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div></div>
-        <button class="arrow-row" data-a="toast" data-x="Password is set via APP_PASSWORD env var|proxy.ts"><span>App password</span>${ic('right')}</button>
+        <div><div class="pref-l"><b>Account</b></div><div class="acct"><span class="acct-av" aria-hidden="true">${esc(ME.name[0])}</span><div class="acct-id"><b>${esc(ME.name)}</b><span>${esc(ME.email)}</span></div><button class="txt-btn" data-a="signOut">Sign out</button></div></div>
       </div>`;
   }
   if(s.overlay==='addTodo'){
@@ -655,16 +676,16 @@ function render(inst){
   const sc=el.querySelector('.scroll'), sh=el.querySelector('.sheet'), gw=el.querySelector('.js-grid'), cb=el.querySelector('.js-calbody');
   const keep={sc:sc&&inst.keepScroll?sc.scrollTop:0, sh:sh&&s.overlay&&!inst.anim?sh.scrollTop:0, gw:gw?gw.scrollLeft:null, cb:cb?cb.scrollTop:0};
   const inSession=s.screen==='train'&&s.session;
-  const showMini=s.session&&!inSession;
-  const SCREENS={today:todayScreen,calendar:calendarScreen,taskProgress:taskProgressScreen,trainProgress:trainProgressScreen,train:i=>s.session?sessionScreen(i):trainScreen(i)};
+  const showMini=s.session&&!inSession&&s.screen!=='login';
+  const SCREENS={login:loginScreen,today:todayScreen,calendar:calendarScreen,taskProgress:taskProgressScreen,trainProgress:trainProgressScreen,train:i=>s.session?sessionScreen(i):trainScreen(i)};
   const screen=(SCREENS[s.screen]||todayScreen)(inst);
   const fab=s.screen==='today'?['addTodo','Add task']:s.screen==='calendar'?['event','New event']:null;
   el.innerHTML=`
     <div class="status"><span>${hm(s.nowMin)}</span><span class="sb"><i></i><i></i><b><em></em></b></span></div>
-    <div class="scroll ${s.screen==='calendar'?'cal-mode':''} ${fab?'has-fab':''} ${showMini?'has-mini':''}">${screen}</div>
+    <div class="scroll ${s.screen==='calendar'?'cal-mode':''} ${s.screen==='login'?'login-mode':''} ${fab?'has-fab':''} ${showMini?'has-mini':''}">${screen}</div>
     ${fab?`<button class="fab ${showMini?'raised':''}" data-a="open" data-x="${fab[0]}" aria-label="${fab[1]}">${ic('plus',2.6)}</button>`:''}
     ${showMini?`<button class="mini" data-a="tab" data-x="train"><span class="dot"></span>${SPLIT[s.session.split]} <span class="t js-timer">${fmtTime(Date.now()-s.session.startedAt)}</span><span class="go">Resume${ic('right',2.4)}</span></button>`:''}
-    ${tabbar(s)}
+    ${s.screen==='login'?'':tabbar(s)}
     ${s.overlay?overlayHTML(inst):''}
     ${inst.notif?notifHTML(inst):''}
     <div class="toast ${showMini?'raised':''} ${inst.toast?'show':''}" role="status">${inst.toast||''}</div>`;
@@ -704,6 +725,25 @@ const A={
   },
   close(i){const s=i.state;const b=(s.backs||[]).pop();s.overlay=b||null;if(!b){s.backs=[];s.addFor=null}else if(b!=='addExercise')s.addFor=null},
   toast(i,x){const [m,c]=x.split('|');toast(i,m,c)},
+  // Google's account picker is simulated by a short wait. inst.authNext picks the outcome.
+  signIn(i){
+    i.authBusy=true;clearTimeout(i.authT);
+    i.authT=setTimeout(()=>{
+      i.authBusy=false;
+      if(i.state.screen!=='login') return;
+      const bad=i.authNext;
+      i.state.authErr=bad||null;
+      if(!bad){A.tab(i,'today');toast(i,'Signed in','signIn() → users, auth_sessions')}
+      render(i);
+    },800);
+  },
+  signOut(i){const s=i.state;s.authErr=null;s.backs=[];A.tab(i,'login');toast(i,'Signed out','signOut() → auth_sessions row deleted')},
+  // A first sign-in gets the starter program with no weights.
+  newUser(i,on){
+    EX.forEach(e=>{e.target={...e.target,kg:on?0:SEED_KG[e.id]}});
+    i.state.targets=on?Object.fromEntries(EX.map(e=>[e.id,e.target])):null;
+    i.state.newUser=on;
+  },
   toggleTodo(i,x){
     const s=i.state,t=s.todos.find(t=>t.id==x),before=streakOf(s);
     t.done=!t.done;

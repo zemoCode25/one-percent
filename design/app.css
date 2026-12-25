@@ -612,6 +612,25 @@ textarea.soft-in{resize:none;height:76px;font-weight:500}
 .todo-open{flex:1;min-width:0;display:flex;align-items:center;gap:var(--s-2);padding:10px 14px 10px 0;text-align:left;-webkit-touch-callout:none;user-select:none;transition:background calc(140ms * var(--motion-scale)) ease-out}
 .todo-open:active{background:var(--field)}
 
+/* Sign in + account row */
+.scroll.login-mode{bottom:0;padding-bottom:0}
+.login{min-height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:var(--s-8);padding:var(--s-8) var(--s-5) calc(var(--s-8) + env(safe-area-inset-bottom))}
+.login-brand{margin:auto 0}
+.login-mark{display:grid;place-items:center;width:56px;height:56px;margin-bottom:var(--s-6);border-radius:var(--r-card);background:var(--green);color:var(--lime)}
+.login-mark svg{width:30px;height:30px}
+.login-brand p{margin-top:var(--s-3);font-size:17px;font-weight:500;line-height:1.45;color:var(--muted)}
+.login-err{margin-bottom:var(--s-4);padding:var(--s-3) var(--s-4);border-radius:var(--r-field);background:var(--danger-tint);color:var(--danger);font-size:14px;font-weight:500;line-height:1.5;overflow-wrap:anywhere}
+.login-note{margin-top:var(--s-4);text-align:center;font-size:14px;font-weight:500;color:var(--muted)}
+.btn.g-btn{border-color:var(--ring-border)}
+.btn.g-btn:disabled{color:var(--muted)}
+.acct{display:flex;align-items:center;gap:var(--s-3)}
+.acct-av{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;font-size:17px;font-weight:700}
+.acct-id{flex:1;min-width:0;display:grid;gap:2px}
+.acct-id b,.acct-id span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-id b{font-size:15px;font-weight:700}
+.acct-id span{font-size:13px;font-weight:500;color:var(--muted)}
+.acct .txt-btn{flex:none;min-height:44px}
+
 /* Task details sheet (src/app/(tabs)/task-sheet.tsx) */
 .te-meta{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;font-weight:500;color:var(--muted)}
 .te-status{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;background:var(--field);color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;flex:none}

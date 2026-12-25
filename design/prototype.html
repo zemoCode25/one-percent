@@ -407,6 +407,22 @@
         </div>
 
         <div class="grp">
+          <span class="eyebrow">Accounts</span>
+          <button class="nav-b" data-go="login">
+            <span class="n">16</span>Sign in
+          </button>
+          <button class="nav-b" data-go="loginDenied">
+            <span class="n">16</span>Email not invited
+          </button>
+          <button class="nav-b" data-go="loginFailed">
+            <span class="n">16</span>Sign-in failed
+          </button>
+          <button class="sw-row" data-toggle="newUser">
+            New user (no weights yet)<span class="sw-t js-newuser"></span>
+          </button>
+        </div>
+
+        <div class="grp">
           <span class="eyebrow">Calendar</span>
           <button class="nav-b" data-go="calDay">
             <span class="n">09</span>Day · overlapping events
@@ -574,6 +590,8 @@
                   ? "newEvent"
                   : s.screen === "calendar"
                     ? calKey
+                    : s.screen === "login"
+                      ? { denied: "loginDenied", failed: "loginFailed" }[s.authErr] || "login"
                     : s.screen === "train" && s.session
                       ? "session"
                       : s.screen;
@@ -594,6 +612,7 @@
         set(".js-rest", !s.schedule[TODAY]);
         set(".js-done", s.sessionDone);
         set(".js-lb", s.unit === "lb");
+        set(".js-newuser", !!s.newUser);
         set(".js-remui", !!s.remUI);
         set(".js-calmini", !!s.session);
         set(".js-calempty", !!s.eventsKept);
@@ -609,6 +628,19 @@
       const GO = {
         today(s) {
           A.tab(inst, "today");
+        },
+        login(s) {
+          inst.authNext = s.authErr = null;
+          A.tab(inst, "login");
+        },
+        // The error clears on the next tap, which then signs in.
+        loginDenied(s) {
+          GO.login(s);
+          s.authErr = "denied";
+        },
+        loginFailed(s) {
+          GO.login(s);
+          s.authErr = "failed";
         },
         addTodo(s) {
           A.tab(inst, "today");
@@ -700,6 +732,11 @@
               : s.doneDays.filter((d) => d !== TODAY);
           }
           const k = b.dataset.toggle;
+          if (k === "newUser") {
+            s.session = null;
+            A.newUser(inst, !s.newUser);
+            A.tab(inst, "train");
+          }
           if (k === "remUI") s.remUI = !s.remUI;
           if (k === "saveFails") inst.saveFails = !inst.saveFails;
           if (k === "calLoading" || k === "calEmpty" || k === "calMini") {
@@ -781,6 +818,7 @@
         try {
           localStorage.removeItem(STORE);
         } catch (e) {}
+        A.newUser(inst, false);
         inst.state = initState("proto");
         inst.calState = null;
         inst.saveFails = false;
