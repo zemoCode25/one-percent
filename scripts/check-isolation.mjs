@@ -122,6 +122,9 @@ try {
   };
   await ok("set schedule", app.settings.upsertSchedule(Array(7).fill("upper")));
   await ok("set program", app.settings.updateProgram("upper", [exA]));
+  await ok("set rest times", app.settings.updateRestTimes([{ id: exA, seconds: 90 }, { id: exA2, seconds: 45 }]));
+  const rests = await sql`select default_rest_seconds s from exercises where user_id = ${A.id} order by id`;
+  check("A: rest times saved", rests.map((r) => r.s).join() === "90,45", JSON.stringify(rests));
   await ok("add task", app.todo.createTodo(undefined, taskForm("SECRET task")));
   await ok("add second task", app.todo.createTodo(undefined, taskForm("SECRET done")));
   await ok("add repeating task", app.todo.createTodo(undefined, taskForm("SECRET series", { repeat: "daily" })));
@@ -163,8 +166,10 @@ try {
   await attack("delete event", app.event.deleteEvent(event));
   await attack("log set in session", app.session.logSet({ sessionId: started.sessionId, exerciseId: exB, reps: 1, weightKg: 1, restSeconds: 1, toFailure: false }));
   await attack("add exercise to session", app.session.addSessionExercise(started.sessionId, exB));
+  await attack("cancel session", app.session.cancelSession(started.sessionId));
   await attack("close session", app.session.closeSession(started.sessionId));
   await attack("change target", app.settings.updateExerciseTarget({ id: exA, sets: 9, reps: 9, kg: 9, stepKg: 1 }));
+  await attack("change rest times", app.settings.updateRestTimes([{ id: exA, seconds: 30 }]));
   await attack("change goals", app.settings.updateGoals({ workouts: 2, todos: 10 }));
   await attack("change unit", app.settings.setWeightUnit("lb"));
   await attack("change schedule", app.settings.upsertSchedule(Array(7).fill("upper")));
@@ -182,6 +187,15 @@ try {
   await refused("A's exercise in own session", app.session.addSessionExercise(mine.sessionId, exA2));
   await refused("a set for A's exercise", app.session.logSet({ sessionId: mine.sessionId, exerciseId: exA2, reps: 1, weightKg: 1, restSeconds: 1, toFailure: false }));
 
+  await refused("rest time for A's exercise", app.settings.updateRestTimes([{ id: exB, seconds: 60 }, { id: exA2, seconds: 60 }]));
+
+  // Cancelling deletes the session and its sets, and counts nothing.
+  await app.session.logSet({ sessionId: mine.sessionId, exerciseId: exB, reps: 5, weightKg: 20, restSeconds: 60, toFailure: false });
+  const cancelled = await app.session.cancelSession(mine.sessionId);
+  const left = await sql`select (select count(*) from workout_sessions where id = ${mine.sessionId})::int s, (select count(*) from workout_sets where session_id = ${mine.sessionId})::int w,
+    (select count(*) from daily_activity where user_id = ${B.id} and sets_logged > 0)::int d`;
+  check("B: cancelling deletes the workout and its sets", cancelled.ok && left[0].s === 0 && left[0].w === 0 && left[0].d === 0, JSON.stringify([cancelled, left]));
+
   // Both can have the same day in their own rollup, and finish normally.
   await app.todo.createTodo(undefined, taskForm("B task"));
   const [{ id: bTodo }] = await sql`select id from todos where user_id = ${B.id} and title = 'B task'`;
@@ -191,6 +205,8 @@ try {
   as(A);
   const closed = await app.session.closeSession(started.sessionId);
   check("A: finishes the workout", closed.ok && closed.setCount === 1, JSON.stringify(closed));
+  await app.session.cancelSession(started.sessionId);
+  check("A: cancelling can't delete a finished workout", (await sql`select 1 from workout_sessions where id = ${started.sessionId}`).length === 1);
 } finally {
   // Workouts and programs first: they refer to the user's exercises.
   await sql`delete from workout_sessions where user_id in (${A.id}, ${B.id})`;

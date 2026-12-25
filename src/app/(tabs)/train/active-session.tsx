@@ -6,6 +6,8 @@ import { useOffline } from "next/offline";
 import { useRef, useState, useTransition } from "react";
 import { SessionTimer } from "@/components/session-timer";
 import { Button } from "@/components/ui/button";
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
+import { clearRest, startRest } from "@/lib/rest-timer";
 import {
   KG_PER_LB,
   SPLIT_LABEL,
@@ -27,7 +29,7 @@ import {
   type SessionExerciseItem,
 } from "@/lib/workout";
 import { AddExerciseSheet } from "./add-exercise-sheet";
-import { addSessionExercise, closeSession, logSet } from "./session-actions";
+import { addSessionExercise, cancelSession, closeSession, logSet } from "./session-actions";
 
 type PendingSet = {
   tempId: string;
@@ -59,7 +61,7 @@ function makeInitialDraft(
 ): DraftState {
   const lastInSession = sessionSets.filter((s) => s.exerciseId === ex.id).at(-1);
   const draft = draftFromExercise(ex, lastInSession ?? fallbackLast, {
-    keepFailure: Boolean(lastInSession),
+    sameSession: Boolean(lastInSession),
   });
   return {
     reps: draft.reps,
@@ -76,7 +78,9 @@ function makeInitialDraft(
 // - Accordion exercise cards (Push/Pull/Other/Added headings), one open at a time
 // - Set logger: logged sets, pre-filled reps + weight steppers, rest (min),
 //   to-failure switch, one-tap Repeat Last Set + Log Set
+// - Logging a set starts the rest timer (RestBar, drawn by MiniSessionBar)
 // - Add exercise sheet + Finish Session (discards empty sessions)
+// - Cancel session, behind a confirmation: deletes the session and its sets
 export function ActiveSessionView({
   session,
   exercises,
@@ -113,6 +117,9 @@ export function ActiveSessionView({
   const [finishError, setFinishError] = useState<string | null>(null);
   const [addingEx, startAddTransition] = useTransition();
   const [finishing, startFinishTransition] = useTransition();
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelling, startCancelTransition] = useTransition();
 
   // Serialize logSet Server Actions so rapid taps (including offline queued sets)
   // reach Postgres in exact tap order and get contiguous set_index values.
@@ -191,6 +198,7 @@ export function ActiveSessionView({
     };
     setPendingSets((prev) => [...prev, optimistic]);
     setLastAnimatedKey(tempId);
+    startRest(session.id, payload.restSeconds);
 
     queueRef.current = queueRef.current.then(async () => {
       try {
@@ -299,9 +307,23 @@ export function ActiveSessionView({
     startFinishTransition(async () => {
       try {
         const result = await closeSession(session.id);
-        if (!result.ok) setFinishError(result.error);
+        if (result.ok) clearRest();
+        else setFinishError(result.error);
       } catch {
         setFinishError("No connection. Couldn't finish the session.");
+      }
+    });
+  }
+
+  function handleCancel() {
+    setCancelError(null);
+    startCancelTransition(async () => {
+      try {
+        const result = await cancelSession(session.id);
+        if (result.ok) clearRest();
+        else setCancelError(result.error);
+      } catch {
+        setCancelError("No connection. Couldn't cancel the session.");
       }
     });
   }
@@ -334,7 +356,7 @@ export function ActiveSessionView({
               />
               <SessionTimer startedAt={session.startedAt} initialNow={initialNow} />
             </span>
-            {totalLogged > 0 && (
+            {totalLogged > 0 ? (
               <button
                 type="button"
                 disabled={finishing || waitingToSync}
@@ -343,6 +365,14 @@ export function ActiveSessionView({
               >
                 <Check className="size-[15px]" strokeWidth={2.6} aria-hidden />
                 Finish
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setCancelOpen(true)}
+                className="h-10 rounded-full bg-white/12 px-3.5 text-[14px] font-bold text-white transition-transform active:scale-95"
+              >
+                Cancel
               </button>
             )}
           </div>
@@ -693,6 +723,14 @@ export function ActiveSessionView({
               ? "Waiting to sync…"
               : "Finish Session"}
         </Button>
+        <button
+          type="button"
+          disabled={finishing}
+          onClick={() => setCancelOpen(true)}
+          className="mt-2 h-12 w-full rounded-full text-[15px] font-bold text-destructive disabled:opacity-50"
+        >
+          Cancel session
+        </button>
       </div>
 
       <AddExerciseSheet
@@ -707,6 +745,46 @@ export function ActiveSessionView({
         error={addError}
         onSelect={handleAddExercise}
       />
+
+      <Drawer
+        open={cancelOpen}
+        onOpenChange={(open) => {
+          setCancelOpen(open);
+          if (!open) setCancelError(null);
+        }}
+      >
+        <DrawerContent>
+          <div className="px-gutter pb-[calc(env(safe-area-inset-bottom)+28px)]">
+            <DrawerTitle className="text-sheet font-extrabold">Cancel this session?</DrawerTitle>
+            <DrawerDescription className="mt-1.5 mb-5 text-[16px] font-medium text-muted-foreground">
+              {totalLogged > 0
+                ? `${totalLogged} logged ${totalLogged === 1 ? "set" : "sets"} will be deleted. This can't be undone.`
+                : "Nothing is logged yet."}
+            </DrawerDescription>
+            {cancelError && (
+              <p role="alert" className="mb-3 text-meta text-destructive">
+                {cancelError}
+              </p>
+            )}
+            <Button
+              type="button"
+              disabled={cancelling || finishing || waitingToSync}
+              onClick={handleCancel}
+              className="h-primary w-full rounded-full bg-destructive text-row font-bold text-white hover:bg-destructive/90 disabled:bg-[#ECECE7] disabled:text-muted-2 disabled:opacity-100"
+            >
+              {cancelling ? "Cancelling…" : waitingToSync ? "Waiting to sync…" : "Cancel session"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCancelOpen(false)}
+              className="mt-3 h-primary w-full rounded-full border-hair bg-card text-row font-bold text-green"
+            >
+              Keep training
+            </Button>
+          </div>
+        </DrawerContent>
+      </Drawer>
     </main>
   );
 }

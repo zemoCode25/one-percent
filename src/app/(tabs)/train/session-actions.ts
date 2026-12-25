@@ -1,7 +1,8 @@
 "use server";
 
 // Workout session Server Actions (DESIGN.md §6, Phase 6):
-// updateTodayPlan, startSession, addSessionExercise, logSet, closeSession.
+// updateTodayPlan, startSession, addSessionExercise, logSet, closeSession,
+// cancelSession.
 // Every action checks the session cookie via requireAuth(), validates all
 // inputs, converts DB errors into failed results instead of throwing, and
 // updates daily_activity atomically in closeSession via db.batch.
@@ -392,4 +393,30 @@ export async function closeSession(sessionIdInput: unknown): Promise<CloseSessio
     console.error("[sessions] closeSession failed", error);
     return { ok: false, error: SAVE_FAILED };
   }
+}
+
+/**
+ * Throws away an active session with every set logged in it (they cascade).
+ * daily_activity only counts finished sessions, so it needs no update. A
+ * session that has already finished is left alone.
+ */
+export async function cancelSession(sessionIdInput: unknown): Promise<ActionResult> {
+  const user = await requireAuth();
+  const sessionId = parsePositiveId(sessionIdInput);
+  if (sessionId === null) return { ok: false, error: "Unknown session." };
+
+  try {
+    await getDb()
+      .delete(workoutSessions)
+      .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.id, sessionId), eq(workoutSessions.status, "active")));
+  } catch (error) {
+    console.error("[sessions] cancelSession failed", error);
+    return { ok: false, error: SAVE_FAILED };
+  }
+
+  revalidatePath("/train");
+  revalidatePath("/");
+  revalidatePath("/calendar");
+  revalidatePath("/train/progress");
+  return { ok: true };
 }

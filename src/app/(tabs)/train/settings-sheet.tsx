@@ -18,6 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import { CloseButton } from "./close-button";
 import { AddExerciseView, ProgramEditor } from "./program-editor";
+import { RestTimesView, restSummary } from "./rest-times";
 import { upsertSchedule } from "./settings-actions";
 import { TargetView } from "./target-view";
 
@@ -34,11 +35,12 @@ type View =
   | { kind: "settings" }
   | { kind: "program"; split: Split }
   | { kind: "add"; split: Split }
-  | { kind: "target"; id: number };
+  | { kind: "target"; id: number }
+  | { kind: "rest" };
 
 // The settings sheet behind Train's gear (DESIGN.md "06 · Settings sheet").
 // One Drawer whose content is a stack of views (settings → program editor →
-// add exercise or target); the ✕ pops a view, swiping down closes the whole
+// add exercise or target, or rest times); the ✕ pops a view, swiping down closes the whole
 // sheet.
 export function SettingsSheet({ data }: { data: SettingsData }) {
   const [open, setOpen] = useState(false);
@@ -102,8 +104,28 @@ export function SettingsSheet({ data }: { data: SettingsData }) {
                   </button>
                 );
               })}
+
+              <h3 className="mt-9 text-sheet font-extrabold">Rest</h3>
+              <p className="mt-1.5 mb-2 text-[16px] font-medium text-muted-foreground">
+                The timer that starts when you log a set.
+              </p>
+              <button
+                type="button"
+                onClick={() => push({ kind: "rest" })}
+                className="mt-2.5 flex w-full items-center justify-between rounded-card border border-hair px-5 py-[18px] text-left"
+              >
+                <span>
+                  <b className="block text-[20px] font-extrabold tracking-[-0.03em]">Rest times</b>
+                  <span className="text-[14px] font-medium text-muted-foreground tabular-nums">
+                    {restSummary(data.exercises)}
+                  </span>
+                </span>
+                <ChevronRight className="size-5 text-green" strokeWidth={2} />
+              </button>
             </>
           )}
+
+          {view.kind === "rest" && <RestTimesView exercises={data.exercises} onBack={pop} />}
 
           {view.kind === "program" && (
             <ProgramEditor

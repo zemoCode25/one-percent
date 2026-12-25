@@ -87,8 +87,11 @@ that can open to more people later.
   `ALLOWED_EMAILS` limits who gets in; empty means anyone. Not Vercel
   deployment protection, which interferes with the service worker and install
   prompt.
-- **Manual rest entry.** Rest between sets is a typed number (minutes), not a
-  live timer. Keep the set-logging screen minimal.
+- **Rest is a number per set, plus a countdown.** Each exercise has a rest time
+  (`default_rest_seconds`, Settings → Rest times) that pre-fills the logger's
+  Rest field (minutes, still editable). Logging a set starts a countdown of that
+  rest (`src/lib/rest-timer.ts`, on the device only). Keep the set-logging
+  screen minimal.
 - **Streak belongs to the day, not the module.** A day counts as active if the
   user completed at least one todo OR logged a workout session. This lets a
   strict daily streak coexist with rest days (rest days get filled by todo
@@ -120,7 +123,7 @@ indexes and enums are in `docs/schema.md`; keep it and this summary in step.
 - **`workout_sessions`** — one per day's plan or session.
   `id, date, split, status ('planned'|'active'|'done'), started_at, ended_at,
   notes`. Today's plan is a `planned` row; Start makes it `active`, Finish
-  `done`. An empty session is deleted.
+  `done`. An empty session is deleted; so is a cancelled one, with its sets.
 - **`session_exercises`** — a session's ordered list, copied from the program;
   skips, reorders and additions here are today only.
   `id, session_id, exercise_id, position, skipped, added`
@@ -195,7 +198,8 @@ current seed every exercise has `tracks_weight` and nothing else. The
 stay in the schema, all false/null, so calisthenics exercises can return later
 without a migration. `to_failure` is a per-set switch, off by default.
 
-- **Pre-fill:** the draft set copies the last logged set for that exercise; if
+- **Pre-fill:** the draft set copies the last logged set for that exercise
+  (rest and to-failure only from the same session); if
   there is none, it uses the exercise's target. A new account has no target
   weights (`target_weight_kg` null): the weight starts empty and is asked for.
 - **Weight stepper:** steps by the exercise's `weight_step_kg`, which matches
@@ -228,8 +232,10 @@ tab; Today and Train each open their own progress page.
   for today only. Start runs the plan as edited. Gear icon (top-right) opens
   the settings sheet holding the weekly schedule, the **Program** editor
   (each split's permanent list: reorder, remove, add, edit targets, for any
-  split regardless of today). Active session = dark `#163300` header + scrollable exercise cards, each expanding
-  into the set logger.
+  split regardless of today) and **Rest times** (all exercises or one by one).
+  Active session = dark `#163300` header + scrollable exercise cards, each expanding
+  into the set logger; a rest countdown sits above the tab bar after each set.
+  Cancel session (header before the first set, and under Finish) asks first.
 - **Profile** (`/profile`) — the person's name, photo and email; weekly goals,
   kg/lb and theme; sign out, which also clears the pages saved for offline.
 - **Task progress** (`/tasks/progress`) — streak, best streak and active days;

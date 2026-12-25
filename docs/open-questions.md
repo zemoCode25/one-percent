@@ -15,7 +15,7 @@ tab) and Q6 (3 tabs: Today, Calendar, Train); see Phase 8 in `roadmap.md`.
    49.5 kg suggest some machines use 1 kg steps or add-on plates.
    *Placeholder: 2.5 kg for every exercise.*
 2. **Default rest time.** `default_rest_seconds` for every exercise.
-   *Placeholder: 120 seconds.*
+   *Placeholder: 120 seconds.* Editable per exercise in Settings → Rest times.
 3. **Incline Curls target.** Incline Curls replaced Preacher Curls and kept
    its 2 × 7 · 32 kg target. Confirm that's right for the new exercise.
 4. **Calisthenics exercises.** Removed for now. Which ones come back, and

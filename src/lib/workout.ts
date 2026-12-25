@@ -118,10 +118,10 @@ export function activePlanIds(items: PlanItem[]): number[] {
   return items.filter((item) => !item.skipped).map((item) => item.exerciseId);
 }
 
-/** Converts stored rest seconds into display minutes (rounded to 1 decimal). */
+/** Converts stored rest seconds into display minutes (2 decimals, so 15-second steps stay exact). */
 export function secondsToMinutes(seconds: number | null | undefined, fallbackSeconds = DEFAULT_REST_SECONDS): number {
   const value = seconds ?? fallbackSeconds;
-  return Math.round((value / 60) * 10) / 10;
+  return Math.round((value / 60) * 100) / 100;
 }
 
 /** Converts typed rest minutes into integer seconds, clamped to valid bounds. */
@@ -133,18 +133,18 @@ export function minutesToSeconds(minutes: number): number {
 /** Formats rest seconds for the logged-set meta text, e.g. "2 min rest". */
 export function formatRestMinutes(restSeconds: number | null): string | null {
   if (restSeconds === null || restSeconds <= 0) return null;
-  const min = secondsToMinutes(restSeconds, 0);
-  return `${Number.isInteger(min) ? min : min.toFixed(1)} min rest`;
+  return `${secondsToMinutes(restSeconds, 0)} min rest`;
 }
 
 /**
  * Pre-fills a set draft from the last logged set for that exercise, or from
- * the exercise's target if it has never been logged.
+ * the exercise's target if it has never been logged. Rest and to-failure only
+ * carry over within a session: a new one starts from the rest time in Settings.
  */
 export function draftFromExercise(
   ex: Pick<ExerciseInfo, "targetReps" | "targetWeightKg"> & { defaultRestSeconds?: number },
   lastSet?: LastSetSeed | null,
-  options?: { keepFailure?: boolean },
+  options?: { sameSession?: boolean },
 ): SetDraft {
   const defaultRest = ex.defaultRestSeconds ?? DEFAULT_REST_SECONDS;
   if (!lastSet) {
@@ -158,8 +158,8 @@ export function draftFromExercise(
   return {
     reps: lastSet.reps,
     weightKg: lastSet.weightKg ?? ex.targetWeightKg,
-    restMin: secondsToMinutes(lastSet.restSeconds, defaultRest),
-    toFailure: options?.keepFailure ? lastSet.toFailure : false,
+    restMin: secondsToMinutes(options?.sameSession ? lastSet.restSeconds : defaultRest, defaultRest),
+    toFailure: options?.sameSession ? lastSet.toFailure : false,
   };
 }
 
