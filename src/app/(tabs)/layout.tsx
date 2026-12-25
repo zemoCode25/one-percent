@@ -1,8 +1,8 @@
 import { DayRefresh } from "@/components/day-refresh";
 import { MiniSessionBar } from "@/components/mini-session-bar";
 import { TabBar } from "@/components/tab-bar";
-import { appTimeZone, localDate } from "@/lib/day";
-import { isAuthenticated } from "@/lib/session";
+import { localDate } from "@/lib/day";
+import { getCurrentUser } from "@/lib/session";
 import { getActiveSessionSummary } from "@/lib/session-reads";
 import { cn } from "@/lib/utils";
 
@@ -13,15 +13,16 @@ export default async function TabsLayout({ children }: LayoutProps<"/">) {
   const now = new Date();
   let activeSession = null;
   let timeZone: string | null = null;
-  if (await isAuthenticated()) {
-    try {
-      timeZone = appTimeZone();
-      activeSession = await getActiveSessionSummary();
-    } catch (error) {
-      // Keep the layout and tab bar alive so (tabs)/error.tsx can handle DB
-      // outages and a missing APP_TIMEZONE.
-      console.error("[layout] loading failed", error);
+  try {
+    const user = await getCurrentUser();
+    if (user) {
+      timeZone = user.timeZone;
+      activeSession = await getActiveSessionSummary(user);
     }
+  } catch (error) {
+    // Keep the layout and tab bar alive so (tabs)/error.tsx can handle DB
+    // outages and a missing APP_TIMEZONE.
+    console.error("[layout] loading failed", error);
   }
 
   return (

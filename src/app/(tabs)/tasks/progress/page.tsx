@@ -12,8 +12,8 @@ export const metadata: Metadata = { title: "Task progress" };
 // Task progress (DESIGN.md §14), opened from the Today card: streak stats,
 // the 30-day tasks trend, and the tasks and streak goals.
 export default async function TaskProgressPage() {
-  await requireAuth();
-  const { taskTrend, weeklyGoals, activeDays } = await getTaskProgress();
+  const user = await requireAuth();
+  const { taskTrend, weeklyGoals, activeDays } = await getTaskProgress(user);
   const { currentStreak, bestStreak, tasks } = weeklyGoals;
 
   return (

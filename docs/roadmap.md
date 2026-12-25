@@ -467,8 +467,9 @@ their own data, on a data model that can open to more people later.
 **Scope rules**
 
 - Google only. No passwords, email links, roles, sharing or admin screens.
-- Only emails in `ALLOWED_EMAILS` get in. Checked at sign-up **and** on every
-  request, so removing an email locks that person out.
+- Open to any Google account for now (owner, 2026-12-26). `ALLOWED_EMAILS` is
+  optional: empty means everyone. When set, it's checked at sign-up **and** on
+  every request, so removing an email locks that person out.
 - `requireAuth()` returns the user, and every query filters by that user's id.
   An id sent by the client is never trusted on its own, including child ids
   (`exercise_id`, `session_id`).
@@ -481,42 +482,46 @@ their own data, on a data model that can open to more people later.
 
 **10.1 Auth tables and data ownership**
 
-- [ ] Better Auth with the Drizzle adapter, tables in our own schema (leave
-      `neon_auth` alone; check its current docs against Next 16 first)
-- [ ] Migration A, additive: auth tables, `timezone` and `weight_unit` on the
+- [x] Better Auth's tables in our own schema (leave `neon_auth` alone).
+      Connecting Better Auth to them is in 10.3
+- [x] Migration A, additive: auth tables, `timezone` and `weight_unit` on the
       user, nullable `user_id` on every root table (`exercises`,
       `program_exercises`, `workout_schedule`, `workout_sessions`, `todos`,
       `events`, `goals`, `daily_activity`, and `todo_series` once Phase 9.1
       adds it).
       `session_exercises` and `workout_sets` inherit it from their session
-- [ ] Backfill script: create the `OWNER_EMAIL` user, assign every row, stop if
+- [x] Backfill script: create the `OWNER_EMAIL` user, assign every row, stop if
       any row is left without an owner
-- [ ] Migration B: `user_id` not null and indexed; unique keys become per user
+- [x] Migration B: `user_id` not null and indexed; unique keys become per user
       (exercise slug, program, one planned session per day); primary keys
-      become `(user_id, day_of_week)` and `(user_id, date)`;
-      `target_weight_kg` nullable
-- [ ] Rehearse A → backfill → B on a Neon branch copied from production, and
+      become `(user_id, day_of_week)` and `(user_id, date)`
+- [x] Rehearse A → backfill → B on a Neon branch copied from production, and
       compare row counts before and after
 
 **10.2 Scope every read and write**
 
-- [ ] `requireAuth()` returns the user; all reads, actions and rollups take it
-- [ ] "Today" uses the user's timezone (from the browser at first sign-in;
-      `APP_TIMEZONE` stays the fallback); kg/lb moves from cookie to user
-- [ ] Two-user test: user B can't read, edit or delete anything of user A's
+- [x] `requireAuth()` returns the user; all reads, actions and rollups take it
+- [x] "Today" uses the user's timezone (`APP_TIMEZONE` stays the fallback;
+      reading it from the browser at first sign-in is in 10.3); kg/lb moves from cookie to user
+- [x] Two-user test: user B can't read, edit or delete anything of user A's
       through any action or page
 
 **10.3 Sign-in and first run**
 
 - [ ] `/login`, sign out, proxy check; remove `APP_PASSWORD`
+- [ ] Better Auth on the existing tables; first sign-in saves the browser's
+      timezone
 - [ ] First sign-in copies the starter program, schedule and goals, no weights
+      (makes `target_weight_kg` nullable)
 - [ ] Installed PWA on Android and iPhone returns to the app after Google
 - [ ] Signing out and in as someone else shows nothing from the first account
 
 **10.4 Release**
 
-- [ ] Google Cloud OAuth client (owner), env vars in Vercel, Neon snapshot,
-      then deploy. Previews can't use Google sign-in (changing URLs)
+- [x] Google Cloud OAuth client (owner, 2026-12-26)
+- [ ] Replace its client secret (it was shared in a chat), env vars in Vercel
+      (including `OWNER_EMAIL`), Neon snapshot, then deploy. Saving fails in the
+      old version from the migration until the new version is live (a minute or two). Previews can't use Google sign-in (changing URLs)
 
 **Done when:** both people use it on their own phones, and the owner's history
 and streak are unchanged.

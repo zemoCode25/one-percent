@@ -10,9 +10,10 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { programExercises, sessionExercises, workoutSessions, workoutSets } from "@/db/schema";
 import { recountWorkoutsForDay } from "@/lib/activity-writes";
-import { appTimeZone, localDate } from "@/lib/day";
+import { localDate } from "@/lib/day";
 import { requireAuth } from "@/lib/session";
 import { isSplit } from "@/lib/training";
+import { ownsExercises } from "@/lib/training-reads";
 import {
   isPlanMatchingProgram,
   parseLogSetInput,
@@ -37,24 +38,27 @@ const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
  * planned row so future program edits flow straight into today.
  */
 export async function updateTodayPlan(splitInput: unknown, itemsInput: unknown): Promise<ActionResult> {
-  await requireAuth();
+  const user = await requireAuth();
   const parsed = parsePlanItems(splitInput, itemsInput);
   if (!parsed) return { ok: false, error: "That plan isn't valid." };
 
-  const today = localDate(appTimeZone(), new Date());
+  const today = localDate(user.timeZone, new Date());
   const db = getDb();
 
   try {
+    if (!(await ownsExercises(user, parsed.items.map((i) => i.exerciseId)))) {
+      return { ok: false, error: "That plan isn't valid." };
+    }
     const [programRows, plannedRows] = await db.batch([
       db
         .select({ exerciseId: programExercises.exerciseId })
         .from(programExercises)
-        .where(eq(programExercises.split, parsed.split))
+        .where(and(eq(programExercises.userId, user.id), eq(programExercises.split, parsed.split)))
         .orderBy(asc(programExercises.position), asc(programExercises.id)),
       db
         .select({ id: workoutSessions.id, split: workoutSessions.split })
         .from(workoutSessions)
-        .where(and(eq(workoutSessions.date, today), eq(workoutSessions.status, "planned")))
+        .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.date, today), eq(workoutSessions.status, "planned")))
         .limit(1),
     ]);
 
@@ -63,7 +67,7 @@ export async function updateTodayPlan(splitInput: unknown, itemsInput: unknown):
 
     if (isPlanMatchingProgram(parsed.items, programIds)) {
       if (existing) {
-        await db.delete(workoutSessions).where(eq(workoutSessions.id, existing.id));
+        await db.delete(workoutSessions).where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.id, existing.id)));
       }
       revalidatePath("/train");
       revalidatePath("/");
@@ -76,11 +80,11 @@ export async function updateTodayPlan(splitInput: unknown, itemsInput: unknown):
       sessionId = existing.id;
     } else {
       if (existing) {
-        await db.delete(workoutSessions).where(eq(workoutSessions.id, existing.id));
+        await db.delete(workoutSessions).where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.id, existing.id)));
       }
       const [created] = await db
         .insert(workoutSessions)
-        .values({ date: today, split: parsed.split, status: "planned" })
+        .values({ userId: user.id, date: today, split: parsed.split, status: "planned" })
         .returning({ id: workoutSessions.id });
       sessionId = created.id;
     }
@@ -119,11 +123,11 @@ export async function updateTodayPlan(splitInput: unknown, itemsInput: unknown):
  * - Otherwise creates a new `active` session copied from `program_exercises`.
  */
 export async function startSession(splitInput: unknown): Promise<StartSessionResult> {
-  await requireAuth();
+  const user = await requireAuth();
   if (!isSplit(splitInput)) return { ok: false, error: "Choose Upper or Lower." };
   const split = splitInput;
   const now = new Date();
-  const today = localDate(appTimeZone(), now);
+  const today = localDate(user.timeZone, now);
   const db = getDb();
 
   try {
@@ -131,12 +135,12 @@ export async function startSession(splitInput: unknown): Promise<StartSessionRes
       db
         .select({ id: workoutSessions.id })
         .from(workoutSessions)
-        .where(eq(workoutSessions.status, "active"))
+        .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.status, "active")))
         .limit(1),
       db
         .select({ id: workoutSessions.id, split: workoutSessions.split })
         .from(workoutSessions)
-        .where(and(eq(workoutSessions.date, today), eq(workoutSessions.status, "planned")))
+        .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.date, today), eq(workoutSessions.status, "planned")))
         .limit(1),
     ]);
 
@@ -159,7 +163,7 @@ export async function startSession(splitInput: unknown): Promise<StartSessionRes
       await db
         .update(workoutSessions)
         .set({ status: "active", startedAt: now })
-        .where(eq(workoutSessions.id, planned.id));
+        .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.id, planned.id)));
       revalidatePath("/train");
       revalidatePath("/");
       revalidatePath("/calendar");
@@ -169,7 +173,7 @@ export async function startSession(splitInput: unknown): Promise<StartSessionRes
     const programRows = await db
       .select({ exerciseId: programExercises.exerciseId })
       .from(programExercises)
-      .where(eq(programExercises.split, split))
+      .where(and(eq(programExercises.userId, user.id), eq(programExercises.split, split)))
       .orderBy(asc(programExercises.position), asc(programExercises.id));
 
     if (programRows.length === 0) {
@@ -178,7 +182,7 @@ export async function startSession(splitInput: unknown): Promise<StartSessionRes
 
     const [created] = await db
       .insert(workoutSessions)
-      .values({ date: today, split, status: "active", startedAt: now })
+      .values({ userId: user.id, date: today, split, status: "active", startedAt: now })
       .returning({ id: workoutSessions.id });
 
     try {
@@ -192,7 +196,7 @@ export async function startSession(splitInput: unknown): Promise<StartSessionRes
         })),
       );
     } catch (err) {
-      await db.delete(workoutSessions).where(eq(workoutSessions.id, created.id));
+      await db.delete(workoutSessions).where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.id, created.id)));
       throw err;
     }
 
@@ -212,7 +216,7 @@ export async function startSession(splitInput: unknown): Promise<StartSessionRes
  * the end of the session list.
  */
 export async function addSessionExercise(sessionIdInput: unknown, exerciseIdInput: unknown): Promise<ActionResult> {
-  await requireAuth();
+  const user = await requireAuth();
   const sessionId = parsePositiveId(sessionIdInput);
   const exerciseId = parsePositiveId(exerciseIdInput);
   if (sessionId === null || exerciseId === null) return { ok: false, error: "Invalid exercise." };
@@ -222,9 +226,10 @@ export async function addSessionExercise(sessionIdInput: unknown, exerciseIdInpu
     const [session] = await db
       .select({ id: workoutSessions.id })
       .from(workoutSessions)
-      .where(and(eq(workoutSessions.id, sessionId), eq(workoutSessions.status, "active")))
+      .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.id, sessionId), eq(workoutSessions.status, "active")))
       .limit(1);
     if (!session) return { ok: false, error: "This session is no longer active." };
+    if (!(await ownsExercises(user, [exerciseId]))) return { ok: false, error: "Invalid exercise." };
 
     const [existing] = await db
       .select({ skipped: sessionExercises.skipped })
@@ -272,7 +277,7 @@ export async function addSessionExercise(sessionIdInput: unknown, exerciseIdInpu
  * 1-based set_index in SQL so rapid taps or offline retries stay contiguous.
  */
 export async function logSet(input: unknown): Promise<LogSetResult> {
-  await requireAuth();
+  const user = await requireAuth();
   const parsed = parseLogSetInput(input);
   if (!parsed) return { ok: false, error: "That set isn't valid." };
   const db = getDb();
@@ -281,9 +286,10 @@ export async function logSet(input: unknown): Promise<LogSetResult> {
     const [session] = await db
       .select({ id: workoutSessions.id })
       .from(workoutSessions)
-      .where(and(eq(workoutSessions.id, parsed.sessionId), eq(workoutSessions.status, "active")))
+      .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.id, parsed.sessionId), eq(workoutSessions.status, "active")))
       .limit(1);
     if (!session) return { ok: false, error: "This session is no longer active." };
+    if (!(await ownsExercises(user, [parsed.exerciseId]))) return { ok: false, error: "That set isn't valid." };
 
     const [inserted] = await db
       .insert(workoutSets)
@@ -331,7 +337,7 @@ export async function logSet(input: unknown): Promise<LogSetResult> {
  *   (session_count, sets_logged; Postgres updates intensity) in one db.batch.
  */
 export async function closeSession(sessionIdInput: unknown): Promise<CloseSessionResult> {
-  await requireAuth();
+  const user = await requireAuth();
   const sessionId = parsePositiveId(sessionIdInput);
   if (sessionId === null) return { ok: false, error: "Unknown session." };
   const db = getDb();
@@ -340,7 +346,7 @@ export async function closeSession(sessionIdInput: unknown): Promise<CloseSessio
     const [session] = await db
       .select({ id: workoutSessions.id, date: workoutSessions.date, status: workoutSessions.status })
       .from(workoutSessions)
-      .where(eq(workoutSessions.id, sessionId))
+      .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.id, sessionId)))
       .limit(1);
 
     if (!session || session.status !== "active") {
@@ -358,7 +364,7 @@ export async function closeSession(sessionIdInput: unknown): Promise<CloseSessio
       .where(eq(workoutSets.sessionId, sessionId));
 
     if (setCount === 0) {
-      await db.delete(workoutSessions).where(eq(workoutSessions.id, sessionId));
+      await db.delete(workoutSessions).where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.id, sessionId)));
       revalidatePath("/train");
       revalidatePath("/");
       revalidatePath("/calendar");
@@ -372,8 +378,8 @@ export async function closeSession(sessionIdInput: unknown): Promise<CloseSessio
       db
         .update(workoutSessions)
         .set({ status: "done", endedAt: now })
-        .where(and(eq(workoutSessions.id, sessionId), eq(workoutSessions.status, "active"))),
-      recountWorkoutsForDay(session.date),
+        .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.id, sessionId), eq(workoutSessions.status, "active"))),
+      recountWorkoutsForDay(user, session.date),
     ]);
 
     revalidatePath("/train");

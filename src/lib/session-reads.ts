@@ -4,8 +4,9 @@ import "server-only";
 import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import { getDb } from "@/db";
 import { sessionExercises, workoutSessions, workoutSets } from "@/db/schema";
-import { addDays, appTimeZone, localDate } from "./day";
+import { addDays, localDate } from "./day";
 import type { TrainingSetup } from "./training-reads";
+import type { AppUser } from "./user";
 import {
   activePlanIds,
   buildWeekRow,
@@ -17,7 +18,8 @@ import {
 } from "./workout";
 
 /** The currently running session (if any), for the Mini Session Bar and SplitCard. */
-export async function getActiveSessionSummary(): Promise<ActiveSessionSummary | null> {
+export async function getActiveSessionSummary(user: AppUser): Promise<ActiveSessionSummary | null> {
+  const mine = eq(workoutSessions.userId, user.id);
   const [row] = await getDb()
     .select({
       id: workoutSessions.id,
@@ -25,7 +27,7 @@ export async function getActiveSessionSummary(): Promise<ActiveSessionSummary | 
       startedAt: workoutSessions.startedAt,
     })
     .from(workoutSessions)
-    .where(eq(workoutSessions.status, "active"))
+    .where(and(mine, eq(workoutSessions.status, "active")))
     .orderBy(desc(workoutSessions.startedAt), desc(workoutSessions.id))
     .limit(1);
 
@@ -42,11 +44,13 @@ export type TodayWorkoutStatus = {
 
 /** Compact workout state for Today's SplitCard and raised FAB. */
 export async function getTodayWorkoutStatus(
+  user: AppUser,
   scheduledSplit: "upper" | "lower" | null,
   now: Date = new Date(),
 ): Promise<TodayWorkoutStatus> {
-  const today = localDate(appTimeZone(), now);
+  const today = localDate(user.timeZone, now);
   const db = getDb();
+  const mine = eq(workoutSessions.userId, user.id);
   const [activeRows, doneRows, plannedRows] = await db.batch([
     db
       .select({
@@ -55,13 +59,13 @@ export async function getTodayWorkoutStatus(
         startedAt: workoutSessions.startedAt,
       })
       .from(workoutSessions)
-      .where(eq(workoutSessions.status, "active"))
+      .where(and(mine, eq(workoutSessions.status, "active")))
       .orderBy(desc(workoutSessions.startedAt), desc(workoutSessions.id))
       .limit(1),
     db
       .select({ id: workoutSessions.id })
       .from(workoutSessions)
-      .where(and(eq(workoutSessions.date, today), eq(workoutSessions.status, "done")))
+      .where(and(mine, eq(workoutSessions.date, today), eq(workoutSessions.status, "done")))
       .limit(1),
     scheduledSplit
       ? db
@@ -69,6 +73,7 @@ export async function getTodayWorkoutStatus(
           .from(workoutSessions)
           .where(
             and(
+              mine,
               eq(workoutSessions.date, today),
               eq(workoutSessions.status, "planned"),
               eq(workoutSessions.split, scheduledSplit),
@@ -122,7 +127,7 @@ export function durationMinutes(startedAt: Date | null, endedAt: Date | null): n
 }
 
 /** All session state needed by the Train screen (idle or active). */
-export async function getTrainPageData(setup: TrainingSetup): Promise<TrainPageData> {
+export async function getTrainPageData(user: AppUser, setup: TrainingSetup): Promise<TrainPageData> {
   const { today, todayDow, schedule, programs } = setup;
   const scheduledSplit = schedule[todayDow];
   const mondayOffset = todayDow === 0 ? -6 : 1 - todayDow;
@@ -130,6 +135,7 @@ export async function getTrainPageData(setup: TrainingSetup): Promise<TrainPageD
   const weekEnd = addDays(weekStart, 6);
 
   const db = getDb();
+  const mine = eq(workoutSessions.userId, user.id);
   const [activeRows, plannedRows, weekDoneRows, lastDoneRows] = await db.batch([
     db
       .select({
@@ -139,7 +145,7 @@ export async function getTrainPageData(setup: TrainingSetup): Promise<TrainPageD
         startedAt: workoutSessions.startedAt,
       })
       .from(workoutSessions)
-      .where(eq(workoutSessions.status, "active"))
+      .where(and(mine, eq(workoutSessions.status, "active")))
       .orderBy(desc(workoutSessions.startedAt), desc(workoutSessions.id))
       .limit(1),
     db
@@ -148,7 +154,7 @@ export async function getTrainPageData(setup: TrainingSetup): Promise<TrainPageD
         split: workoutSessions.split,
       })
       .from(workoutSessions)
-      .where(and(eq(workoutSessions.date, today), eq(workoutSessions.status, "planned")))
+      .where(and(mine, eq(workoutSessions.date, today), eq(workoutSessions.status, "planned")))
       .limit(1),
     db
       .select({
@@ -159,6 +165,7 @@ export async function getTrainPageData(setup: TrainingSetup): Promise<TrainPageD
       .from(workoutSessions)
       .where(
         and(
+          mine,
           gte(workoutSessions.date, weekStart),
           lte(workoutSessions.date, weekEnd),
           eq(workoutSessions.status, "done"),
@@ -171,7 +178,7 @@ export async function getTrainPageData(setup: TrainingSetup): Promise<TrainPageD
         endedAt: workoutSessions.endedAt,
       })
       .from(workoutSessions)
-      .where(eq(workoutSessions.status, "done"))
+      .where(and(mine, eq(workoutSessions.status, "done")))
       .orderBy(desc(workoutSessions.endedAt), desc(workoutSessions.id))
       .limit(1),
   ]);
@@ -216,6 +223,8 @@ export async function getTrainPageData(setup: TrainingSetup): Promise<TrainPageD
           toFailure: workoutSets.toFailure,
         })
         .from(workoutSets)
+        .innerJoin(workoutSessions, eq(workoutSets.sessionId, workoutSessions.id))
+        .where(mine)
         .orderBy(asc(workoutSets.exerciseId), desc(workoutSets.createdAt), desc(workoutSets.id)),
     ]);
 

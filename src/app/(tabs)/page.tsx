@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Screen } from "@/components/screen";
 import { getActivity } from "@/lib/activity-reads";
 import { getCalendarRange } from "@/lib/calendar-reads";
-import { appTimeZone, formatEyebrowDate, localDate } from "@/lib/day";
+import { formatEyebrowDate, localDate } from "@/lib/day";
 import { buildGrid } from "@/lib/grid";
 import { countsToday } from "@/lib/series";
 import { requireAuth } from "@/lib/session";
@@ -23,18 +23,18 @@ export const metadata: Metadata = { title: "Today" };
 export default async function TodayPage() {
   // Also makes the page dynamic (it reads the session cookie), so the data is
   // fetched per request instead of being frozen at build time.
-  await requireAuth();
+  const user = await requireAuth();
   const now = new Date();
-  const timeZone = appTimeZone();
+  const timeZone = user.timeZone;
   const today = localDate(timeZone, now);
   const [todos, activity, training, calendar] = await Promise.all([
-    getTodayTodos(now),
-    getActivity(now),
-    getTrainingSetup(now),
-    getCalendarRange(today, today),
+    getTodayTodos(user, now),
+    getActivity(user, now),
+    getTrainingSetup(user, now),
+    getCalendarRange(user, today, today),
   ]);
   const split = training.schedule[training.todayDow];
-  const workout = await getTodayWorkoutStatus(split, now);
+  const workout = await getTodayWorkoutStatus(user, split, now);
   const { streak, activeToday } = computeStreak(activity.rows, activity.today, activity.restDaysOfWeek);
   const exerciseCount = split ? (workout.plannedActiveCount ?? training.programs[split].length) : 0;
 

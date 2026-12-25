@@ -63,14 +63,24 @@ this before changing an established pattern. Live status lives in
   non-empty.
 - **Node 24.x pinned (`engines`):** same major locally and on Vercel.
 
-### Accounts (Phase 10, planned; not built yet)
+### Accounts (Phase 10)
 
 - **Multiple users with Google sign-in (owner, 2026-12-26):** reverses
   "single-user, no auth". For two people now, on a data model that can open up
-  later. `AGENTS.md` keeps the old rule until 10.1 lands, so the docs match the
-  running code.
-- **Invite list in `ALLOWED_EMAILS`, no admin screen:** enough for two people,
-  and opening sign-up later means replacing one check.
+  later.
+- **Open to any Google account for now (owner, 2026-12-26):** the second email
+  isn't known yet. `ALLOWED_EMAILS` stays as an optional list; no admin screen.
+- **`exercises` is per user, not a shared library:** targets and weight steps
+  live on the row, so two people need their own copies.
+- **Exercise ownership is checked in code (`ownsExercises`):** the foreign key
+  only proves an exercise exists.
+- **Three-step migration in `scripts/migrate-accounts.ts`:** add optional
+  `user_id` (0004), give existing rows to `OWNER_EMAIL`, then require it (0005).
+  One plain migrate would fail on the ownerless rows. The primary-key names in
+  0005 were filled in by hand, as drizzle-kit asks.
+- **Deleting a user needs their workouts and programs deleted first:** those
+  rows refer to exercises without a cascade, so an exercise can't take logged
+  sets with it. A future "delete account" has to do this.
 - **No onboarding screens:** new users get the starter program without weights;
   the owner's weights aren't safe defaults for someone else.
 

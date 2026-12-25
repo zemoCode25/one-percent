@@ -20,9 +20,10 @@ import { getDb } from "@/db";
 import { todoSeries, todos } from "@/db/schema";
 import { recountTodosForDay } from "@/lib/activity-writes";
 import { isBill } from "@/lib/bills";
-import { appTimeZone, isRealDate, localDate, startOfLocalDay } from "@/lib/day";
+import { isRealDate, localDate, startOfLocalDay } from "@/lib/day";
 import { occursOn, type Repeat } from "@/lib/repeat";
 import { requireAuth } from "@/lib/session";
+import type { AppUser } from "@/lib/user";
 import { parseTodoId, parseTodoInput, type TodoInput } from "@/lib/todo-input";
 
 export type CreateTodoState = { ok: true; at: number } | { ok: false; error: string } | undefined;
@@ -47,13 +48,13 @@ async function write(label: string, run: () => Promise<unknown>): Promise<TodoRe
 
 /** For useActionState: (previous state, form data). */
 export async function createTodo(_prev: CreateTodoState, form: FormData): Promise<CreateTodoState> {
-  await requireAuth();
+  const user = await requireAuth();
   const parsed = parseTodoInput(form);
   if (!parsed.ok) return { ok: false, error: parsed.error };
   const { repeat, ...values } = parsed.value;
   const series = seriesValues(values, repeat);
   const result = await write("create", () =>
-    series ? getDb().insert(todoSeries).values(series) : getDb().insert(todos).values(values),
+    series ? getDb().insert(todoSeries).values({ ...series, userId: user.id }) : getDb().insert(todos).values({ ...values, userId: user.id }),
   );
   // `at` changes on every success so callers can tell one add from the next.
   return result.ok ? { ok: true, at: Date.now() } : result;
@@ -73,7 +74,7 @@ function seriesValues({ dueDate, ...values }: TodoValues, repeat: Repeat) {
  * daily_activity) are unaffected by an edit.
  */
 export async function updateTodo(_prev: UpdateTodoState, form: FormData): Promise<UpdateTodoState> {
-  await requireAuth();
+  const user = await requireAuth();
   const seriesId = parseTodoId(form.get("seriesId"));
   const todoId = parseTodoId(form.get("id"));
   if (seriesId === null && todoId === null) return { ok: false, error: "Unknown task." };
@@ -84,18 +85,18 @@ export async function updateTodo(_prev: UpdateTodoState, form: FormData): Promis
   const result = await write("update", async () => {
     found =
       seriesId !== null
-        ? await saveSeries(seriesId, String(form.get("turnDate") ?? ""), values, repeat)
-        : await saveTodo(todoId!, values, repeat);
+        ? await saveSeries(user, seriesId, String(form.get("turnDate") ?? ""), values, repeat)
+        : await saveTodo(user, todoId!, values, repeat);
   });
   if (result.ok && !found) return { ok: false, error: "This task no longer exists." };
   return result.ok ? { ok: true, at: Date.now() } : result;
 }
 
 /** False if the task is gone. */
-async function saveTodo(todoId: number, values: TodoValues, repeat: Repeat): Promise<boolean> {
+async function saveTodo(user: AppUser, todoId: number, values: TodoValues, repeat: Repeat): Promise<boolean> {
   const db = getDb();
   const series = seriesValues(values, repeat);
-  const thisTodo = eq(todos.id, todoId);
+  const thisTodo = and(eq(todos.userId, user.id), eq(todos.id, todoId));
   if (!series) {
     const rows = await db.update(todos).set(values).where(thisTodo).returning({ id: todos.id });
     return rows.length > 0;
@@ -106,9 +107,9 @@ async function saveTodo(todoId: number, values: TodoValues, repeat: Repeat): Pro
     .from(todos)
     .where(thisTodo);
   if (!row) return false;
-  const newest = db.select({ id: max(todoSeries.id) }).from(todoSeries);
+  const newest = db.select({ id: max(todoSeries.id) }).from(todoSeries).where(eq(todoSeries.userId, user.id));
   await db.batch([
-    db.insert(todoSeries).values({ ...series, createdAt: row.createdAt }),
+    db.insert(todoSeries).values({ ...series, userId: user.id, createdAt: row.createdAt }),
     row.completedAt === null
       ? db.delete(todos).where(thisTodo)
       : db.update(todos).set({ ...values, seriesId: sql`(${newest})` }).where(thisTodo),
@@ -121,21 +122,23 @@ async function saveTodo(todoId: number, values: TodoValues, repeat: Repeat): Pro
  * on. What was paid for a bill never changes. False if the task is gone.
  */
 async function saveSeries(
+  user: AppUser,
   seriesId: number,
   turnDate: string,
   values: TodoValues,
   repeat: Repeat,
 ): Promise<boolean> {
   const db = getDb();
-  const [old] = await db.select().from(todoSeries).where(eq(todoSeries.id, seriesId));
+  const thisSeries = and(eq(todoSeries.userId, user.id), eq(todoSeries.id, seriesId));
+  const [old] = await db.select().from(todoSeries).where(thisSeries);
   if (!old) return false;
   const { title, category, priority, notes, dueTime, startTime, endTime } = values;
   const details = { title, category, priority, notes, dueTime, startTime, endTime };
-  const turn = (date: string) => and(eq(todos.seriesId, seriesId), eq(todos.dueDate, date));
+  const turn = (date: string) => and(eq(todos.userId, user.id), eq(todos.seriesId, seriesId), eq(todos.dueDate, date));
 
   const series = seriesValues(values, repeat);
   if (series) {
-    const save = db.update(todoSeries).set(series).where(eq(todoSeries.id, seriesId));
+    const save = db.update(todoSeries).set(series).where(thisSeries);
     await (isRealDate(turnDate) ? db.batch([save, db.update(todos).set(details).where(turn(turnDate))]) : save);
     return true;
   }
@@ -146,18 +149,18 @@ async function saveSeries(
     : [];
   await db.batch([
     done
-      ? db.update(todos).set(details).where(eq(todos.id, done.id))
-      : db.insert(todos).values({ ...values, createdAt: old.createdAt }),
-    db.delete(todoSeries).where(eq(todoSeries.id, seriesId)),
+      ? db.update(todos).set(details).where(and(eq(todos.userId, user.id), eq(todos.id, done.id)))
+      : db.insert(todos).values({ ...values, userId: user.id, createdAt: old.createdAt }),
+    db.delete(todoSeries).where(thisSeries),
   ]);
   return true;
 }
 
 export async function completeTodo(id: number): Promise<TodoResult> {
-  await requireAuth();
+  const user = await requireAuth();
   const todoId = parseTodoId(id);
   if (todoId === null) return { ok: false, error: "Unknown task." };
-  const tz = appTimeZone();
+  const tz = user.timeZone;
   const now = new Date();
   return write("complete", () =>
     getDb().batch([
@@ -165,52 +168,50 @@ export async function completeTodo(id: number): Promise<TodoResult> {
       getDb()
         .update(todos)
         .set({ completedAt: now })
-        .where(and(eq(todos.id, todoId), isNull(todos.completedAt))),
-      recountTodosForDay(localDate(tz, now), tz),
+        .where(and(eq(todos.userId, user.id), eq(todos.id, todoId), isNull(todos.completedAt))),
+      recountTodosForDay(user, localDate(tz, now)),
     ]),
   );
 }
 
 export async function uncompleteTodo(id: number): Promise<TodoResult> {
-  await requireAuth();
+  const user = await requireAuth();
   const todoId = parseTodoId(id);
   if (todoId === null) return { ok: false, error: "Unknown task." };
-  const tz = appTimeZone();
   return write("uncomplete", async () => {
-    const day = await completedDay(todoId, tz);
+    const day = await completedDay(user, todoId);
     if (day === null) return; // already open (or gone): nothing to change
     await getDb().batch([
       getDb()
         .update(todos)
         .set({ completedAt: null })
-        .where(and(eq(todos.id, todoId), isNotNull(todos.completedAt))),
-      recountTodosForDay(day, tz),
+        .where(and(eq(todos.userId, user.id), eq(todos.id, todoId), isNotNull(todos.completedAt))),
+      recountTodosForDay(user, day),
     ]);
   });
 }
 
 export async function deleteTodo(id: number): Promise<TodoResult> {
-  await requireAuth();
+  const user = await requireAuth();
   const todoId = parseTodoId(id);
   if (todoId === null) return { ok: false, error: "Unknown task." };
-  const tz = appTimeZone();
   return write("delete", async () => {
-    const day = await completedDay(todoId, tz);
-    const remove = getDb().delete(todos).where(eq(todos.id, todoId));
+    const day = await completedDay(user, todoId);
+    const remove = getDb().delete(todos).where(and(eq(todos.userId, user.id), eq(todos.id, todoId)));
     // Deleting a completed todo takes it out of that day's count too.
-    await (day === null ? remove : getDb().batch([remove, recountTodosForDay(day, tz)]));
+    await (day === null ? remove : getDb().batch([remove, recountTodosForDay(user, day)]));
   });
 }
 
 /** Ticks or unticks one turn of a repeating task, by the day it's for. */
 export async function setTurnDone(seriesId: number, date: string, done: boolean): Promise<TodoResult> {
-  await requireAuth();
+  const user = await requireAuth();
   const id = parseTodoId(seriesId);
   if (id === null || typeof date !== "string" || !isRealDate(date)) return { ok: false, error: "Unknown task." };
-  const tz = appTimeZone();
+  const tz = user.timeZone;
   const now = new Date();
   const today = localDate(tz, now);
-  const turn = and(eq(todos.seriesId, id), eq(todos.dueDate, date));
+  const turn = and(eq(todos.userId, user.id), eq(todos.seriesId, id), eq(todos.dueDate, date));
   let error: string | null = null;
 
   const result = await write(done ? "complete turn" : "uncomplete turn", async () => {
@@ -218,10 +219,13 @@ export async function setTurnDone(seriesId: number, date: string, done: boolean)
     if (!done) {
       const [row] = await db.select({ completedAt: todos.completedAt }).from(todos).where(turn);
       if (!row?.completedAt) return; // already open: nothing to change
-      await db.batch([db.delete(todos).where(turn), recountTodosForDay(localDate(tz, row.completedAt), tz)]);
+      await db.batch([db.delete(todos).where(turn), recountTodosForDay(user, localDate(tz, row.completedAt))]);
       return;
     }
-    const [series] = await db.select().from(todoSeries).where(eq(todoSeries.id, id));
+    const [series] = await db
+      .select()
+      .from(todoSeries)
+      .where(and(eq(todoSeries.userId, user.id), eq(todoSeries.id, id)));
     if (!series) error = "This task no longer exists.";
     else if (!occursOn({ date: series.firstDate, repeat: series.repeat }, date)) error = "It isn't due that day any more.";
     else if (date > today && !isBill(series.category)) error = "It isn't due yet.";
@@ -232,9 +236,9 @@ export async function setTurnDone(seriesId: number, date: string, done: boolean)
       // Ticking twice keeps the first completion time.
       db
         .insert(todos)
-        .values({ ...details, seriesId: id, dueDate: date, completedAt: now })
+        .values({ ...details, userId: user.id, seriesId: id, dueDate: date, completedAt: now })
         .onConflictDoNothing({ target: [todos.seriesId, todos.dueDate] }),
-      recountTodosForDay(today, tz),
+      recountTodosForDay(user, today),
     ]);
   });
   return error ? { ok: false, error } : result;
@@ -242,27 +246,27 @@ export async function setTurnDone(seriesId: number, date: string, done: boolean)
 
 /** Deletes a repeating task and what was done of it today. Turns done on earlier days stay. */
 export async function deleteSeries(seriesId: number): Promise<TodoResult> {
-  await requireAuth();
+  const user = await requireAuth();
   const id = parseTodoId(seriesId);
   if (id === null) return { ok: false, error: "Unknown task." };
-  const tz = appTimeZone();
+  const tz = user.timeZone;
   const today = localDate(tz, new Date());
   return write("delete series", () =>
     getDb().batch([
       getDb()
         .delete(todos)
-        .where(and(eq(todos.seriesId, id), gte(todos.completedAt, startOfLocalDay(today, tz)))),
-      getDb().delete(todoSeries).where(eq(todoSeries.id, id)),
-      recountTodosForDay(today, tz),
+        .where(and(eq(todos.userId, user.id), eq(todos.seriesId, id), gte(todos.completedAt, startOfLocalDay(today, tz)))),
+      getDb().delete(todoSeries).where(and(eq(todoSeries.userId, user.id), eq(todoSeries.id, id))),
+      recountTodosForDay(user, today),
     ]),
   );
 }
 
 /** The local day a todo was completed on, or null if it's open or missing. */
-async function completedDay(todoId: number, timeZone: string): Promise<string | null> {
+async function completedDay(user: AppUser, todoId: number): Promise<string | null> {
   const [row] = await getDb()
     .select({ completedAt: todos.completedAt })
     .from(todos)
-    .where(eq(todos.id, todoId));
-  return row?.completedAt ? localDate(timeZone, row.completedAt) : null;
+    .where(and(eq(todos.userId, user.id), eq(todos.id, todoId)));
+  return row?.completedAt ? localDate(user.timeZone, row.completedAt) : null;
 }

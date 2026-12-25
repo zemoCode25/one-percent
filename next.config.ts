@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 import { withSerwist } from "@serwist/turbopack";
 
-// Baseline hardening for a private, single-user app. HSTS comes from Vercel.
+// Baseline hardening for a private app. HSTS comes from Vercel.
 // No Content-Security-Policy yet: Next's inline scripts need nonces, which
 // would make every page dynamic; revisit if third-party scripts ever appear.
 const securityHeaders = [

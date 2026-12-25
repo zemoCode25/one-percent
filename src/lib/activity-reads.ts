@@ -2,11 +2,12 @@
 // daily_activity only (CLAUDE.md: never recompute them from raw todos or
 // sets on load). Server-only.
 import "server-only";
-import { asc, gte } from "drizzle-orm";
+import { and, asc, eq, gte } from "drizzle-orm";
 import { getDb } from "@/db";
 import { dailyActivity, workoutSchedule } from "@/db/schema";
-import { addDays, appTimeZone, localDate } from "./day";
+import { addDays, localDate } from "./day";
 import type { ActivityDay } from "./streak";
+import type { AppUser } from "./user";
 
 /** Enough for the 7 × 53 grid; also the streak's look-back limit. */
 export const ACTIVITY_WINDOW_DAYS = 371;
@@ -20,8 +21,8 @@ export type Activity = {
   restDaysOfWeek: Set<number>;
 };
 
-export async function getActivity(now: Date = new Date()): Promise<Activity> {
-  const today = localDate(appTimeZone(), now);
+export async function getActivity(user: AppUser, now: Date = new Date()): Promise<Activity> {
+  const today = localDate(user.timeZone, now);
   const from = addDays(today, -(ACTIVITY_WINDOW_DAYS - 1));
   const db = getDb();
   const [rows, schedule] = await db.batch([
@@ -35,9 +36,9 @@ export async function getActivity(now: Date = new Date()): Promise<Activity> {
         intensity: dailyActivity.intensity,
       })
       .from(dailyActivity)
-      .where(gte(dailyActivity.date, from))
+      .where(and(eq(dailyActivity.userId, user.id), gte(dailyActivity.date, from)))
       .orderBy(asc(dailyActivity.date)),
-    db.select().from(workoutSchedule),
+    db.select().from(workoutSchedule).where(eq(workoutSchedule.userId, user.id)),
   ]);
   return {
     today,

@@ -1,4 +1,4 @@
-// Stateless session token for the single-user password gate.
+// Stateless session token for the password gate.
 //
 //   token = "<expiresAt seconds>.<hex HMAC-SHA256(APP_PASSWORD, payload)>"
 //

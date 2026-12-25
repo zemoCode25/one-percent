@@ -1,9 +1,9 @@
-// Day boundaries in one fixed timezone (open question Q11).
+// Day boundaries in the signed-in user's timezone (open question Q11).
 //
-// "Today" is the owner's local day, not the server's: Vercel runs in UTC, so
+// "Today" is the user's local day, not the server's: Vercel runs in UTC, so
 // without this a todo completed at 9pm in Manila would land on tomorrow.
-// The zone comes from APP_TIMEZONE (an IANA name such as "Asia/Manila") and is
-// required, so a missing value fails loudly instead of silently using UTC.
+// The zone is the user's own, or APP_TIMEZONE (an IANA name such as
+// "Asia/Manila") if they have none. That fallback is required, so a missing value fails loudly instead of silently using UTC.
 //
 // Pure functions (no Next imports) so scripts and tests can use them too.
 
@@ -11,12 +11,17 @@
 export function appTimeZone(): string {
   const tz = process.env.APP_TIMEZONE;
   if (!tz) throw new Error("APP_TIMEZONE is not set (an IANA name such as Asia/Manila)");
+  if (!isTimeZone(tz)) throw new Error(`APP_TIMEZONE is not a valid IANA timezone: ${tz}`);
+  return tz;
+}
+
+export function isTimeZone(tz: string): boolean {
   try {
     new Intl.DateTimeFormat("en", { timeZone: tz });
+    return true;
   } catch {
-    throw new Error(`APP_TIMEZONE is not a valid IANA timezone: ${tz}`);
+    return false;
   }
-  return tz;
 }
 
 /** The local calendar date of an instant, as YYYY-MM-DD. */

@@ -8,11 +8,11 @@
 import { and, eq, gte, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
-import { dailyActivity, exercises, goals, programExercises, workoutSchedule, workoutSessions } from "@/db/schema";
-import { appTimeZone, dayOfWeek, localDate } from "@/lib/day";
-import { setWeightUnitCookie } from "@/lib/prefs";
+import { dailyActivity, exercises, goals, programExercises, users, workoutSchedule, workoutSessions } from "@/db/schema";
+import { dayOfWeek, localDate } from "@/lib/day";
 import { requireAuth } from "@/lib/session";
 import { parseGoals, parseProgram, parseSchedule, parseTarget } from "@/lib/training";
+import { ownsExercises } from "@/lib/training-reads";
 
 export type SettingsResult = { ok: true } | { ok: false; error: string };
 
@@ -41,30 +41,37 @@ async function write(label: string, run: () => Promise<unknown>): Promise<Settin
  * they were lived under.
  */
 export async function upsertSchedule(input: unknown): Promise<SettingsResult> {
-  await requireAuth();
+  const user = await requireAuth();
   const schedule = parseSchedule(input);
   if (!schedule) return { ok: false, error: "That schedule isn't valid." };
-  const today = localDate(appTimeZone(), new Date());
+  const today = localDate(user.timeZone, new Date());
   const db = getDb();
 
   const todaySplit = schedule[dayOfWeek(today)];
   const queries = schedule.flatMap((split, dow) => [
     db
       .insert(workoutSchedule)
-      .values({ dayOfWeek: dow, split })
-      .onConflictDoUpdate({ target: workoutSchedule.dayOfWeek, set: { split } }),
+      .values({ userId: user.id, dayOfWeek: dow, split })
+      .onConflictDoUpdate({ target: [workoutSchedule.userId, workoutSchedule.dayOfWeek], set: { split } }),
     db
       .update(dailyActivity)
       .set({ isRestDay: split === null, scheduledSplit: split })
-      .where(and(gte(dailyActivity.date, today), eq(sql`extract(dow from ${dailyActivity.date})`, dow))),
+      .where(
+        and(
+          eq(dailyActivity.userId, user.id),
+          gte(dailyActivity.date, today),
+          eq(sql`extract(dow from ${dailyActivity.date})`, dow),
+        ),
+      ),
   ]);
   // Drop any unstarted plan for today whose split no longer matches the new schedule.
   const clearStalePlan = db
     .delete(workoutSessions)
     .where(
       todaySplit === null
-        ? and(eq(workoutSessions.date, today), eq(workoutSessions.status, "planned"))
+        ? and(eq(workoutSessions.userId, user.id), eq(workoutSessions.date, today), eq(workoutSessions.status, "planned"))
         : and(
+            eq(workoutSessions.userId, user.id),
             eq(workoutSessions.date, today),
             eq(workoutSessions.status, "planned"),
             ne(workoutSessions.split, todaySplit),
@@ -81,17 +88,21 @@ export async function upsertSchedule(input: unknown): Promise<SettingsResult> {
  * edit when it hasn't been changed by hand (Phase 6).
  */
 export async function updateProgram(split: unknown, exerciseIds: unknown): Promise<SettingsResult> {
-  await requireAuth();
+  const user = await requireAuth();
   const program = parseProgram(split, exerciseIds);
   if (!program) return { ok: false, error: "That list isn't valid." };
   const db = getDb();
-  const clear = db.delete(programExercises).where(eq(programExercises.split, program.split));
+  const clear = db.delete(programExercises).where(and(eq(programExercises.userId, user.id), eq(programExercises.split, program.split)));
   if (program.ids.length === 0) return write("program", () => clear);
-  // An unknown exercise id fails the foreign key and rolls the batch back.
   const insert = db
     .insert(programExercises)
-    .values(program.ids.map((exerciseId, position) => ({ split: program.split, exerciseId, position })));
-  return write("program", () => db.batch([clear, insert]));
+    .values(program.ids.map((exerciseId, position) => ({ userId: user.id, split: program.split, exerciseId, position })));
+  let known = true;
+  const result = await write("program", async () => {
+    known = await ownsExercises(user, program.ids);
+    if (known) await db.batch([clear, insert]);
+  });
+  return result.ok && !known ? { ok: false, error: "That list isn't valid." } : result;
 }
 
 /**
@@ -100,7 +111,7 @@ export async function updateProgram(split: unknown, exerciseIds: unknown): Promi
  * session; logged sets keep what was lifted.
  */
 export async function updateExerciseTarget(input: unknown): Promise<SettingsResult> {
-  await requireAuth();
+  const user = await requireAuth();
   const target = parseTarget(input);
   if (!target) return { ok: false, error: "That target isn't valid." };
   let found = true;
@@ -113,7 +124,7 @@ export async function updateExerciseTarget(input: unknown): Promise<SettingsResu
         targetWeightKg: target.kg,
         weightStepKg: target.stepKg,
       })
-      .where(eq(exercises.id, target.id))
+      .where(and(eq(exercises.userId, user.id), eq(exercises.id, target.id)))
       .returning({ id: exercises.id });
     found = rows.length > 0;
   });
@@ -122,7 +133,7 @@ export async function updateExerciseTarget(input: unknown): Promise<SettingsResu
 
 /** Weekly targets for workouts and tasks (the goal bars on Progress, Phase 7). */
 export async function updateGoals(input: unknown): Promise<SettingsResult> {
-  await requireAuth();
+  const user = await requireAuth();
   const parsed = parseGoals(input);
   if (!parsed) return { ok: false, error: "Those goals aren't valid." };
   const db = getDb();
@@ -130,18 +141,17 @@ export async function updateGoals(input: unknown): Promise<SettingsResult> {
     db
       .update(goals)
       .set({ target })
-      .where(and(eq(goals.type, type), eq(goals.period, "week"), eq(goals.active, true)));
+      .where(and(eq(goals.userId, user.id), eq(goals.type, type), eq(goals.period, "week"), eq(goals.active, true)));
   return write("goals", () =>
     db.batch([weekly("workout_sessions", parsed.workouts), weekly("todos_completed", parsed.todos)]),
   );
 }
 
-/** kg or lb for display; weights stay in kg in the database (Q12: cookie). */
+/** kg or lb for display; weights stay in kg in the database (Q12). */
 export async function setWeightUnit(unit: unknown): Promise<SettingsResult> {
-  await requireAuth();
+  const user = await requireAuth();
   if (unit !== "kg" && unit !== "lb") return { ok: false, error: "Unknown unit." };
-  await setWeightUnitCookie(unit);
-  revalidatePath("/train");
-  revalidatePath("/train/progress");
-  return { ok: true };
+  return write("unit", () =>
+    getDb().update(users).set({ weightUnit: unit, updatedAt: new Date() }).where(eq(users.id, user.id)),
+  );
 }

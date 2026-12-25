@@ -2,17 +2,18 @@
 // due date, sessions and the weekly schedule for a span of days, in one round
 // trip whatever the span. Server-only.
 import "server-only";
-import { and, asc, between, inArray, lte, ne, or } from "drizzle-orm";
+import { and, asc, between, eq, inArray, lte, ne, or } from "drizzle-orm";
 import { getDb } from "@/db";
 import { events, todos, workoutSchedule, workoutSessions } from "@/db/schema";
 import { LAST_MINUTE, toHM, type CalendarData } from "./calendar";
-import { appTimeZone, localDate, localMinutes } from "./day";
+import { localDate, localMinutes } from "./day";
 import { openTurnsInRange } from "./series";
 import { seriesQuery, toSeriesMap, toTodayTodo, todoColumns, turnsQuery } from "./todos";
 import type { Schedule } from "./training";
+import type { AppUser } from "./user";
 
-export async function getCalendarRange(from: string, to: string): Promise<CalendarData> {
-  const tz = appTimeZone();
+export async function getCalendarRange(user: AppUser, from: string, to: string): Promise<CalendarData> {
+  const tz = user.timeZone;
   const db = getDb();
   const today = localDate(tz);
   const [eventRows, todoRows, sessionRows, scheduleRows, seriesRows, turnRows] = await db.batch([
@@ -29,9 +30,18 @@ export async function getCalendarRange(from: string, to: string): Promise<Calend
       })
       .from(events)
       // Repeating events have no end, so any that started by the last day count.
-      .where(or(between(events.date, from, to), and(ne(events.repeat, "none"), lte(events.date, to))))
+      .where(
+        and(
+          eq(events.userId, user.id),
+          or(between(events.date, from, to), and(ne(events.repeat, "none"), lte(events.date, to))),
+        ),
+      )
       .orderBy(asc(events.date), asc(events.id)),
-    db.select(todoColumns).from(todos).where(between(todos.dueDate, from, to)).orderBy(asc(todos.id)),
+    db
+      .select(todoColumns)
+      .from(todos)
+      .where(and(eq(todos.userId, user.id), between(todos.dueDate, from, to)))
+      .orderBy(asc(todos.id)),
     db
       .select({
         id: workoutSessions.id,
@@ -42,11 +52,17 @@ export async function getCalendarRange(from: string, to: string): Promise<Calend
         endedAt: workoutSessions.endedAt,
       })
       .from(workoutSessions)
-      .where(and(between(workoutSessions.date, from, to), inArray(workoutSessions.status, ["active", "done"])))
+      .where(
+        and(
+          eq(workoutSessions.userId, user.id),
+          between(workoutSessions.date, from, to),
+          inArray(workoutSessions.status, ["active", "done"]),
+        ),
+      )
       .orderBy(asc(workoutSessions.id)),
-    db.select().from(workoutSchedule),
-    seriesQuery(),
-    turnsQuery(today),
+    db.select().from(workoutSchedule).where(eq(workoutSchedule.userId, user.id)),
+    seriesQuery(user.id),
+    turnsQuery(user.id, today),
   ]);
   const series = toSeriesMap(seriesRows, turnRows, tz);
 
