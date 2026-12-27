@@ -344,27 +344,27 @@ free plan allows 1,000 messages a day. Limits checked 2026-12-24.
 - [x] `GET /api/reminders/plan`: checks `CRON_SECRET`; daily in `vercel.json`
 - [x] Only those two paths get past `src/proxy.ts`
 - [x] Queue only in production, because previews share production's database
-- [ ] If queueing fails, the item is kept and the app says it may not arrive
+- [x] If queueing fails, the item is kept and the app says it may not arrive
 
 **8B.4 Phone side**
 
-- [ ] Service worker: shows the notification; a tap opens the item; Android
+- [x] Service worker: shows the notification; a tap opens the item; Android
       buttons for Snooze 10 min and Open or Mark done
-- [ ] Subscribe, unsubscribe, refresh a changed subscription, drop it on sign out
-- [ ] Workout notification on Android: start time or when the rest ends, shown
+- [x] Subscribe, unsubscribe, refresh a changed subscription, drop it on sign out
+- [x] Workout notification on Android: start time or when the rest ends, shown
       while the app is in the background. "Rest done" is pushed when it ends
 
 **8B.5 Reminder UI**
 
-- [ ] Reminder chips in the add task, task details and event forms
-- [ ] Permission asked after the first save with a reminder, from a button
-- [ ] Profile → Notifications: this phone on/off, timer while training, default
+- [x] Reminder chips in the add task, task details and event forms
+- [x] Permission asked after the first save with a reminder, from a button
+- [x] Profile → Notifications: this phone on/off, timer while training, default
       reminder for new events, test notification
-- [ ] Reminder shown in the event sheet and the List view
+- [x] Reminder shown in the event sheet and the List view
 
 **8B.6 Verify and merge**
 
-- [ ] Tests, tsc, eslint, build, isolation test; unsigned calls refused; service
+- [x] Tests, tsc, eslint, build, isolation test; unsigned calls refused; service
       worker checked in a production build
 - [ ] After deploy, on the owner's phone: test notification; a reminder with the
       app closed; edited, deleted and done items don't notify; snooze; Mark done

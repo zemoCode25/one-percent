@@ -1,7 +1,10 @@
 import { DayRefresh } from "@/components/day-refresh";
 import { MiniSessionBar } from "@/components/mini-session-bar";
+import { PushSync } from "@/components/push-sync";
+import { ReminderPrompt } from "@/components/reminder-prompt";
 import { TabBar } from "@/components/tab-bar";
 import { localDate } from "@/lib/day";
+import { REMINDERS_AVAILABLE } from "@/lib/reminders";
 import { getCurrentUser } from "@/lib/session";
 import { getActiveSessionSummary } from "@/lib/session-reads";
 import { cn } from "@/lib/utils";
@@ -13,10 +16,12 @@ export default async function TabsLayout({ children }: LayoutProps<"/">) {
   const now = new Date();
   let activeSession = null;
   let timeZone: string | null = null;
+  let userId: string | null = null;
   try {
     const user = await getCurrentUser();
     if (user) {
       timeZone = user.timeZone;
+      userId = user.id;
       activeSession = await getActiveSessionSummary(user);
     }
   } catch (error) {
@@ -39,6 +44,12 @@ export default async function TabsLayout({ children }: LayoutProps<"/">) {
       </div>
       <MiniSessionBar session={activeSession} initialNow={now.getTime()} />
       <TabBar />
+      {REMINDERS_AVAILABLE && userId && (
+        <>
+          <PushSync userId={userId} session={activeSession} />
+          <ReminderPrompt userId={userId} />
+        </>
+      )}
       {timeZone && <DayRefresh timeZone={timeZone} loadedDay={localDate(timeZone, now)} initialNow={now.getTime()} />}
     </>
   );

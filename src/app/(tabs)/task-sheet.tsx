@@ -1,18 +1,20 @@
 "use client";
 
-import { CalendarDays, Check, Flag, NotebookPen, Repeat as RepeatIcon, RotateCcw, Tag, Trash2, X } from "lucide-react";
+import { Bell, CalendarDays, Check, Flag, NotebookPen, Repeat as RepeatIcon, RotateCcw, Tag, Trash2, X } from "lucide-react";
 import { useActionState, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { formatMoney, isBill, parseAmount } from "@/lib/bills";
 import { addedLabel, dueLabel, dueQuickPicks, formatDay } from "@/lib/due";
+import { afterReminderSave } from "@/lib/reminder-prompt";
+import { REMINDERS_AVAILABLE, keepReminders } from "@/lib/reminders";
 import type { Repeat } from "@/lib/repeat";
 import { taskTimeError, taskTimeText, type TaskTimes } from "@/lib/task-time";
 import { LIMITS, type Priority } from "@/lib/todo-input";
 import type { TodayTodo } from "@/lib/todos";
 import { cn } from "@/lib/utils";
 import { updateTodo, type UpdateTodoState } from "./todo-actions";
-import { AmountField, CategoryPicker, Chip, PrioritySegment, RepeatPicker, TaskTimeFields } from "./todo-fields";
+import { AmountField, CategoryPicker, Chip, PrioritySegment, ReminderPicker, RepeatPicker, TaskTimeFields } from "./todo-fields";
 
 const CONFIRM_MS = 3000;
 
@@ -86,11 +88,14 @@ function TaskEditor({
     endTime: saved.endTime,
   });
   const [repeat, setRepeat] = useState<Repeat>(savedRepeat);
+  const [picked, setReminders] = useState(saved.reminders);
   const [notes, setNotes] = useState(saved.notes ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const titleRef = useRef<HTMLTextAreaElement>(null);
 
   const bill = isBill(category);
+  const timed = times.dueTime !== null || times.startTime !== null;
+  const reminders = dueDate ? keepReminders(picked, timed) : [];
   const amountValue = parseAmount(amount);
   // Moving the date, the repeat or in or out of Bills starts counting again
   // from the date shown; anything else keeps the original first day.
@@ -103,6 +108,7 @@ function TaskEditor({
     times.dueTime !== saved.dueTime ||
     times.startTime !== saved.startTime ||
     times.endTime !== saved.endTime ||
+    (REMINDERS_AVAILABLE && reminders.join() !== saved.reminders.join()) ||
     (bill && amountValue !== saved.amount) ||
     (notes.trim() || null) !== saved.notes;
   const valid = title.trim() !== "" && amountValue !== undefined && taskTimeError(times) === null;
@@ -115,7 +121,10 @@ function TaskEditor({
       } catch {
         return { ok: false as const, error: "No connection. The changes weren't saved." };
       }
-      if (result?.ok) onClose();
+      if (result?.ok) {
+        onClose();
+        void afterReminderSave(reminders, result.remindersFailed);
+      }
       return result;
     },
     undefined,
@@ -330,6 +339,12 @@ function TaskEditor({
           {dueDate && (
             <Field icon={<RepeatIcon />} label="Repeat">
               <RepeatPicker value={repeat} onChange={setRepeat} date={dueDate} small />
+            </Field>
+          )}
+
+          {dueDate && REMINDERS_AVAILABLE && (
+            <Field icon={<Bell />} label="Reminders">
+              <ReminderPicker value={picked} onChange={setReminders} timed={timed} small />
             </Field>
           )}
 

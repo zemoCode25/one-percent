@@ -12,9 +12,11 @@ long-lived decisions and ruled-out ideas live in
   the edit-task follow-up and Design v2. Hashes and dates are in
   [docs/roadmap.md](docs/roadmap.md), details in
   [docs/history.md](docs/history.md).
-- **Phase 8B — Push reminders:** **skipped** by the owner (2026-12-25). The plan
-  stays in [docs/roadmap.md](docs/roadmap.md); don't start it without asking.
-
+- **Phase 8B — Reminders and the workout notification:** asked for by the owner on
+  2026-12-27; **built on `feat/reminders`, not pushed or deployed.** 98 unit tests,
+  tsc, eslint, `next build`, the two-user test (92 checks) and Chrome runs of the
+  production build against Neon `dev` pass, with simulated pushes. Not checked: a
+  push to a real phone, which needs the setup below and a deploy.
 - **Phase 12 — Create your own exercises:** **merged to `main` and deployed**
   from `feat/create-exercise` with the owner's OK (`10a7f8b`, 2026-12-26).
   Awaiting the owner's phone check. No migration. 83/83 unit tests, tsc,
@@ -24,14 +26,14 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** `feat/create-exercise` (Phase 12) is merged. `feat/rest-timer` (Phase 11) is merged. `feat/bills-app` (Phase 9 app build) is merged.
+- **Branch:** `feat/reminders` (Phase 8B) is active. `feat/create-exercise` (Phase 12) is merged. `feat/rest-timer` (Phase 11) is merged. `feat/bills-app` (Phase 9 app build) is merged.
   `feat/multi-user` (Phase 10) is merged. `feat/calendar`, `fix/calendar-review` and
   `fix/calendar-review-followup` are merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
   (migrated through `0006_optional_target_weight` and seeded).
 - **Local (`dev`):** `.env.development.local` points `DATABASE_URL` /
   `DATABASE_URL_UNPOOLED` at Neon `dev` (migrated through
-  `0006_optional_target_weight` and seeded; test rows removed after the Phase 9 checks).
+  `0007_reminders` and seeded; temporary test users removed).
 - **Vercel previews:** currently share Neon `main` and skip migrations.
 
 ## Open blockers & notes
@@ -54,9 +56,16 @@ long-lived decisions and ruled-out ideas live in
 
 ## Next steps
 
-1. **Phase 12 phone check:** create an exercise from Train and log a set with it,
+1. **Phase 8B (owner):**
+   - [ ] Try the reminders in `design/prototype.html`.
+   - [ ] Create the free Upstash account and add its four QStash values to Vercel
+         **Production**, plus the three in `.env.notifications.local` (made here,
+         gitignored). Names are in `.env.example`.
+   - [ ] OK the merge; migration `0007_reminders` runs with the deploy.
+   - [ ] On the phone: roadmap 8B.6.
+2. **Phase 12 phone check:** create an exercise from Train and log a set with it,
    then confirm Phase 12 done.
-2. **Phase 10 cleanup (owner):**
+3. **Phase 10 cleanup (owner):**
    - [ ] Replace the Google client secret, which was shared in a chat (no record
          that this was done), then update it in Vercel and
          `.env.development.local`.

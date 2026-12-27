@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Dumbbell, NotebookPen, Repeat, Trash2, X } from "lucide-react";
+import { Bell, Clock, Dumbbell, NotebookPen, Repeat, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { formatTimeRange, relativeDay, toMinutes, type CalendarEvent, type CalendarItem, type Now } from "@/lib/calendar";
 import { EVENT_FILL } from "@/lib/event-style";
+import { REMINDERS_AVAILABLE, remindersText } from "@/lib/reminders";
 import { REPEAT_TEXT } from "@/lib/repeat";
 import { cn } from "@/lib/utils";
 import { startSession } from "../train/session-actions";
@@ -174,6 +175,9 @@ function EventDetails({
               ? formatTimeRange(toMinutes(event.startTime), toMinutes(event.endTime))
               : "All day"}
           </Row>
+          {REMINDERS_AVAILABLE && (
+            <Row icon={<Bell />}>{remindersText(event.reminders, event.startTime !== null) ?? "No reminders"}</Row>
+          )}
           {repeats && <Row icon={<Repeat />}>Repeats {repeats}. Edits apply to every occurrence.</Row>}
           {event.notes && <Row icon={<NotebookPen />}>{event.notes}</Row>}
         </ul>

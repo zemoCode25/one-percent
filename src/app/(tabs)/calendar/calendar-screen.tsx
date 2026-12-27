@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useLayoutEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { fabClass } from "@/components/fab";
 import { useNow } from "@/components/use-now";
 import {
@@ -68,6 +68,23 @@ export function CalendarScreen({
   // Two things can be open: a task (the sheet Today uses) or a calendar sheet.
   const [taskKey, setTaskKey] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetState | null>(null);
+
+  // A tapped notification links to one event or task (`&event=5`, `&task=t9`).
+  // Opened once, then dropped from the address, so going back doesn't reopen it.
+  const link = params.get("event") ?? params.get("task");
+  const [openedLink, setOpenedLink] = useState<string | null>(null);
+  if (link !== openedLink) {
+    setOpenedLink(link);
+    const event = saved.events.find((e) => String(e.id) === params.get("event"));
+    if (link) {
+      setSheet(event ? { type: "event", event, date: urlPlace.date } : null);
+      setTaskKey(params.get("task"));
+    }
+  }
+  const plainHref = calendarHref(urlPlace.view, urlPlace.date);
+  useEffect(() => {
+    if (link) window.history.replaceState(null, "", plainHref);
+  }, [link, plainHref]);
 
   const loaded = isLoaded(data, view, date);
   const days = view === "3day" ? dateRange(date, 3) : [date];

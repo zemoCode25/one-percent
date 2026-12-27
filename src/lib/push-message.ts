@@ -14,5 +14,8 @@ export type PushMessage = {
 
 /** The workout timer and "Rest done" share it, so one replaces the other. */
 export const WORKOUT_TAG = "workout";
-/** Sent to open pages when a notification button changed something. */
-export const REFRESH_MESSAGE = "op-refresh";
+/**
+ * From the service worker to an open page: go somewhere (it answers on the
+ * port that comes with it), or reload the data a button changed.
+ */
+export type WorkerMessage = { type: "op-open"; url: string } | { type: "op-refresh" };

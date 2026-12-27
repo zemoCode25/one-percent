@@ -6,6 +6,9 @@
 import { addDays, localDate, localInstant } from "./day";
 import { occursOn, type Repeat } from "./repeat";
 
+/** False until the notification keys are set up (.env.example); reminders are hidden then. */
+export const REMINDERS_AVAILABLE = Boolean(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY);
+
 export const REMINDER_MINUTES = [0, 5, 10, 30, 60, 1440] as const;
 const DAY = 1440;
 /** 9:00, for all-day events and tasks without a time. */

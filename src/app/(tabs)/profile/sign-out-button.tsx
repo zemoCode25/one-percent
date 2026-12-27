@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { forgetPush } from "@/lib/push-client";
 
 /** Saved pages belong to whoever was signed in. The app's own files can stay. */
 async function clearSavedPages() {
@@ -26,6 +27,8 @@ export function SignOutButton() {
       setState("failed");
       return;
     }
+    // The next person on this phone shouldn't get their reminders.
+    await forgetPush().catch(() => {});
     await clearSavedPages().catch(() => {});
     // A full page load, so nothing of this account stays in memory either.
     window.location.replace("/login");

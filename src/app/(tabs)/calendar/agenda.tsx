@@ -1,4 +1,4 @@
-import { Receipt, Repeat } from "lucide-react";
+import { Bell, Receipt, Repeat } from "lucide-react";
 import {
   LIST_DAYS,
   dateRange,
@@ -17,6 +17,7 @@ import {
 import { formatMoney, isBill, isLate } from "@/lib/bills";
 import { formatDay } from "@/lib/due";
 import { EVENT_BAR, EVENT_FILL } from "@/lib/event-style";
+import { REMINDERS_AVAILABLE, shortReminder } from "@/lib/reminders";
 import { REPEAT_LABEL } from "@/lib/repeat";
 import { taskTimeText } from "@/lib/task-time";
 import type { TodayTodo } from "@/lib/todos";
@@ -166,6 +167,19 @@ function DayAgenda({ data, date, now, onOpen, onToggleTask }: ViewProps) {
   );
 }
 
+/** "· 🔔 10 min": the soonest reminder. */
+function Reminder({ reminders, timed }: { reminders: number[]; timed: boolean }) {
+  const text = REMINDERS_AVAILABLE ? shortReminder(reminders, timed) : null;
+  if (!text) return null;
+  return (
+    <>
+      <span aria-hidden>·</span>
+      <Bell className="size-3 flex-none" strokeWidth={2} aria-label="Reminder" />
+      {text}
+    </>
+  );
+}
+
 function AgendaRow({ item, now, onOpen, onToggleTask }: Pick<ViewProps, "now" | "onOpen" | "onToggleTask"> & { item: CalendarItem }) {
   const phase = itemPhase(item, now);
   const done = item.kind === "task" && item.todo.done;
@@ -179,6 +193,7 @@ function AgendaRow({ item, now, onOpen, onToggleTask }: Pick<ViewProps, "now" | 
     sub = (
       <>
         {range}
+        <Reminder reminders={item.event.reminders} timed={item.start !== null} />
         {item.event.repeat !== "none" && (
           <>
             <span aria-hidden>·</span>
@@ -206,6 +221,7 @@ function AgendaRow({ item, now, onOpen, onToggleTask }: Pick<ViewProps, "now" | 
             {REPEAT_LABEL[todo.series.repeat]}
           </>
         )}
+        {!todo.done && <Reminder reminders={todo.reminders} timed={item.start !== null} />}
       </>
     );
   } else if (item.kind === "split") {

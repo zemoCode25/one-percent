@@ -2,6 +2,7 @@
 
 import { NotebookPen, X } from "lucide-react";
 import { useState, useTransition } from "react";
+import { ToggleRow } from "@/components/toggle-row";
 import { Button } from "@/components/ui/button";
 import { DrawerClose, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import {
@@ -16,12 +17,15 @@ import {
 import { addDays } from "@/lib/day";
 import { isBill, parseAmount } from "@/lib/bills";
 import { EVENT_COLOR_LABEL, EVENT_FILL } from "@/lib/event-style";
+import { defaultReminder } from "@/lib/push-client";
+import { afterReminderSave } from "@/lib/reminder-prompt";
+import { REMINDERS_AVAILABLE, keepReminders } from "@/lib/reminders";
 import type { Repeat } from "@/lib/repeat";
 import { NO_TIMES, taskTimeError, type TaskTimes } from "@/lib/task-time";
 import { LIMITS } from "@/lib/todo-input";
 import { cn } from "@/lib/utils";
 import { createTodo } from "../todo-actions";
-import { AmountField, CategoryPicker, Chip, RepeatPicker, TaskTimeFields } from "../todo-fields";
+import { AmountField, CategoryPicker, Chip, ReminderPicker, RepeatPicker, TaskTimeFields } from "../todo-fields";
 import { createEvent, updateEvent } from "./event-actions";
 
 const eyebrow = "text-eyebrow text-muted-foreground uppercase";
@@ -53,6 +57,8 @@ export function EventForm({
   const [category, setCategory] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
   const [color, setColor] = useState<EventColor>(editing?.color ?? "sage");
+  // A new event starts with this phone's default; a task with none.
+  const [picked, setReminders] = useState<number[] | null>(editing?.reminders ?? null);
   const [notes, setNotes] = useState(editing?.notes ?? "");
   const [showNotes, setShowNotes] = useState(Boolean(editing?.notes));
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +76,9 @@ export function EventForm({
   const timesOk = isEvent
     ? !backwards && !missingTime
     : taskTimeError(times) === null && (!bill || parseAmount(amount) !== undefined);
+  const timed = isEvent ? !allDay : times.dueTime !== null || times.startTime !== null;
+  const chosen = picked ?? (isEvent && REMINDERS_AVAILABLE ? [defaultReminder()].filter((m) => m !== null) : []);
+  const reminders = keepReminders(chosen, timed);
   const ready = title.trim() !== "" && date !== "" && timesOk;
 
   /** Moving the start keeps the event's length, or the hour it's given by default. */
@@ -90,6 +99,7 @@ export function EventForm({
     form.set("title", title);
     form.set("notes", notes);
     form.set("repeat", repeat);
+    form.set("reminders", reminders.join());
     if (isEvent) {
       if (editing) form.set("id", String(editing.id));
       form.set("date", date);
@@ -110,8 +120,10 @@ export function EventForm({
         const result = isEvent
           ? await (editing ? updateEvent(form) : createEvent(form))
           : await createTodo(undefined, form);
-        if (result?.ok) onSaved(editing && repeat !== "none" ? null : date);
-        else setError(result?.error ?? "Couldn't save.");
+        if (result?.ok) {
+          onSaved(editing && repeat !== "none" ? null : date);
+          void afterReminderSave(reminders, result.remindersFailed);
+        } else setError(result?.error ?? "Couldn't save.");
       } catch {
         setError(`No connection. The ${kind} wasn't saved.`);
       }
@@ -199,22 +211,7 @@ export function EventForm({
 
         {isEvent ? (
           <>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={allDay}
-              onClick={() => setAllDay((v) => !v)}
-              className="mt-4 flex w-full items-center justify-between rounded-field bg-field px-4 py-3 text-[15px] font-semibold text-ink-soft"
-            >
-              All day
-              <span
-                aria-hidden
-                className={cn(
-                  "relative h-7 w-[46px] flex-none rounded-full transition-colors after:absolute after:top-[3px] after:left-[3px] after:size-[22px] after:rounded-full after:bg-white after:shadow-[0_1px_2px_rgba(0,0,0,.15)] after:transition-transform",
-                  allDay ? "bg-lime after:translate-x-[18px]" : "bg-border-strong",
-                )}
-              />
-            </button>
+            <ToggleRow label="All day" on={allDay} onToggle={() => setAllDay((v) => !v)} className="mt-4" />
 
             {!allDay && (
               <div className="mt-4 grid grid-cols-2 gap-3">
@@ -241,6 +238,9 @@ export function EventForm({
 
         <p className={cn(eyebrow, "mt-5 mb-2")}>Repeat</p>
         <RepeatPicker value={repeat} onChange={setRepeat} date={date} />
+
+        {REMINDERS_AVAILABLE && <p className={cn(eyebrow, "mt-5 mb-2")}>Reminders</p>}
+        <ReminderPicker value={chosen} onChange={setReminders} timed={timed} />
 
         {isEvent && (
           <>

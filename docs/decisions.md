@@ -178,8 +178,23 @@ this before changing an established pattern. Live status lives in
   offline (`OnlineRefresh` covers reconnecting).
 - **Up next order:** an event on now, then what starts next, then the oldest
   overdue task. The task list below still shows the others.
-- **No reminders (owner, 2026-12-25):** the calendar ships without push
-  notifications. The 8B plan stays in the roadmap, unbuilt.
+- **Reminders after all (owner, 2026-12-27):** reverses "no reminders" from
+  2026-12-25. QStash calls the app at the exact time (Q13); things without a time
+  count from 9:00 (Q14).
+- **Reminders are an array on the item**, not an `event_reminders` table: there
+  are at most six fixed choices, always read and saved with the item, and three
+  tables have them.
+- **Queued reminders are checked when they're due, not kept in step:** the item is
+  looked up again and must still have that reminder at that time. An edit only
+  adds the new times, so there's no queue to clean up and nothing to get wrong.
+- **The workout timer outside the app is a notification, not a widget:** installed
+  web apps can't add Home Screen widgets on Android or iPhone; that needs a native
+  app. It names the time the rest ends instead of counting down, because Android
+  pauses web apps in the background and a countdown would freeze at a wrong number.
+- **"Rest done" is pushed by the server** for the same reason: a paused app can't
+  time it.
+- **Notification settings live on the phone** (localStorage), because permission
+  and the push address belong to the phone, not the account.
 - **Training grid shades by sets logged** (0 / 1–4 / 5–8 / 9–13 / 14+), not
   the stored `intensity`, which mixes in todos. A full Lower day (14 sets)
   and a full Upper day (18) are both brightest.
@@ -199,6 +214,10 @@ this before changing an established pattern. Live status lives in
 
 ## Ruled out / didn't work
 
+- **Notification Triggers (`showTrigger`)**, to schedule reminders without a
+  server: Chrome never shipped it.
+- **`import webpush from "web-push"`:** version 4 has no default export, but its
+  types (3.x) say it does, so only running it shows the error. Use named imports.
 - **Serwist's default `reloadOnOnline`:** a full page reload on reconnect
   wipes open sheets and unsaved input (and would wipe gym set logging);
   refresh data in place instead (`OnlineRefresh`).

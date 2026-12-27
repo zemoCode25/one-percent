@@ -9,6 +9,7 @@ import {
   categoryToneOf,
 } from "@/lib/task-style";
 import { isBill } from "@/lib/bills";
+import { REMINDERS_AVAILABLE, keepReminders, reminderChoices } from "@/lib/reminders";
 import { REPEATS, REPEAT_LABEL, type Repeat } from "@/lib/repeat";
 import { moveFrameStart, taskTimeError, toggleDue, toggleFrame, type TaskTimes } from "@/lib/task-time";
 import { DEFAULT_CATEGORIES, LIMITS, PRIORITIES, type Priority } from "@/lib/todo-input";
@@ -222,6 +223,42 @@ export function RepeatPicker({
 }
 
 /**
+ * When to be reminded; any number of them. Without a time only the ones that
+ * count from 9:00 are offered. Renders nothing until notifications are set up.
+ */
+export function ReminderPicker({
+  value,
+  onChange,
+  timed,
+  small,
+}: {
+  value: number[];
+  onChange: (value: number[]) => void;
+  timed: boolean;
+  small?: boolean;
+}) {
+  if (!REMINDERS_AVAILABLE) return null;
+  return (
+    <>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Reminders">
+        {reminderChoices(timed).map(({ minutes, label }) => (
+          <Chip
+            key={minutes}
+            role="checkbox"
+            small={small}
+            on={value.includes(minutes)}
+            onClick={() => onChange(value.includes(minutes) ? value.filter((m) => m !== minutes) : [...value, minutes])}
+          >
+            {label}
+          </Chip>
+        ))}
+      </div>
+      <input type="hidden" name="reminders" value={keepReminders(value, timed).join()} />
+    </>
+  );
+}
+
+/**
  * A task's times: "Due at" and "Timeframe" switch on separately, so it can have
  * either, both or neither.
  */
@@ -333,17 +370,19 @@ export function Chip({
   children,
   small,
   className,
+  role = "radio",
 }: {
   on: boolean;
   onClick: () => void;
   children: React.ReactNode;
   small?: boolean;
   className?: string;
+  role?: "radio" | "checkbox";
 }) {
   return (
     <button
       type="button"
-      role="radio"
+      role={role}
       aria-checked={on}
       onClick={onClick}
       className={cn(

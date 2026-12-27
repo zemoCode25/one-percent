@@ -90,12 +90,20 @@ that can open to more people later.
 - **Rest is a number per set, plus a countdown.** Each exercise has a rest time
   (`default_rest_seconds`, Settings → Rest times) that pre-fills the logger's
   Rest field (minutes, still editable). Logging a set starts a countdown of that
-  rest (`src/lib/rest-timer.ts`, on the device only). Keep the set-logging
-  screen minimal.
+  rest (`src/lib/rest-timer.ts`, on the device). With notifications on, the
+  server also learns when it ends, to push "Rest done" to a locked phone. Keep
+  the set-logging screen minimal.
 - **Streak belongs to the day, not the module.** A day counts as active if the
   user completed at least one todo OR logged a workout session. This lets a
   strict daily streak coexist with rest days (rest days get filled by todo
   activity). Do not build a workout-only streak that breaks on rest days.
+- **Notifications are pushed by the server** (Phase 8B): QStash calls
+  `/api/reminders/send` at the exact time, and a daily Vercel cron calls
+  `/api/reminders/plan`. The item is looked up again before sending, so edits
+  and deletes never clean up a queue. Queued only in production, because
+  previews share its database. Without `NEXT_PUBLIC_VAPID_PUBLIC_KEY` the app
+  hides reminders. `/api/push/*` exists because a service worker can't call a
+  Server Action; everything else stays a Server Action.
 - **Rest days are explicit data**, driven by the weekly schedule, so the grid
   renders them as neutral cells rather than gaps that read as failure.
 
@@ -249,7 +257,12 @@ tab; Today and Train each open their own progress page.
   into the set logger; a rest countdown sits above the tab bar after each set.
   Cancel session (header before the first set, and under Finish) asks first.
 - **Profile** (`/profile`) — the person's name, photo and email; weekly goals,
-  kg/lb and theme; sign out, which also clears the pages saved for offline.
+  kg/lb and theme; notifications for this phone (reminders and rest alerts, timer
+  while training, default reminder, test); sign out, which also clears the pages
+  saved for offline and stops this phone's notifications.
+- **Outside the app** — reminders with Snooze and Open or Mark done (Android),
+  and while a workout runs in the background, a quiet notification with its start
+  time or when the rest ends (Android). Web apps can't have Home Screen widgets.
 - **Task progress** (`/tasks/progress`) — streak, best streak and active days;
   30-day completion trend; goal bars for tasks this week and streak to record.
 - **Training progress** (`/train/progress`) — session stats; training grid

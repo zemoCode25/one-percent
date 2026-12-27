@@ -54,6 +54,7 @@ let view: RestView | null = null;
 let loaded = false;
 let interval: ReturnType<typeof setInterval> | undefined;
 const listeners = new Set<() => void>();
+const changed = new Set<() => void>();
 
 function load() {
   if (loaded) return;
@@ -74,6 +75,18 @@ function save(next: RestState | null) {
   } catch {
     // Same as above.
   }
+  for (const notify of changed) notify();
+}
+
+export function currentRest(): RestState | null {
+  load();
+  return rest;
+}
+
+/** Called when a rest starts, moves or goes, not every second. Returns how to stop. */
+export function onRestChange(notify: () => void): () => void {
+  changed.add(notify);
+  return () => void changed.delete(notify);
 }
 
 function refresh() {

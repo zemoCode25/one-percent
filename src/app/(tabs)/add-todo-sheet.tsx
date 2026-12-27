@@ -13,11 +13,13 @@ import {
   DrawerTrigger,
 } from "@/components/ui/drawer";
 import { isBill } from "@/lib/bills";
+import { afterReminderSave } from "@/lib/reminder-prompt";
+import { REMINDERS_AVAILABLE, keepReminders } from "@/lib/reminders";
 import type { Repeat } from "@/lib/repeat";
 import { NO_TIMES, taskTimeError } from "@/lib/task-time";
 import { LIMITS, type Priority } from "@/lib/todo-input";
 import { createTodo, type CreateTodoState } from "./todo-actions";
-import { AmountField, CategoryPicker, PrioritySegment, RepeatPicker, TaskTimeFields } from "./todo-fields";
+import { AmountField, CategoryPicker, PrioritySegment, ReminderPicker, RepeatPicker, TaskTimeFields } from "./todo-fields";
 
 // The lime FAB and Add Todo sheet (Impeccable v2): title input leads directly
 // beside the close button (no redundant kicker), tinted category icons,
@@ -34,9 +36,11 @@ export function AddTodoSheet({ today, raised = false }: { today: string; raised?
   // Undefined until chosen, so what Bills suggests goes away with the category.
   const [pickedDue, setPickedDue] = useState<string | undefined>();
   const [pickedRepeat, setPickedRepeat] = useState<Repeat | undefined>();
+  const [reminders, setReminders] = useState<number[]>([]);
   const [showNotes, setShowNotes] = useState(false);
   const bill = isBill(category);
   const dueDate = pickedDue ?? (bill ? today : null);
+  const timed = times.dueTime !== null || times.startTime !== null;
   const repeat = pickedRepeat ?? (bill ? "monthly" : "none");
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -49,6 +53,7 @@ export function AddTodoSheet({ today, raised = false }: { today: string; raised?
     setTimes(NO_TIMES);
     setPickedDue(undefined);
     setPickedRepeat(undefined);
+    setReminders([]);
     setShowNotes(false);
     formRef.current?.reset();
   }
@@ -63,6 +68,7 @@ export function AddTodoSheet({ today, raised = false }: { today: string; raised?
       }
       if (result?.ok) {
         setOpen(false);
+        void afterReminderSave(dueDate ? keepReminders(reminders, timed) : [], result.remindersFailed);
         reset();
       }
       return result;
@@ -141,6 +147,10 @@ export function AddTodoSheet({ today, raised = false }: { today: string; raised?
                     <TaskTimeFields value={times} onChange={setTimes} small />
                     <p className="mt-5 mb-2 text-eyebrow text-muted-foreground uppercase">Repeat</p>
                     <RepeatPicker value={repeat} onChange={setPickedRepeat} date={dueDate} small />
+                    {REMINDERS_AVAILABLE && (
+                      <p className="mt-5 mb-2 text-eyebrow text-muted-foreground uppercase">Reminders</p>
+                    )}
+                    <ReminderPicker value={reminders} onChange={setReminders} timed={timed} small />
                   </>
                 )}
               </div>
