@@ -8,7 +8,7 @@ import { events, reminderDeliveries, restTimers, todoSeries, todos, users, worko
 import { calendarHref } from "./calendar";
 import { localDate, localInstant, userTimeZone } from "./day";
 import { sendPush, type Send } from "./push";
-import { WORKOUT_TAG, type PushMessage } from "./push-message";
+import { restDone, type PushMessage } from "./push-message";
 import { eventRemindable, taskRemindable } from "./reminder-plan";
 import { STREAK_MINUTE, fireTimes, reminderBody, type Remindable, type ReminderKind } from "./reminders";
 import { occursOn } from "./repeat";
@@ -168,7 +168,7 @@ export async function sendRestDone(userId: string, endsAt: number, send: Send = 
   if (claimed.length === 0) return false;
   const sent = await send(
     userId,
-    { title: "Rest done", body: `${SPLIT_LABEL[timer.split]} · time for your next set`, tag: WORKOUT_TAG, url: "/train" },
+    restDone(SPLIT_LABEL[timer.split]),
     { ttlSeconds: REST_TTL, subscriptionId: timer.subscriptionId },
   );
   return sent > 0;

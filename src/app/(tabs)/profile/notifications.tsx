@@ -16,6 +16,7 @@ import {
 } from "@/lib/push-client";
 import type { Alerts } from "@/lib/user";
 import { cn } from "@/lib/utils";
+import { sendWorkout } from "@/lib/workout-notification";
 import { sendTestPush, setAlert } from "../push-actions";
 
 const HINT = { on: "This phone", off: "This phone", blocked: "Blocked", install: "Off", unsupported: "Off" };
@@ -123,6 +124,7 @@ function PhoneSettings({ onTest, busy, children }: { onTest: () => void; busy: b
         on={timer}
         onToggle={() => {
           setWorkoutTimer(!timer);
+          if (timer) sendWorkout(null).catch(() => {});
           setTimer(!timer);
         }}
         className="mt-3"

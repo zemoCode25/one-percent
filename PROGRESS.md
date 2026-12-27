@@ -20,6 +20,11 @@ long-lived decisions and ruled-out ideas live in
   of the production build against Neon `dev` pass. In production: migrations
   applied, unsigned calls refused, the daily plan runs (0 to queue so far). Not
   checked: a queued reminder reaching a real phone.
+- **Phase 8B — rest countdown in the notification:** asked for by the owner on
+  2026-12-28 after seeing the notification on their phone. Built on
+  `feat/reminders`, **not merged yet**. Checked in Chrome with the production
+  build: up 57 ms after logging a set, 42 of 42 seconds counted, 37 with the app
+  hidden. Not checked: how long Android keeps it counting on a locked phone.
 - **Phase 12 — Create your own exercises:** **merged to `main` and deployed**
   from `feat/create-exercise` with the owner's OK (`10a7f8b`, 2026-12-26).
   Awaiting the owner's phone check. No migration. 83/83 unit tests, tsc,
@@ -29,7 +34,7 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** `feat/reminders` (Phase 8B) is merged. `feat/create-exercise` (Phase 12) is merged. `feat/rest-timer` (Phase 11) is merged. `feat/bills-app` (Phase 9 app build) is merged.
+- **Branch:** `feat/reminders` (Phase 8B) is active: merged except the rest countdown. `feat/create-exercise` (Phase 12) is merged. `feat/rest-timer` (Phase 11) is merged. `feat/bills-app` (Phase 9 app build) is merged.
   `feat/multi-user` (Phase 10) is merged. `feat/calendar`, `fix/calendar-review` and
   `fix/calendar-review-followup` are merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`

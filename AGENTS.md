@@ -265,8 +265,9 @@ tab; Today and Train each open their own progress page.
   saved for offline and stops this phone's notifications.
 - **Outside the app** — reminders with Snooze and Open, Mark done or Mark as paid
   (Android; on iPhones the sheet a tap opens has Snooze),
-  and while a workout runs in the background, a quiet notification with its start
-  time or when the rest ends (Android). Web apps can't have Home Screen widgets.
+  and a quiet workout notification (Android): the rest counting down every second
+  from the moment a set is logged, or the start time while the app is in the
+  background. Web apps can't have Home Screen widgets.
 - **Task progress** (`/tasks/progress`) — streak, best streak and active days;
   30-day completion trend; goal bars for tasks this week and streak to record.
 - **Training progress** (`/train/progress`) — session stats; training grid

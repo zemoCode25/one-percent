@@ -189,10 +189,13 @@ this before changing an established pattern. Live status lives in
   adds the new times, so there's no queue to clean up and nothing to get wrong.
 - **The workout timer outside the app is a notification, not a widget:** installed
   web apps can't add Home Screen widgets on Android or iPhone; that needs a native
-  app. It names the time the rest ends instead of counting down, because Android
-  pauses web apps in the background and a countdown would freeze at a wrong number.
-- **"Rest done" is pushed by the server** for the same reason: a paused app can't
-  time it.
+  app.
+- **The rest counts down every second in that notification (owner, 2026-12-28):**
+  reverses naming only the time it ends. The service worker redraws it, because it
+  runs for longer in the background than a page does, and one place decides what
+  shows. Android can still pause it on a locked phone, so the end time is there too.
+- **"Rest done" comes from the phone and the server, whichever is first:** a paused
+  app can't time it, and the server's copy takes a moment. The second one is silent.
 - **Notification settings live on the phone** (localStorage), because permission
   and the push address belong to the phone, not the account.
 - **Bills due and Streak at risk are the exception (owner, 2026-12-28):** the

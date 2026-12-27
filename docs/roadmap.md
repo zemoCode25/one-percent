@@ -374,13 +374,21 @@ free plan allows 1,000 messages a day. Limits checked 2026-12-24.
 - [x] A switch for each in Profile → Notifications, for the whole account
 - [x] Snooze 10 min in the sheet a notification opens, since iPhones show no buttons
 
+**8B.5c Rest countdown in the notification** (owner, 2026-12-28)
+
+- [x] Shown as soon as a set is logged, also with the app open, without a sound
+- [x] Counts down every second, with the time the rest ends below it; swiped away,
+      it stays away until the next rest
+- [x] "Rest done" from the phone when the count ends; the server's copy is silent then
+
 **8B.6 Verify and merge**
 
 - [x] Tests, tsc, eslint, build, isolation test; unsigned calls refused; service
       worker checked in a production build
 - [ ] After deploy, on the owner's phone: test notification; a reminder with the
       app closed; edited, deleted and done items don't notify; snooze; Mark done
-      updates the streak; workout notification and "Rest done" with the phone locked;
+      updates the streak; the rest countdown with the app open, in the background and
+      with the phone locked, then "Rest done";
       a bill due tomorrow at 9:00; the streak nudge at 20:00
 - [ ] On an iPhone: install from Safari, turn notifications on, snooze from the sheet
 - [ ] The daily plan runs in production and queues tomorrow's repeating event
