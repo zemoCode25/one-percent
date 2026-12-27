@@ -2,6 +2,7 @@
 // untrusted FormData). Pure, so it can be tested without a database.
 import { BILLS, isBill, parseAmount } from "./bills";
 import { isRealDate } from "./day";
+import { parseReminders } from "./reminders";
 import { isRepeat, type Repeat } from "./repeat";
 import { taskTimeError, type TaskTimes } from "./task-time";
 
@@ -24,6 +25,8 @@ export type TodoInput = TaskTimes & {
   notes: string | null;
   /** Anything but "none" needs a due date: its first day. */
   repeat: Repeat;
+  /** Minutes before it starts or is due; none without a due date. */
+  reminders: number[];
 };
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -75,6 +78,9 @@ export function parseTodoInput(form: FormData): Parsed<TodoInput> {
   const amount = isBill(category) ? parseAmount(text(form.get("amount"))) : null;
   if (amount === undefined) return { ok: false, error: "That amount isn't valid." };
 
+  const reminders = dueDate ? parseReminders(text(form.get("reminders")), Boolean(times.dueTime || times.startTime)) : [];
+  if (!reminders) return { ok: false, error: "Pick one of the reminders." };
+
   const notes = text(form.get("notes"));
   if (notes.length > LIMITS.notes) return { ok: false, error: `Keep notes under ${LIMITS.notes} characters.` };
 
@@ -89,6 +95,7 @@ export function parseTodoInput(form: FormData): Parsed<TodoInput> {
       amount,
       notes: notes || null,
       repeat,
+      reminders,
     },
   };
 }

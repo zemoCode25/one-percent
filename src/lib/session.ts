@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getAuth } from "./auth";
-import { appTimeZone, isTimeZone } from "./day";
+import { userTimeZone } from "./day";
 import { isAllowedEmail, type AppUser } from "./user";
 
 // Who is signed in. src/proxy.ts only checks that a session cookie exists; the
@@ -23,7 +23,7 @@ export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
     name: name || email,
     email,
     image: image ?? null,
-    timeZone: timezone && isTimeZone(timezone) ? timezone : appTimeZone(),
+    timeZone: userTimeZone(timezone),
     weightUnit: weightUnit === "lb" ? "lb" : "kg",
   };
 });

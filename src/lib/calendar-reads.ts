@@ -27,6 +27,7 @@ export async function getCalendarRange(user: AppUser, from: string, to: string):
         endTime: events.endTime,
         repeat: events.repeat,
         color: events.color,
+        reminders: events.reminders,
       })
       .from(events)
       // Repeating events have no end, so any that started by the last day count.

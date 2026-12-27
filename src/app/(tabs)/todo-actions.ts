@@ -132,8 +132,8 @@ async function saveSeries(
   const thisSeries = and(eq(todoSeries.userId, user.id), eq(todoSeries.id, seriesId));
   const [old] = await db.select().from(todoSeries).where(thisSeries);
   if (!old) return false;
-  const { title, category, priority, notes, dueTime, startTime, endTime } = values;
-  const details = { title, category, priority, notes, dueTime, startTime, endTime };
+  const { title, category, priority, notes, dueTime, startTime, endTime, reminders } = values;
+  const details = { title, category, priority, notes, dueTime, startTime, endTime, reminders };
   const turn = (date: string) => and(eq(todos.userId, user.id), eq(todos.seriesId, seriesId), eq(todos.dueDate, date));
 
   const series = seriesValues(values, repeat);
@@ -230,8 +230,8 @@ export async function setTurnDone(seriesId: number, date: string, done: boolean)
     else if (!occursOn({ date: series.firstDate, repeat: series.repeat }, date)) error = "It isn't due that day any more.";
     else if (date > today && !isBill(series.category)) error = "It isn't due yet.";
     if (error) return;
-    const { title, category, priority, amount, notes, dueTime, startTime, endTime, createdAt } = series;
-    const details = { title, category, priority, amount, notes, dueTime, startTime, endTime, createdAt };
+    const { title, category, priority, amount, notes, dueTime, startTime, endTime, reminders, createdAt } = series;
+    const details = { title, category, priority, amount, notes, dueTime, startTime, endTime, reminders, createdAt };
     await db.batch([
       // Ticking twice keeps the first completion time.
       db

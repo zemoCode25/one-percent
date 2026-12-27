@@ -2,6 +2,7 @@
 // untrusted FormData). Pure, so it can be tested without a database.
 import { EVENT_COLORS, toHM, type CalendarEvent, type EventColor } from "./calendar";
 import { isRealDate } from "./day";
+import { parseReminders } from "./reminders";
 import { isRepeat } from "./repeat";
 import { LIMITS, isTime, type Parsed } from "./todo-input";
 
@@ -29,6 +30,9 @@ export function parseEventInput(form: FormData): Parsed<EventInput> {
   const color = text(form.get("color")) || "sage";
   if (!(EVENT_COLORS as readonly string[]).includes(color)) return { ok: false, error: "Pick one of the colors." };
 
+  const reminders = parseReminders(text(form.get("reminders")), Boolean(start));
+  if (!reminders) return { ok: false, error: "Pick one of the reminders." };
+
   const notes = text(form.get("notes"));
   if (notes.length > LIMITS.notes) return { ok: false, error: `Keep notes under ${LIMITS.notes} characters.` };
 
@@ -42,6 +46,7 @@ export function parseEventInput(form: FormData): Parsed<EventInput> {
       endTime: end ? toHM(end) : null,
       repeat,
       color: color as EventColor,
+      reminders,
     },
   };
 }

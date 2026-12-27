@@ -23,6 +23,7 @@ describe("parseEventInput", () => {
         endTime: "23:59",
         repeat: "weekly",
         color: "mist",
+        reminders: [],
       },
     });
   });

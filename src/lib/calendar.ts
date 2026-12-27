@@ -36,6 +36,8 @@ export type CalendarEvent = {
   endTime: string | null;
   repeat: Repeat;
   color: EventColor;
+  /** Minutes before the start. */
+  reminders: number[];
 };
 
 export type CalendarSession = {

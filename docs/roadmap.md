@@ -292,125 +292,96 @@ needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
 repeating events, see them beside timed tasks and workouts in all four views,
 and check a task off from the calendar with the streak updating.
 
-#### 8B — Reminders (skipped by the owner, 2026-12-25)
+#### 8B — Reminders and the workout notification
 
-Not being built. The plan is kept in case the owner wants it later; don't
-start it without asking.
+Asked for by the owner on 2026-12-27 (skipped until then). Reminders for events,
+tasks and bills, and a workout timer outside the app. Installed web apps can't
+have Home Screen widgets, on Android or iPhone, so the timer is a notification:
+in the shade and on the lock screen. Design: `design/DESIGN.md` 12 and 18.
 
 **How delivery works.** A web app can't schedule its own notification, so the
 server sends each one:
 
-1. Saving a reminder creates a `reminder_deliveries` row and asks QStash to
-   call the app at that exact time.
-2. QStash calls `/api/reminders/send`, which rechecks the row and pushes to
-   every subscribed device.
-3. A daily Vercel cron calls `/api/reminders/plan` to queue the next 48 hours.
-   That covers repeating events, and a missed run is covered by the next one.
+1. Saving something with a reminder adds `reminder_deliveries` rows and asks
+   QStash to call the app at those exact times.
+2. QStash calls `POST /api/reminders/send`, which looks the item up again and
+   pushes to the person's devices.
+3. A daily Vercel cron calls `GET /api/reminders/plan` to queue the next 48
+   hours, for repeating items. A missed run is covered by the next one.
 
-This replaces the per-minute job in `DESIGN.md` §12. Vercel's free plan only
-allows daily cron jobs, and checking every minute would keep Neon awake all
-month: about 182 compute hours against the free plan's 100. QStash's free plan
-(1,000 messages a day, 7-day maximum delay) comfortably covers one user.
-Limits checked 2026-12-24.
+Vercel's free plan only allows daily cron jobs, and checking every minute would
+keep Neon awake all month (about 182 compute hours of the free 100). QStash's
+free plan allows 1,000 messages a day. Limits checked 2026-12-24.
 
-**8B.0 Owner setup** (blocks 8B.3 onward)
+**8B.0 Owner setup** (needed before anything arrives; until
+`NEXT_PUBLIC_VAPID_PUBLIC_KEY` is set the app hides reminders)
 
-- [ ] Confirm Q13 (QStash) and create the Upstash account
-- [ ] Add to Vercel **Production**: `QSTASH_TOKEN`,
+- [ ] Create the free Upstash account (Q13) and copy its QStash keys
+- [ ] Add to Vercel **Production** only: `QSTASH_TOKEN`, `QSTASH_URL`,
       `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY`, `CRON_SECRET`,
-      `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`,
-      `APP_URL`. The agent generates the VAPID keys and cron secret; names go
-      in `.env.example`, values never do. Replacing the VAPID keys later
-      breaks every subscription
-- [ ] Finish the Phase 2 Home Screen install check: iPhone push works only
-      from the installed app (iOS 16.4+)
+      `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`. Replacing the VAPID
+      keys later breaks every subscription
+- [ ] iPhone only: notifications work only from the installed app (iOS 16.4+)
 
-**8B.1 Data** (migration `0003_reminders`, additive only)
+**8B.1 Design**
 
-- [ ] `event_reminders`: `id`, `event_id` or `todo_id` (exactly one, cascade),
-      `minutes_before` (0, 5, 10, 30, 60, 1440); unique per item and offset
-- [ ] `reminder_deliveries`: `id`, `reminder_id` (cascade), `occurrence_date`,
-      `snooze` (smallint, default 0), `fire_at`, `queued_at`, `sent_at`;
-      unique `(reminder_id, occurrence_date, snooze)`; index on `(fire_at)`.
-      Separate because a repeating event is sent many times, so one `sent_at`
-      on the reminder isn't enough
-- [ ] `push_subscriptions`: `id`, `endpoint` (unique), `p256dh`, `auth`,
-      `created_at`. One row per device, not the single row in `DESIGN.md`, so
-      a second device doesn't disconnect the first
-- [ ] Update `docs/schema.md` and `AGENTS.md` in the same commit
+- [x] Prototype: reminder chips, permission sheets, Profile → Notifications, lock screen
+- [ ] Owner tries it at phone size
 
-**8B.2 Planning logic** (`src/lib/reminders.ts`)
+**8B.2 Data** (migration `0007_reminders`, additive only)
 
-- [ ] Work out `fire_at` from local date, time and offset; all-day items count
-      back from 09:00 (Q14). Skip times already past
-- [ ] Changing an item's date, time or repeat rebuilds its deliveries;
-      changing only its title keeps them
-- [ ] Tests: "1 day before" across a month end, all-day items, repeats over
-      48 hours, running the planner twice creates nothing new
+- [x] `reminders` (minutes before) on `events`, `todos` and `todo_series`
+- [x] `push_subscriptions`, `reminder_deliveries`, `rest_timers`
+- [x] Planning logic (`src/lib/reminders.ts`) with tests: month ends, clock
+      changes, untimed items from 9:00 (Q14), repeats over 48 hours
 
 **8B.3 Sending**
 
-- [ ] `POST /api/reminders/send`: verify the QStash signature; do nothing if
-      the row is gone, already sent, or the task is done; send with
-      `web-push`; then set `sent_at`. An error response makes QStash retry
-- [ ] A retry may send twice, so notifications share a `tag` and the second
-      replaces the first
-- [ ] Delete a subscription when the push service answers 404 or 410
-- [ ] `GET /api/reminders/plan`: check `CRON_SECRET`; queue unsent deliveries
-      for the next 48 hours; delete sent ones older than 30 days. Daily entry
-      in `vercel.json`
-- [ ] Let only those two exact paths past `src/proxy.ts`; each rejects
-      requests without its own proof
-- [ ] Queue only when `VERCEL_ENV=production`, because previews share
-      production's database. Locally, a script calls the send logic directly
-- [ ] If queueing fails, keep the event and say the reminder may not arrive
+- [ ] `POST /api/reminders/send`: checks the QStash signature, that the item is
+      still there, still at that time and not done; claims the row, then pushes.
+      A failed push gives the claim back and errors, so QStash retries
+- [ ] A subscription the push service answers 404 or 410 for is deleted
+- [ ] `GET /api/reminders/plan`: checks `CRON_SECRET`; daily in `vercel.json`
+- [ ] Only those two paths get past `src/proxy.ts`
+- [ ] Queue only in production, because previews share production's database
+- [ ] If queueing fails, the item is kept and the app says it may not arrive
 
 **8B.4 Phone side**
 
-- [ ] `src/app/sw.ts`: show the notification; a tap opens
-      `/calendar?date=…&event=…` (or `&task=…`) in the open app if there is one
-- [ ] Android buttons: Snooze 10 min, plus Open (events) or Mark done (tasks).
-      They call a signed-in route handler, because a service worker can't
-      practically call a Server Action. Mark done shares `completeTodo`'s code
-      so `daily_activity` stays right; if it fails, open the app
-- [ ] iPhone doesn't support notification buttons, so opening from a
-      notification shows Snooze and Mark done in the details sheet
-- [ ] `subscribePush` / `unsubscribePush`; refresh the saved subscription when
-      the app opens
+- [ ] Service worker: shows the notification; a tap opens the item; Android
+      buttons for Snooze 10 min and Open or Mark done
+- [ ] Subscribe, unsubscribe, refresh a changed subscription, drop it on sign out
+- [ ] Workout notification on Android: start time or when the rest ends, shown
+      while the app is in the background. "Rest done" is pushed when it ends
 
 **8B.5 Reminder UI**
 
-- [ ] Prototype first: "Install the app to get reminders", blocked and
-      unsupported states, and the iPhone details sheet
-- [ ] Reminder chips in the new event / task sheet and the task details sheet
-- [ ] Ask for permission after the first save with a reminder, from a button
-      tap; never on page load
-- [ ] Settings → Notifications: on/off for this device, default reminder
-      (cookie, as Q12), and "Send test notification"
-- [ ] Bell and offset in List and the details sheets
+- [ ] Reminder chips in the add task, task details and event forms
+- [ ] Permission asked after the first save with a reminder, from a button
+- [ ] Profile → Notifications: this phone on/off, timer while training, default
+      reminder for new events, test notification
+- [ ] Reminder shown in the event sheet and the List view
 
 **8B.6 Verify and merge**
 
-- [ ] Tests, tsc, eslint, build; unsigned calls to both endpoints rejected;
-      service worker tested against a production build, not dev
-- [ ] After deploy, on the owner's phone: test notification; a reminder with
-      the app closed; edited, deleted and completed items don't notify at the
-      old time; snooze; mark done updates the streak
+- [ ] Tests, tsc, eslint, build, isolation test; unsigned calls refused; service
+      worker checked in a production build
+- [ ] After deploy, on the owner's phone: test notification; a reminder with the
+      app closed; edited, deleted and done items don't notify; snooze; Mark done
+      updates the streak; workout notification and "Rest done" with the phone locked
 - [ ] The daily plan runs in production and queues tomorrow's repeating event
-- [ ] Update `PROGRESS.md`, `docs/history.md` and `docs/decisions.md`
 
 **8B done when:** with the app closed, reminders arrive on the owner's phone
-within about a minute of the right time for one-off events, repeating events
-and tasks, and never for something deleted, moved or already done.
+within about a minute of the right time, and never for something deleted, moved
+or already done.
 
 **Main risks**
 
 | Risk | Handling |
 | ---- | -------- |
-| Android battery saving delays notifications | Send with high urgency; test with the phone idle |
-| QStash is down or over its limit | Items still save; the daily plan re-queues what it can |
-| Migration reaches production before the code | Both are additive, so the old code keeps working |
-| 8B stalls on setup | 8A ships without it |
+| Android battery saving delays notifications | Sent with high urgency; test with the phone idle |
+| QStash is down or over its limit | Items still save; the daily plan queues what it can |
+| Migration reaches production before the code | Additive, so the old code keeps working |
 
 ### Phase 9 — Task timeframes, bills and more repeats ✅ done (`d6190b9`, confirmed 2026-12-27)
 

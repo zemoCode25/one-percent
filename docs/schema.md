@@ -18,7 +18,7 @@ in `AGENTS.md` ("Data model") in step.
   one planned session per `(user_id, date)`; `workout_schedule` and
   `daily_activity` have the primary keys `(user_id, day_of_week)` and
   `(user_id, date)`. The table sections below don't repeat this.
-- 15 tables, 4 of them for accounts: `users` (`timezone`, null = `APP_TIMEZONE`;
+- 18 tables, 4 of them for accounts: `users` (`timezone`, null = `APP_TIMEZONE`;
   `weight_unit`), `auth_sessions`, `auth_accounts`, `auth_verifications`. Snake_case column names in the database.
 
 ## Conventions
@@ -49,6 +49,7 @@ in `AGENTS.md` ("Data model") in step.
 | `goal_period` | `week`, `month` | `goals.period` |
 | `event_repeat` | `none`, `daily`, `weekly`, `biweekly`, `monthly`, `yearly` | `events.repeat`, `todo_series.repeat` |
 | `event_color` | `sage`, `stone`, `sand`, `mist` | `events.color` |
+| `reminder_kind` | `event`, `task`, `series` | `reminder_deliveries.kind` |
 
 ## How the workout tables fit together
 
@@ -208,6 +209,7 @@ Repeating tasks and bills, one row each. Turns are worked out in code
 | `start_time` | time | yes | | timeframe |
 | `end_time` | time | yes | | timeframe |
 | `repeat` | `event_repeat` | no | | |
+| `reminders` | smallint[] | no | `{}` | see `events` |
 | `created_at` | timestamptz | no | `now()` | |
 
 - `CHECK`: `repeat` isn't `none`.
@@ -228,6 +230,7 @@ Repeating tasks and bills, one row each. Turns are worked out in code
 | `end_time` | time | yes | | timeframe |
 | `amount` | numeric(10,2) | yes | | bills only; a paid bill keeps what it cost |
 | `series_id` | integer → `todo_series` | yes | | set on a finished turn; `ON DELETE SET NULL` |
+| `reminders` | smallint[] | no | `{}` | see `events`; needs a due date |
 | `completed_at` | timestamptz | yes | | null = open |
 | `created_at` | timestamptz | no | `now()` | |
 
@@ -253,10 +256,55 @@ delete applies to every occurrence of a repeating event.
 | `end_time` | time | yes | | null = all day |
 | `repeat` | `event_repeat` | no | `'none'` | no end date |
 | `color` | `event_color` | no | `'sage'` | |
+| `reminders` | smallint[] | no | `{}` | minutes before the start: 0, 5, 10, 30, 60, 1440. Without a time, 0 and 1440 count from 9:00 |
 | `created_at` | timestamptz | no | `now()` | |
 
 - `CHECK`: both times null, or both set with `end_time > start_time`.
 - Index on `(date)`.
+
+### `push_subscriptions`
+
+One row per phone or browser that notifications are on for (Phase 8B). A device
+that signs in as someone else moves to that person.
+
+| Column | Type | Null | Default | Notes |
+| ------ | ---- | ---- | ------- | ----- |
+| `id` | integer identity | no | | PK |
+| `endpoint` | text | no | | unique; the push service's address for the device |
+| `p256dh`, `auth` | text | no | | keys the message is encrypted with |
+| `created_at` | timestamptz | no | `now()` | |
+
+### `reminder_deliveries`
+
+One notification at one time, queued up to 48 hours ahead (`src/lib/reminder-plan.ts`).
+Edits and deletes leave their old rows alone: the item is looked up again when
+the time comes (`src/lib/reminder-send.ts`), so `item_id` has no foreign key.
+The daily plan deletes rows older than 30 days.
+
+| Column | Type | Null | Default | Notes |
+| ------ | ---- | ---- | ------- | ----- |
+| `id` | integer identity | no | | PK; all that the queue is told |
+| `kind` | `reminder_kind` | no | | which table `item_id` is in |
+| `item_id` | integer | no | | |
+| `date` | date | no | | the day of the event or turn |
+| `fire_at` | timestamptz | no | | |
+| `snoozed` | boolean | no | `false` | asked for with Snooze, so it needn't match the item's times |
+| `sent_at` | timestamptz | yes | | claimed just before sending |
+| `created_at` | timestamptz | no | `now()` | |
+
+- Unique `(kind, item_id, date, fire_at)`: planning twice queues nothing new.
+- Index on `(fire_at)`.
+
+### `rest_timers`
+
+The rest a phone wants to hear about when it ends, one per user (`user_id` is the
+PK). A queued "Rest done" whose time no longer matches `ends_at` is dropped.
+
+| Column | Type | Null | Default | Notes |
+| ------ | ---- | ---- | ------- | ----- |
+| `session_id` | integer → `workout_sessions.id` | no | | cascade delete |
+| `subscription_id` | integer → `push_subscriptions.id` | no | | the phone that logged the set; cascade delete |
+| `ends_at` | timestamptz | no | | |
 
 ### `goals`
 

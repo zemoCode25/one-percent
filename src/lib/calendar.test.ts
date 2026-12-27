@@ -39,6 +39,7 @@ const event = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
   endTime: "10:00",
   repeat: "none",
   color: "sage",
+  reminders: [],
   ...over,
 });
 const todo = (over: Partial<TodayTodo> = {}): TodayTodo => ({
@@ -55,6 +56,7 @@ const todo = (over: Partial<TodayTodo> = {}): TodayTodo => ({
   dueDate: "2026-12-24",
   dueTime: null,
   notes: null,
+  reminders: [],
   done: false,
   doneDate: null,
   createdDate: "2026-12-20",

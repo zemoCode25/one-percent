@@ -78,11 +78,21 @@ function offsetMinutes(timeZone: string, at: Date): number {
 
 /** The instant local midnight starts on a YYYY-MM-DD date in the zone. */
 export function startOfLocalDay(date: string, timeZone: string): Date {
+  return localInstant(date, 0, timeZone);
+}
+
+/** The instant a local clock shows `minutes` past midnight on a date. */
+export function localInstant(date: string, minutes: number, timeZone: string): Date {
   const [y, m, d] = date.split("-").map(Number);
-  const midnightAsUtc = Date.UTC(y, m - 1, d);
+  const asUtc = Date.UTC(y, m - 1, d, 0, minutes);
   // Correct once more in case the first guess crossed a DST change.
-  const first = midnightAsUtc - offsetMinutes(timeZone, new Date(midnightAsUtc)) * 60000;
-  return new Date(midnightAsUtc - offsetMinutes(timeZone, new Date(first)) * 60000);
+  const first = asUtc - offsetMinutes(timeZone, new Date(asUtc)) * 60000;
+  return new Date(asUtc - offsetMinutes(timeZone, new Date(first)) * 60000);
+}
+
+/** A user's own timezone, or the app's when they have none that works. */
+export function userTimeZone(timezone: string | null | undefined): string {
+  return timezone && isTimeZone(timezone) ? timezone : appTimeZone();
 }
 
 const REFRESH_RETRY_MS = 60_000;

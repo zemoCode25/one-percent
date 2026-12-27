@@ -24,6 +24,7 @@ const task = (over: Partial<TodoSeries> = {}): TodoSeries => ({
   startTime: null,
   endTime: null,
   repeat: "daily",
+  reminders: [],
   createdDate: "2026-12-20",
   ...over,
 });

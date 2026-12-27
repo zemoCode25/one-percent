@@ -17,6 +17,8 @@ export type TodoSeries = TaskTimes & {
   notes: string | null;
   firstDate: string;
   repeat: Exclude<Repeat, "none">;
+  /** Minutes before each turn. */
+  reminders: number[];
   createdDate: string;
 };
 
@@ -100,6 +102,7 @@ function openTurn(s: TodoSeries, turns: DoneTurn[], date: string, today: string)
     startTime: s.startTime,
     endTime: s.endTime,
     notes: s.notes,
+    reminders: s.reminders,
     done: false,
     doneDate: null,
     createdDate: s.createdDate,

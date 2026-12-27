@@ -26,6 +26,8 @@ export type TodayTodo = TaskTimes & {
   amount: number | null;
   dueDate: string | null;
   notes: string | null;
+  /** Minutes before it starts or is due. */
+  reminders: number[];
   done: boolean;
   /** Local day it was completed, if done. */
   doneDate: string | null;
@@ -48,6 +50,7 @@ export const todoColumns = {
   startTime: todos.startTime,
   endTime: todos.endTime,
   notes: todos.notes,
+  reminders: todos.reminders,
   createdAt: todos.createdAt,
   completedAt: todos.completedAt,
 };

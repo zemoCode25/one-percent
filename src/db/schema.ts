@@ -32,12 +32,15 @@ export const goalTypeEnum = pgEnum("goal_type", ["todos_completed", "workout_ses
 export const goalPeriodEnum = pgEnum("goal_period", ["week", "month"]);
 export const eventRepeatEnum = pgEnum("event_repeat", ["none", "daily", "weekly", "biweekly", "monthly", "yearly"]);
 export const eventColorEnum = pgEnum("event_color", ["sage", "stone", "sand", "mist"]);
+export const reminderKindEnum = pgEnum("reminder_kind", ["event", "task", "series"]);
 
 // Shared column helpers
 const id = () => integer().primaryKey().generatedAlwaysAsIdentity();
 const kg = (precision = 6) => numeric({ precision, scale: 2, mode: "number" });
 const money = () => numeric({ precision: 10, scale: 2, mode: "number" });
 const timestamptz = () => timestamp({ withTimezone: true });
+/** Minutes before it starts or is due (REMINDER_MINUTES in src/lib/reminders.ts). */
+const reminders = () => smallint().array().notNull().default(sql`'{}'::smallint[]`);
 
 // ───────── Accounts ─────────
 //
@@ -266,6 +269,7 @@ export const todoSeries = pgTable(
     startTime: time(), // timeframe; both or neither
     endTime: time(),
     repeat: eventRepeatEnum().notNull(),
+    reminders: reminders(),
     createdAt: timestamptz().notNull().defaultNow(),
   },
   (t) => [
@@ -291,6 +295,7 @@ export const todos = pgTable(
     amount: money(), // bills only
     // Set on a finished turn. Deleting the series leaves its turns as plain todos.
     seriesId: integer().references(() => todoSeries.id, { onDelete: "set null" }),
+    reminders: reminders(), // need a due date
     completedAt: timestamptz(),
     createdAt: timestamptz().notNull().defaultNow(),
   },
@@ -320,6 +325,7 @@ export const events = pgTable(
     endTime: time(), // null = all day
     repeat: eventRepeatEnum().notNull().default("none"),
     color: eventColorEnum().notNull().default("sage"),
+    reminders: reminders(),
     createdAt: timestamptz().notNull().defaultNow(),
   },
   (t) => [
@@ -332,6 +338,60 @@ export const events = pgTable(
     index("events_user_date_idx").on(t.userId, t.date),
   ],
 );
+
+// ───────── Notifications (Phase 8B) ─────────
+
+/** One row per phone or browser that notifications are on for. */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: id(),
+    userId: userId().notNull(),
+    endpoint: text().notNull().unique(), // the push service's address for this device
+    p256dh: text().notNull(),
+    auth: text().notNull(),
+    createdAt: timestamptz().notNull().defaultNow(),
+  },
+  (t) => [index("push_subscriptions_user_idx").on(t.userId)],
+);
+
+/**
+ * One notification at one time, queued up to two days ahead. Nothing cleans up
+ * after an edit or a delete: the item is checked again when it's due to be sent
+ * (src/lib/reminder-send.ts), so item_id has no foreign key.
+ */
+export const reminderDeliveries = pgTable(
+  "reminder_deliveries",
+  {
+    id: id(),
+    userId: userId().notNull(),
+    kind: reminderKindEnum().notNull(), // which table item_id is in
+    itemId: integer().notNull(),
+    date: date({ mode: "string" }).notNull(), // the day of the event or turn
+    fireAt: timestamptz().notNull(),
+    snoozed: boolean().notNull().default(false),
+    sentAt: timestamptz(),
+    createdAt: timestamptz().notNull().defaultNow(),
+  },
+  (t) => [
+    // Planning twice queues nothing new.
+    uniqueIndex("reminder_deliveries_item_uq").on(t.kind, t.itemId, t.date, t.fireAt),
+    index("reminder_deliveries_user_idx").on(t.userId),
+    index("reminder_deliveries_fire_at_idx").on(t.fireAt),
+  ],
+);
+
+/** The rest a phone wants to hear about when it ends. A new one replaces it. */
+export const restTimers = pgTable("rest_timers", {
+  userId: userId().primaryKey(),
+  sessionId: integer()
+    .notNull()
+    .references(() => workoutSessions.id, { onDelete: "cascade" }),
+  subscriptionId: integer()
+    .notNull()
+    .references(() => pushSubscriptions.id, { onDelete: "cascade" }),
+  endsAt: timestamptz().notNull(),
+});
 
 export const goals = pgTable(
   "goals",
