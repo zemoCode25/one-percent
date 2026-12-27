@@ -203,11 +203,14 @@ still shows while a session runs.
     stops its rest timer.
   - "Set N" eyebrow with the target on the right ("Target 2 × 8 · 105 kg").
   - Reps stepper and weight stepper. Weight shows in the display unit, is
-    stored in kg, and steps by the exercise's `weight_step_kg`.
+    stored in kg, and steps by the exercise's `weight_step_kg`. Under 380px wide
+    the logger drops its field icons and tightens, so nothing overlaps.
   - Rest (min) typed field, always shown, pre-filled from Settings → Rest times.
   - **Rest timer**: logging or repeating a set starts a countdown pill above the
     tab bar (−15, +15, Skip; the fill shrinks). At zero it turns lime, says
-    "Rest done", buzzes on Android and hides after a minute. When minimised, the
+    "Rest done", buzzes on Android and hides after a minute. After a set, or when
+    another exercise opens, the page scrolls just enough to keep Repeat and
+    Log Set above it. When minimised, the
     mini session bar shows the rest instead of the session time.
   - To-failure switch on every exercise, off by default.
   - The draft pre-fills from the last logged set, or from the target if the

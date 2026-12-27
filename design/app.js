@@ -805,6 +805,10 @@ function render(inst){
   inst.calAnchor=false;
   if(inst.notif) inst.notif.anim=false;
   const nsc=el.querySelector('.scroll'); if(nsc) nsc.scrollTop=keep.sc;
+  // A new set, or another exercise opened: keep Log Set clear of the rest bar.
+  const act=inst.showLog&&el.querySelector('.logger .actions'), bar=el.querySelector('.rest-bar');
+  if(act){const low=(bar||el.querySelector('.tabbar')).getBoundingClientRect().top-12, d=act.getBoundingClientRect().bottom-low; if(d>0) nsc.scrollTo({top:nsc.scrollTop+d,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+  inst.showLog=false;
   const nsh=el.querySelector('.sheet'); if(nsh&&keep.sh) nsh.scrollTop=keep.sh;
   const ngw=el.querySelector('.js-grid'); if(ngw) ngw.scrollLeft=keep.gw??ngw.scrollWidth;
   el.querySelectorAll('.te-title').forEach(grow);
@@ -867,7 +871,7 @@ const A={
     if(p) p.edit=false;
     if(!ids.length){toast(i,`${SPLIT[x]} has no exercises`,'Add some in Settings → Program');return}
     s.session=makeSession(x,0,{},ids[0],ids);s.screen='train';s.overlay=null;i.keepScroll=false;toast(i,`${SPLIT[x]} session started`,'startSession() → workout_sessions')},
-  toggleEx(i,x){const se=i.state.session;se.open=se.open===x?null:x},
+  toggleEx(i,x){const se=i.state.session;se.open=se.open===x?null:x;i.showLog=true},
   step(i,x,d){
     const s=i.state,it=cur(s);if(!it)return;d=+d;
     if(x==='reps') it.draft.reps=Math.max(0,it.draft.reps+d);
@@ -878,14 +882,14 @@ const A={
   fail(i){const d=cur(i.state).draft;d.failure=!d.failure},
   log(i){
     const it=cur(i.state),ex=EXM[it.id],st=buildSet(ex,it.draft);startRest(i.state,st.rest);
-    it.sets.push(st);i.lastSet=st.key;
+    it.sets.push(st);i.lastSet=st.key;i.showLog=true;
     if(ex.unilateral) it.draft.side=it.draft.side==='L'?'R':'L';
     toast(i,`Set ${it.sets.length} logged`,'logSet() → workout_sets');
   },
   repeat(i){
     const it=cur(i.state),ex=EXM[it.id],last=it.sets.at(-1);if(!last)return;
     const st={...last,key:uid()}; if(ex.unilateral) st.side=last.side==='L'?'R':'L';
-    it.sets.push(st);i.lastSet=st.key;it.draft=draftFrom(ex,st);startRest(i.state,st.rest);
+    it.sets.push(st);i.lastSet=st.key;i.showLog=true;it.draft=draftFrom(ex,st);startRest(i.state,st.rest);
     toast(i,`Set ${it.sets.length} repeated`,'logSet() · one tap, same values');
   },
   // First tap arms the button for 3 seconds, the second deletes.

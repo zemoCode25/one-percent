@@ -122,7 +122,7 @@ button.eyebrow svg{width:14px;height:14px}
 .mpill.ok svg{color:var(--green)}
 .logger-meta-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2);margin-top:var(--s-3)}
 .btn.danger{background:var(--danger);color:#fff}
-.meta-box{display:flex;align-items:center;justify-content:space-between;gap:8px;height:52px;padding:0 var(--s-4);border-radius:var(--r-field);background:var(--field);border:0;min-width:0}
+.meta-box{display:flex;align-items:center;justify-content:space-between;gap:8px;height:52px;padding:0 var(--s-3);border-radius:var(--r-field);background:var(--field);border:0;min-width:0}
 .meta-lab{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ink-soft);white-space:nowrap}
 .meta-lab svg{width:15px;height:15px;color:var(--muted)}
 .meta-in{display:flex;align-items:baseline;gap:4px;min-width:0}
@@ -277,7 +277,7 @@ button.eyebrow svg{width:14px;height:14px}
 .stepper button{width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid var(--hair);display:grid;place-items:center;flex:none;transition:transform calc(150ms * var(--motion-scale)) ease-out}
 .stepper button:active{transform:scale(.96)}
 .stepper button svg{width:18px;height:18px}
-.stepper b{width:84px;text-align:center;font-size:30px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stepper b{width:102px;text-align:center;font-size:28px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .stepper b small{font-size:14px;font-weight:700;color:var(--muted);margin-left:2px;letter-spacing:0}
 .fields{display:grid;gap:var(--s-3);margin-top:var(--s-4)}
 .fields.two{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -764,6 +764,14 @@ button.streak::before{content:"";position:absolute;inset:0;z-index:-1;pointer-ev
 .wgrid i.fut{background:rgba(255,255,255,.05)}
 .wgrid i.today{outline:2px solid #fff;outline-offset:1.5px}
 .wgrid span{font-size:10.5px;font-weight:700;color:var(--on-dark-muted);letter-spacing:.01em}
+/* Narrow phones: the logger's label, buttons and value all need to fit. */
+@media (max-width:379px){
+  .stepper{padding:var(--s-2) var(--s-2) var(--s-2) var(--s-3)}
+  .stepper .lab svg,.meta-lab svg{display:none}
+  .stepper b{width:100px;font-size:26px}
+}
+@media (max-width:349px){.logger-meta-row{grid-template-columns:1fr}}
+@media (max-width:339px){.logger{padding:0 var(--s-4) var(--s-5)}.stepper b{width:84px;font-size:22px}}
 @media (max-width:340px){button.streak{grid-template-columns:1fr;row-gap:var(--s-4)}}
 
 /* Progression: exercise dropdown (native select: the phone's own picker) */
