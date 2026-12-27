@@ -9,7 +9,7 @@ const TINTS={sage:'#E3EBD9',stone:'#ECEBE4',sand:'#F2EAD8',mist:'#E1E8EA'};
 const REMINDER_OPTS=[[0,'At start'],[5,'5 min'],[10,'10 min'],[30,'30 min'],[60,'1 hr'],[1440,'1 day']];
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const CAL_OVERLAYS=['event','detail','permission'];
+const CAL_OVERLAYS=['event','detail','permission','askPush'];
 
 /* ── Date + time helpers (day offsets are relative to Sat 6 Sep 2025) ── */
 const dateOf=off=>new Date(2025,8,6+off);
@@ -24,8 +24,23 @@ const dayLabel=off=>{const d=dateOf(off);return `${DOW[d.getDay()]} ${d.getDate(
 const relDay=off=>off===0?'Today':off===1?'Tomorrow':off===-1?'Yesterday':dayLabel(off);
 const remLabel=m=>m===0?'At start':m>=1440?`${m/1440} day before`:m>=60?`${m/60} hr before`:`${m} min before`;
 const shortRem=m=>m===0?'at start':m>=1440?`${m/1440}d`:m>=60?`${m/60}h`:`${m}m`;
-// Reminders are Phase 8B: hidden until the prototype's switch turns them on.
+// The prototype's switch can hide reminders, to compare.
 const remOn=s=>!!s.remUI;
+// Without a time there is nothing to count back from, so it counts from 9:00 and only whole days make sense.
+const UNTIMED_OPTS=[[0,'On the day, 9:00'],[1440,'Day before, 9:00']];
+const remOpts=timed=>timed?REMINDER_OPTS:UNTIMED_OPTS;
+const keepRems=(list,timed)=>(list||[]).filter(m=>remOpts(timed).some(([o])=>o===m));
+const remText=(list,timed)=>timed?list.map(remLabel).join(', '):list.map(m=>UNTIMED_OPTS.find(([o])=>o===m)?.[1]).filter(Boolean).join(', ');
+// Chips that can be combined. `a` is the action a tap runs.
+const remChips=(list,timed,a,sm)=>`<div class="chips" role="group" aria-label="Reminders" ${sm?'style="margin-top:0"':''}>${remOpts(timed).map(([m,l])=>`<button class="chip ${sm?'sm ':''}${list.includes(m)?'on':''}" role="checkbox" aria-checked="${list.includes(m)}" data-a="${a}" data-x="${m}">${l}</button>`).join('')}</div>`;
+const toggleRem=(list,x)=>{const m=+x;return list.includes(m)?list.filter(r=>r!==m):[...list,m].sort((a,b)=>a-b)};
+const evTimed=f=>f.kind==='event'?!f.allDay:f.dueOn||f.frameOn;
+// The first save with a reminder asks once; after that Profile has the switch.
+function askForPush(i,list){
+  const s=i.state;
+  if(!remOn(s)||!list.length||s.notif.enabled||s.notif.asked) return;
+  s.overlay='askPush';i.anim=true;
+}
 const REPEAT_LABEL={none:'None',daily:'Daily',weekly:'Weekly',biweekly:'Bi-weekly',monthly:'Monthly',yearly:'Yearly'};
 const REPEAT_TEXT={daily:'every day',weekly:'every week',biweekly:'every 2 weeks',monthly:'every month',yearly:'every year'};
 const REPEATS=['none','daily','weekly','biweekly','monthly','yearly'];
@@ -333,8 +348,7 @@ function eventSheetHTML(s){
     <div class="eyebrow" style="margin-top:22px">${f.repeat==='none'?'Date':bill?'First due':'First day'}</div>
     <div class="chips"><button class="chip ${f.day===0?'on':''}" data-a="evDay" data-x="0">Today</button><button class="chip ${f.day===1?'on':''}" data-a="evDay" data-x="1">Tomorrow</button><input type="date" class="chip date-in ${custom?'on':''}" data-in="ev.date" value="${isoOf(f.day)}" aria-label="Pick a date"></div>
     ${times}
-    ${remOn(s)?`<div class="eyebrow" style="margin-top:22px">Reminders${s.notif.enabled?'':' · push is off'}</div>
-    <div class="chips">${REMINDER_OPTS.map(([m,l])=>`<button class="chip ${f.reminders.includes(m)?'on':''}" data-a="evRem" data-x="${m}">${l}</button>`).join('')}</div>`:''}
+    ${remOn(s)?`<div class="eyebrow" style="margin-top:22px">Reminders</div>${remChips(f.reminders,evTimed(f),'evRem')}`:''}
     ${repeatChips(REPEATS,f.repeat)}
     ${isEv?`
     <div class="eyebrow" style="margin-top:22px">Color</div><div class="swatches">${Object.keys(TINTS).map(k=>`<button class="t-${k} ${f.color===k?'on':''}" data-a="evColor" data-x="${k}" aria-label="${k}" title="${k}"></button>`).join('')}</div>`:''}
@@ -349,7 +363,7 @@ function detailHTML(inst){
     const e=s.events.find(x=>x.id===d.id); if(!e) return head('Event','','Deleted');
     return head(e.repeat!=='none'?`Event · ${REPEAT_LABEL[e.repeat]}`:'Event',`<i class="dt-sw t-${e.color}"></i>`,e.title)+
       `<div class="dt-rows">${row('clock',`${relDay(d.day)} · ${e.allDay?'All day':`${hm(e.start)} – ${hm(e.end)}`}`)}
-      ${remOn(s)?row('bell',e.reminders.length?e.reminders.map(remLabel).join(', '):'No reminders'):''}
+      ${remOn(s)?row('bell',remText(e.reminders,!e.allDay)||'No reminders'):''}
       ${e.repeat!=='none'?row('repeat',`Repeats ${REPEAT_TEXT[e.repeat]}. Edits apply to every occurrence`):''}
       ${e.notes?row('notes',esc(e.notes)):''}</div>
       <div class="dt-foot"><button class="te-del ${d.confirm?'armed':''}" data-a="evDelete" aria-label="${d.confirm?'Tap again to delete':'Delete event'}">${ic('trash',2.2)}${d.confirm?(e.repeat!=='none'?'Delete every occurrence?':'Delete?'):''}</button>${d.confirm&&e.repeat!=='none'?'':'<button class="btn primary" data-a="evEdit">Edit</button>'}</div>`;
@@ -375,19 +389,55 @@ function detailHTML(inst){
 }
 function calOverlayHTML(inst){
   const s=inst.state;
+  if(s.overlay==='askPush') return `<div class="${inst.anim?'anim':''}"><div class="backdrop" data-a="close"></div><div class="sheet">${askPushHTML(s)}</div></div>`;
   if(s.overlay==='permission') return `<div class="${inst.anim?'anim':''}"><div class="backdrop" style="background:rgba(0,0,0,.3)"></div>
     <div class="alert"><b>“Daily” Would Like to Send You Notifications</b><p>Notifications may include alerts, sounds and icon badges. These can be configured in Settings.</p>
     <div class="al-b"><button data-a="permDeny">Don’t Allow</button><button data-a="permAllow">Allow</button></div></div></div>`;
   return `<div class="${inst.anim?'anim':''}"><div class="backdrop" data-a="close"></div><div class="sheet">${s.overlay==='event'?eventSheetHTML(s):detailHTML(inst)}</div></div>`;
 }
+// What this phone can do: 'ok' (can be turned on), 'install' (iPhone, still in Safari) or 'blocked'.
+const pushWhy=s=>s.notif.denied?'blocked':s.notif.phone||'ok';
+const PUSH_HELP={
+  install:['Add the app to your Home Screen','iPhones only allow notifications from an installed app. In Safari, tap Share, then Add to Home Screen, and open it from there.'],
+  blocked:['Notifications are blocked','Your phone is blocking notifications from this app. Allow them in the phone\u2019s settings, then come back.'],
+  ok:['Get reminders on this phone?','Your reminder is saved. Turn on notifications so it can reach you when the app is closed.'],
+};
+function askPushHTML(s){
+  const why=pushWhy(s),[t,b]=PUSH_HELP[why];
+  return `<div class="grab"></div><div class="rb"><h2 class="sheet-t">${t}</h2><button class="x-btn" data-a="close" aria-label="Close">${ic('x',2.4)}</button></div>
+    <p class="sheet-sub" style="margin-bottom:20px">${b}</p>
+    ${why==='ok'?`<button class="btn primary block" data-a="pushAsk">Turn on notifications</button><button class="btn ghost block" style="margin-top:12px" data-a="close">Not now</button>`:`<button class="btn ghost block" data-a="close">Got it</button>`}`;
+}
+/* Workout notification: what the phone shows while a session runs and the app
+   isn't on screen. The small time in the header is kept up to date by Android. */
+function workoutNotif(s){
+  if(!s.session) return null;
+  const at=t=>{const d=new Date(t);return hm(d.getHours()*60+d.getMinutes())}, name=SPLIT[s.session.split];
+  const left=s.rest?restLeft(s.rest):null;
+  if(left!=null&&left<=0) return {title:'Rest done',body:`${name} · time for your next set`,head:'now'};
+  if(left!=null) return {title:`Rest ends ${at(s.rest.endsAt)}`,body:`${name} · started ${at(s.session.startedAt)}`,head:left>=60?`in ${Math.round(left/60)}m`:'now'};
+  const m=Math.floor((Date.now()-s.session.startedAt)/60000);
+  return {title:`${name} session`,body:`Started ${at(s.session.startedAt)}`,head:m?`${m}m`:'now'};
+}
+function lockHTML(s){
+  const n=s.notif.enabled&&s.notif.timer!==false?workoutNotif(s):null, d=new Date();
+  return `<div class="lock" data-a="unlock"><div class="lock-t">${hm(d.getHours()*60+d.getMinutes())}</div><div class="lock-d">${DOW[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}</div>
+    ${n?`<button class="notif" data-a="unlock"><span class="nf-top"><span class="nf-ic">${ic('check',3)}</span>Daily<em>${n.head}</em></span><span class="nf-t">${n.title}</span><span class="nf-b">${n.body}</span></button>`
+      :`<p class="lock-none">${!s.session?'No workout running':'Workout notifications are off'}</p>`}
+    <p class="lock-hint">Tap to open the app</p></div>`;
+}
 function notifPrefsHTML(s){
   const n=s.notif;
   if(!remOn(s)) return '';
-  return `<div><div class="pref-l"><b>Notifications</b><span>${n.enabled?'Push on':n.denied?'Blocked':'Off'}</span></div>
-    <button class="toggle" style="margin-top:0" data-a="notifToggle"><span>Push reminders</span><span class="sw-t ${n.enabled?'on':''}"></span></button>
-    <div class="eyebrow" style="margin:14px 0 8px">Default reminder for new events</div>
+  const why=pushWhy(s);
+  if(why!=='ok') return `<div><div class="pref-l"><b>Notifications</b><span>${why==='blocked'?'Blocked':'Off'}</span></div><p class="sheet-sub" style="margin:0">${PUSH_HELP[why][1]}</p></div>`;
+  const sw=(a,l,on)=>`<button class="toggle" role="switch" aria-checked="${on}" data-a="${a}"><span>${l}</span><span class="sw-t ${on?'on':''}"></span></button>`;
+  return `<div><div class="pref-l"><b>Notifications</b><span>This phone</span></div>
+    ${sw('notifToggle','Reminders and rest alerts',n.enabled)}
+    ${n.enabled?`${sw('timerToggle','Timer while training',n.timer!==false)}
+    <div class="eyebrow" style="margin:18px 0 8px">Default reminder for new events</div>
     <div class="seg white sm">${[[-1,'None'],[5,'5 min'],[10,'10 min'],[30,'30 min']].map(([m,l])=>`<button class="${n.default===m?'on':''}" data-a="notifDefault" data-x="${m}">${l}</button>`).join('')}</div>
-    <button class="arrow-row" data-a="testNotif"><span>Send test notification</span>${ic('right')}</button></div>`;
+    <button class="arrow-row" data-a="testNotif"><span>Send test notification</span>${ic('right')}</button>`:''}</div>`;
 }
 function notifHTML(inst){
   const n=inst.notif;
@@ -425,7 +475,11 @@ const CAL_ACTIONS={
   evCat(i,x){i.state.ev.cat=x;billDefaults(i.state.ev);if(x==='Bills')i.focus='[data-in="ev.amount"]'},
   evDay(i,x){i.state.ev.day=+x},
   evAllDay(i){const f=i.state.ev;f.allDay=!f.allDay},
-  evRem(i,x){const f=i.state.ev,m=+x;f.reminders=f.reminders.includes(m)?f.reminders.filter(r=>r!==m):[...f.reminders,m].sort((a,b)=>a-b)},
+  evRem(i,x){const f=i.state.ev;f.reminders=toggleRem(f.reminders,x)},
+  pushAsk(i){i.state.overlay='permission';i.anim=true},
+  timerToggle(i){const n=i.state.notif;n.timer=n.timer===false},
+  lock(i){i.locked=true},
+  unlock(i){i.locked=false;if(i.state.session){i.state.screen='train';i.state.overlay=null}},
   evRepeat(i,x){const f=i.state.ev;f.repeat=x;f.repeatTouched=true},
   // Due at and Timeframe are independent: either, both or neither.
   evTime(i,x){
@@ -441,11 +495,12 @@ const CAL_ACTIONS={
   evSave(i){
     const s=i.state,f=s.ev;if(!f.title.trim())return;
     if(formErr(f))return;
+    f.reminders=keepRems(f.reminders,evTimed(f));
     if(i.saveFails){f.err="Couldn't save. Check your connection and try again.";return}
     if(f.kind==='event'){
       const data={title:f.title.trim(),day:f.day,start:f.allDay?null:f.start,end:f.allDay?null:f.end,allDay:f.allDay,color:f.color,reminders:[...f.reminders],repeat:f.repeat,notes:f.notes};
       if(f.id) Object.assign(s.events.find(e=>e.id===f.id),data); else s.events.push({id:uid(),...data});
-      toast(i,f.id?'Event updated':'Event added',`${f.id?'updateEvent':'createEvent'}() → events + event_reminders (${f.reminders.length})`);
+      toast(i,f.id?'Event updated':'Event added',`${f.id?'updateEvent':'createEvent'}() → events${f.reminders.length?' · reminders planned':''}`);
     } else {
       const [due,from,to]=formTimes(f);
       const data={title:f.title.trim(),cat:f.cat,amount:f.cat==='Bills'?parseAmount(f.amount):null,day:f.day,time:due,from,to,reminders:[...f.reminders],notes:f.notes};
@@ -453,7 +508,7 @@ const CAL_ACTIONS={
       toast(i,f.id?'Task updated':'Task added',`${f.id?'updateTodo':'createTodo'}() → todos.due_date${due==null?'':' + due_time'}${from==null?'':' + start_time, end_time'}${f.repeat==='none'?'':` · repeats ${f.repeat}`}`);
     }
     s.overlay=null;if(s.screen==='calendar')s.cal.day=f.day;
-    if(remOn(s)&&f.reminders.length&&!s.notif.asked){s.overlay='permission';i.anim=true}
+    askForPush(i,f.reminders);
   },
   evEdit(i){
     const s=i.state,d=s.detail;
@@ -469,7 +524,7 @@ const CAL_ACTIONS={
       return;
     }
     clearTimeout(i.teT);
-    if(d.kind==='event'){const e=s.events.find(x=>x.id===d.id);s.events=s.events.filter(x=>x.id!==d.id);toast(i,e&&e.repeat!=='none'?'All occurrences deleted':'Event deleted','deleteEvent() → events (cascades event_reminders)')}
+    if(d.kind==='event'){const e=s.events.find(x=>x.id===d.id);s.events=s.events.filter(x=>x.id!==d.id);toast(i,e&&e.repeat!=='none'?'All occurrences deleted':'Event deleted','deleteEvent() → events')}
     else {s.todos=s.todos.filter(x=>x.id!==d.id);toast(i,'Task deleted','deleteTodo() → todos')}
     s.overlay=null;
   },
@@ -485,22 +540,21 @@ const CAL_ACTIONS={
     }
     for(const sn of s.snoozes) if(sn.at>s.nowMin) c.push({f:sn.at,it:sn.it,r:null});
     c.sort((a,b)=>a.f-b.f);
-    if(!c.length){toast(i,'No more reminders today','cron /api/reminders → nothing due');return}
+    if(!c.length){toast(i,'No more reminders today','nothing planned');return}
     const n=c[0];s.nowMin=n.f;s.snoozes=s.snoozes.filter(x=>x.at>n.f);
     if(!s.notif.enabled){toast(i,`“${n.it.title}” reminder not delivered`,'Push is off: no push_subscriptions row');return}
     showNotif(i,n.it,n.r);
-    logOnly(i,`Reminder sent · ${n.it.title}`,'cron /api/reminders → web-push → event_reminders.sent_at');
+    logOnly(i,`Reminder sent · ${n.it.title}`,'QStash → /api/reminders/send → reminder_deliveries.sent_at');
   },
   nfClose(i){i.notif=null;i.sticky=false},
-  nfSnooze(i){const s=i.state;s.snoozes.push({at:Math.min(1439,s.nowMin+10),it:i.notif.it});i.notif=null;i.sticky=false;toast(i,'Snoozed for 10 min','snoozeReminder() → event_reminders (+10 min)')},
+  nfSnooze(i){const s=i.state;s.snoozes.push({at:Math.min(1439,s.nowMin+10),it:i.notif.it});i.notif=null;i.sticky=false;toast(i,'Snoozed for 10 min','POST /api/push/action → reminder_deliveries (+10 min)')},
   nfOpen(i){const s=i.state,n=i.notif;s.screen='calendar';s.cal.view='day';s.cal.day=n.day;s.detail={kind:n.kind,id:n.id,day:n.day};s.overlay='detail';i.notif=null;i.sticky=false;i.anim=true;i.calAnchor=true;i.keepScroll=false},
   nfDone(i){const n=i.notif,t=i.state.todos.find(x=>x.id===n.id);i.notif=null;i.sticky=false;if(t&&!t.done)A.toggleTodo(i,t.id)},
-  permAllow(i){const n=i.state.notif;Object.assign(n,{enabled:true,asked:true,denied:false});i.state.overlay=null;toast(i,'Notifications on','subscribePush() → push_subscriptions (1 row)')},
-  permDeny(i){const n=i.state.notif;Object.assign(n,{enabled:false,asked:true,denied:true});i.state.overlay=null;toast(i,'Notifications blocked','Re-enable in iOS Settings › Daily')},
+  permAllow(i){const n=i.state.notif;Object.assign(n,{enabled:true,asked:true,denied:false});i.state.overlay=null;toast(i,'Notifications on','subscribePush() → push_subscriptions (one row per device)')},
+  permDeny(i){const n=i.state.notif;Object.assign(n,{enabled:false,asked:true,denied:true});i.state.overlay=null;toast(i,'Notifications blocked','Allow them again in the phone’s settings')},
   notifToggle(i){
     const s=i.state,n=s.notif;
     if(n.enabled){n.enabled=false;toast(i,'Push reminders off','unsubscribePush() → delete push_subscriptions')}
-    else if(n.denied) toast(i,'Blocked by the system','iOS Settings › Daily › Allow Notifications');
     else {s.overlay='permission';i.anim=true}
   },
   notifDefault(i,x){i.state.notif.default=+x},

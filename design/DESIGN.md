@@ -95,8 +95,8 @@ Load the font with `next/font/google` and map it to `--font-sans`.
 Bottom tab bar, **3 tabs: Today · Calendar · Train**. Calendar sits next to
 Today because both are about planning ("now" and "when"), and push
 notifications need a stable route to open on (`/calendar?event=…`). Calendar
-is Phase 8 (`docs/roadmap.md`): 8A is the calendar itself; 8B, reminders, was
-skipped by the owner (2026-12-25), so the reminder parts below aren't built.
+is Phase 8 (`docs/roadmap.md`): 8A is the calendar itself; 8B is reminders
+and the workout notification (12, 18).
 
 **There is no Progress tab** (owner, 2026-12-23: keep the tabs as few as
 possible). Progress lives inside the tab it belongs to:
@@ -361,7 +361,8 @@ still shows while a session runs.
   show the category chips (Work, Personal, Health, Admin, Bills, custom). Date chips (Today,
   Tomorrow, a date picker). Events: an "All day" switch, then start and end
   time wells. Tasks: see **Task time** below. Reminder chips that can be combined (At start, 5 min,
-  10 min, 30 min, 1 hr, 1 day). Repeat chips (None/Daily/Weekly/
+  10 min, 30 min, 1 hr, 1 day; without a time: On the day, 9:00 and Day before,
+  9:00). Tasks and bills have them once they have a due date. Repeat chips (None/Daily/Weekly/
   Bi-weekly/Monthly/Yearly; events and tasks). Color swatches,
   where the selected one gets a deep-green ring. Notes. A primary save button
   in a fixed footer, disabled until there's a title and the end is after the
@@ -369,8 +370,6 @@ still shows while a session runs.
   button. Moving the start keeps the event's length.
 - **+** suggests the next half hour today (at 23:30 or later, tomorrow at
   0:00), or 9:00 on any other day, for one hour but never past 23:59.
-- Reminder chips, bells and the notification settings are hidden until 8B
-  (the prototype's "Show reminders" switch).
 - A task created here is saved as a `todo` with `due_date` (+ `due_time`), so
   it also appears in the Today list.
 - **Task time**: two chips that switch on independently, **Due at** (one time)
@@ -410,27 +409,33 @@ still shows while a session runs.
   months.
 
 ### 12 · Notifications
-- **Permission**: the first time you save something with a reminder, the
-  iOS permission prompt appears. That save is a user tap, which iOS requires
-  before it will show the prompt. If you deny it, the settings row shows
-  "Blocked" and points you to iOS Settings.
+- **Permission**: the first time you save something with a reminder on a
+  phone without notifications, a sheet offers to turn them on. The phone's own
+  prompt appears only after tapping **Turn on notifications**. The sheet shows
+  once per phone; after that Profile has the switch. It says what to do instead
+  when the phone is blocking them, or on an iPhone when the app isn't on the
+  Home Screen yet.
 - **Banner**: app icon (deep green with a lime check), "DAILY · now", title,
   "In 10 min · 9:15–10:30", and two actions: **Snooze 10 min** plus
   **Open** (events) or **Mark done** (tasks).
-- **Settings → Notifications**: push on/off, a default reminder for new
+- **Profile → Notifications**, for this phone: a switch for reminders and rest
+  alerts, one for the timer while training (Android), a default reminder for new
   events (None/5/10/30 min), and "Send test notification".
-- **Delivery (build)**: superseded by Phase 8B in `docs/roadmap.md` (one
-  scheduled QStash call per reminder instead of a per-minute job, one
-  subscription per device, no notification buttons on iPhone). Original
-  idea: a web app can't schedule a reminder on the phone
-  itself, so every reminder is a server push:
-  1. A per-minute job (Vercel Cron on Pro, or QStash) finds
-     `event_reminders` that are due and have no `sent_at`.
-  2. `web-push` sends them with VAPID keys.
-  3. The Serwist service worker shows the notification and handles action
-     taps.
-  On iOS, push only works when the app is installed to the Home Screen
-  (16.4+).
+- **Delivery**: a web app can't schedule a notification on the phone, so the
+  server sends each one at its time (`docs/roadmap.md`, 8B). iPhones show no
+  buttons, and need the app on the Home Screen (iOS 16.4+).
+
+### 18 · Workout notification
+- Web apps can't have a Home Screen widget, so the timer is a notification in
+  the shade and on the lock screen. It appears when the app leaves the screen
+  during a session and goes away when it's back.
+- **Session**: "Upper session", "Started 15:10". **Resting**: "Rest ends 15:42".
+  Android keeps the small time in the notification's header up to date by itself
+  ("12m", "in 2m"). There's no seconds countdown: the phone stops a web app in
+  the background, so it would freeze on a wrong number.
+- **Rest done** is sent by the server, so it arrives on a locked phone. It
+  replaces the timer and vibrates. With the app on screen the rest bar shows it
+  instead.
 
 ## 6. Interaction → server action
 
@@ -455,12 +460,13 @@ still shows while a session runs.
 | Save rest times        | `updateRestTimes`     | `exercises.default_rest_seconds`          |
 | Save schedule          | `upsertSchedule`      | future `daily_activity.is_rest_day` rows  |
 | Goal steppers          | `updateGoal`          | —                                         |
-| Create / edit event    | `createEvent` / `updateEvent` | `event_reminders` rows            |
-| Delete event           | `deleteEvent`         | cascades `event_reminders`                |
+| Create / edit event    | `createEvent` / `updateEvent` | `events.reminders`, `reminder_deliveries` |
+| Delete event           | `deleteEvent`         | —                                         |
 | Task with due time     | `createTodo` / `updateTodo` | `todos.due_date`, `todos.due_time`  |
-| Allow notifications    | `subscribePush`       | `push_subscriptions` (single row)         |
-| Snooze from banner     | `snoozeReminder`      | new `event_reminders` row (+10 min)       |
-| Reminder due (cron)    | `GET /api/reminders`  | `web-push`, sets `event_reminders.sent_at`|
+| Allow notifications    | `subscribePush`       | `push_subscriptions` (one per device)         |
+| Snooze from banner     | `POST /api/push/action` | new `reminder_deliveries` row (+10 min) |
+| Reminder due           | `POST /api/reminders/send` | `reminder_deliveries.sent_at`        |
+| Rest starts, moves or is skipped | `POST /api/push/rest` | `rest_timers`                    |
 
 Events do **not** count toward the streak. It stays "≥1 todo completed OR a
 workout logged". Events are plans, not finished work.

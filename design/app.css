@@ -588,6 +588,15 @@ textarea.soft-in{resize:none;height:76px;font-weight:500}
 .nf-a button{height:40px;border-radius:12px;background:rgba(22,51,0,.06);font-weight:700;font-size:14px}
 .nf-a button.nf-pri{background:var(--green);color:#fff}
 
+/* Simulated lock screen: the workout notification while the app is closed */
+.lock{position:absolute;inset:0;z-index:50;background:#163300;color:#fff;text-align:center;padding:92px 10px 0;cursor:pointer}
+.lock-t{font-size:76px;font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.lock-d{margin-top:8px;font-size:16px;font-weight:600;color:#CFE3C2}
+.lock .notif{position:static;display:block;width:100%;margin-top:44px;text-align:left;color:var(--green)}
+.lock .nf-t,.lock .nf-b{display:block}
+.lock-none{margin-top:60px;font-weight:600;color:#CFE3C2}
+.lock-hint{position:absolute;left:0;right:0;bottom:36px;font-size:13px;font-weight:600;color:#CFE3C2}
+
 /* Train · today's plan (view, reorder, skip, add before starting) */
 .plan-h{margin:var(--s-7) 0 var(--s-3)}
 .txt-btn{min-height:44px;font-size:15px;font-weight:700;color:var(--green-soft);padding:10px 4px;margin:-10px 0}

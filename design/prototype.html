@@ -470,7 +470,7 @@
         </div>
 
         <div class="grp">
-          <span class="eyebrow">Reminders (Phase 8B)</span>
+          <span class="eyebrow">Notifications</span>
           <button class="sw-row" data-toggle="remUI">
             Show reminders<span class="sw-t js-remui"></span>
           </button>
@@ -481,6 +481,21 @@
           </button>
           <button class="sw-row" data-toggle="push">
             Push notifications<span class="sw-t js-push"></span>
+          </button>
+          <button class="nav-b" data-go="askPush">
+            <span class="n">12</span>Turn on notifications
+          </button>
+          <button class="nav-b" data-go="askInstall">
+            <span class="n">12</span>iPhone, not installed yet
+          </button>
+          <button class="nav-b" data-go="askBlocked">
+            <span class="n">12</span>Blocked by the phone
+          </button>
+          <button class="nav-b" data-go="lockSession">
+            <span class="n">18</span>Locked · workout running
+          </button>
+          <button class="nav-b" data-go="lockRest">
+            <span class="n">18</span>Locked · resting<span class="sub">20 s</span>
           </button>
         </div>
 
@@ -540,11 +555,15 @@
         </p>
         <p class="hint">
           <b>Calendar:</b> tap an empty time slot to create an event there; tap
-          an event to edit or delete it. Reminders come later (8B): turn on
-          <b>Show reminders</b>, add an event with one, and you'll see the iOS
-          permission prompt. Then use
+          an event to edit or delete it. Add an event or a task with a reminder and it offers to turn on
+          notifications. Then use
           <b>Simulate next reminder</b> to move the clock forward and receive
           the push banner, and try Snooze or Open.
+        </p>
+        <p class="hint">
+          <b>Workout timer:</b> web apps can't have a Home Screen widget, so the
+          timer is a notification. <b>Locked · resting</b> shows it on the lock
+          screen, then "Rest done" 20 seconds later.
         </p>
       </aside>
     </div>
@@ -736,6 +755,28 @@
           s.remUI = true;
           A.nextReminder(inst);
         },
+        askPush(s) {
+          Object.assign(s.notif, { enabled: false, asked: false, denied: false, phone: null });
+          s.overlay = "askPush";
+        },
+        askInstall(s) {
+          GO.askPush(s);
+          s.notif.phone = "install";
+        },
+        askBlocked(s) {
+          GO.askPush(s);
+          s.notif.denied = true;
+        },
+        lockSession(s) {
+          if (!s.session) GO.demoUpper(s);
+          Object.assign(s.notif, { enabled: true, asked: true, denied: false, phone: null });
+          s.rest = null;
+          A.lock(inst);
+        },
+        lockRest(s) {
+          GO.lockSession(s);
+          startRest(s, 20 / 60);
+        },
         demoUpper(s) {
           s.session = makeSession("upper", 1495, UPPER_PRESET, "shoulder-press");
           A.tab(inst, "train");
@@ -751,6 +792,7 @@
       };
       document.querySelectorAll("[data-go]").forEach((b) =>
         b.addEventListener("click", () => {
+          inst.locked = false;
           GO[b.dataset.go](inst.state);
           render(inst);
         }),
@@ -813,6 +855,7 @@
             s.notif.enabled = !s.notif.enabled;
             s.notif.asked = true;
             s.notif.denied = false;
+            s.notif.phone = null;
           }
           render(inst);
         }),

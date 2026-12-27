@@ -211,7 +211,7 @@ function initState(key){
     nowMin:581,                       // simulated clock: 9:41
     notif:{enabled:!c.fresh,asked:!c.fresh,denied:false,default:10},
     snoozes:[],
-    remUI:!c.fresh,                   // reminders are Phase 8B; the prototype hides them by default
+    remUI:true,
   };
   s.todos.forEach(t=>Object.assign(t,JSON.parse(JSON.stringify(TODO_DUE[t.title]||{}))));
   s.todos.forEach((t,k)=>t.added=[-3,-1,-2,-5,0][k]??0);       // created_at, as a day offset
@@ -225,7 +225,7 @@ function openOverlay(s,x,o){
   s.overlay=x;
   if(x==='event') s.ev=newEventForm(s,o);
   if(x==='settings') s.draft=[...s.schedule];
-  if(x==='addTodo') s.nt={title:'',cat:'Work',icon:CAT_ICON.Work,pri:'Medium',due:'',notes:'',showDue:false,showNotes:false,amount:'',time:null,from:null,to:null,repeat:'none',repeatTouched:false,dueTouched:false};
+  if(x==='addTodo') s.nt={title:'',cat:'Work',icon:CAT_ICON.Work,pri:'Medium',due:'',notes:'',reminders:[],showDue:false,showNotes:false,amount:'',time:null,from:null,to:null,repeat:'none',repeatTouched:false,dueTouched:false};
 }
 
 /* ───────── Derived ───────── */
@@ -645,7 +645,7 @@ function overlayHTML(inst){
         <button class="rowlink" data-a="showDue">${ic('cal',2)}${n.due?`Due ${[0,1].includes(offOf(n.due))?relDay(offOf(n.due)).toLowerCase():relDay(offOf(n.due))}`:'Add due date'}</button>
         ${n.showDue?`<input type="date" class="soft-in" data-in="due" value="${esc(n.due)}" aria-label="Due date">`:''}
         ${n.showDue&&n.due?`${timeChips(n.time!=null,n.from!=null,'ntTime',true)}${timeFields(n,'nt')}
-          <div class="eyebrow" style="margin-top:18px">Repeat</div><div class="chips" role="radiogroup" aria-label="Repeat" style="margin-bottom:10px">${REPEATS.map(r=>`<button class="chip sm ${n.repeat===r?'on':''}" role="radio" aria-checked="${n.repeat===r}" data-a="ntRepeat" data-x="${r}">${REPEAT_LABEL[r]}</button>`).join('')}</div>`:''}
+          <div class="eyebrow" style="margin-top:18px">Repeat</div><div class="chips" role="radiogroup" aria-label="Repeat" style="margin-bottom:10px">${REPEATS.map(r=>`<button class="chip sm ${n.repeat===r?'on':''}" role="radio" aria-checked="${n.repeat===r}" data-a="ntRepeat" data-x="${r}">${REPEAT_LABEL[r]}</button>`).join('')}</div>${remOn(s)?`<div class="eyebrow" style="margin:18px 0 8px">Reminders</div><div style="margin-bottom:10px">${remChips(n.reminders,n.time!=null||n.from!=null,'ntRem',true)}</div>`:''}`:''}
         <button class="rowlink" data-a="showNotes">${ic('notes',2)}Add notes</button>
         ${n.showNotes?`<textarea class="soft-in" data-in="notes" placeholder="Notes">${esc(n.notes)}</textarea>`:''}
       </div>
@@ -724,9 +724,10 @@ function toggleTime(e,x){
 const dueTxt=(day,done)=>day==null?null:day<0&&!done?{t:`Overdue · ${dayLabel(day)}`,k:'over'}:day===0?{t:'Today',k:'soon'}:day===1?{t:'Tomorrow',k:'soon'}:{t:dayLabel(day),k:'later'};
 const addedTxt=off=>off===0?'Added today':off===-1?'Added yesterday':`Added ${dayLabel(off)}`;
 const nextMonday=()=>TODAY===0?7:7-TODAY;     // TODAY is Mon-based
+const teRems=e=>e.day==null?[]:keepRems(e.reminders,e.time!=null||e.from!=null);
 function teDirty(s){
   const e=s.te,t=s.todos.find(x=>x.id===e.id);if(!t)return false;
-  return e.title.trim()!==t.title||(e.cat||null)!==(t.cat||null)||(e.icon||null)!==(taskIconOf(t)||null)||e.pri!==t.pri||e.day!==(t.day??null)||(e.day!=null&&e.repeat!==(t.repeat||'none'))||(e.time??null)!==(t.time??null)||(e.from??null)!==(t.from??null)||(e.to??null)!==(t.to??null)||e.notes.trim()!==(t.notes||'')||(e.cat==='Bills'&&parseAmount(e.amount)!==(t.amount??null));
+  return e.title.trim()!==t.title||(e.cat||null)!==(t.cat||null)||(e.icon||null)!==(taskIconOf(t)||null)||e.pri!==t.pri||e.day!==(t.day??null)||(e.day!=null&&e.repeat!==(t.repeat||'none'))||(e.time??null)!==(t.time??null)||(e.from??null)!==(t.from??null)||(e.to??null)!==(t.to??null)||teRems(e).join()!==(t.reminders||[]).join()||e.notes.trim()!==(t.notes||'')||(e.cat==='Bills'&&parseAmount(e.amount)!==(t.amount??null));
 }
 function teSync(el,s){
   const b=el.querySelector('.js-tesave');if(!b)return;
@@ -754,7 +755,8 @@ function taskSheetHTML(s){
           ${e.day!=null?'<button class="te-clear" data-a="teDue" data-x="">Clear</button>':''}</div>
         ${e.day==null?'':`${timeChips(e.time!=null,e.from!=null,'teTime',true)}${timeFields(e,'te')}`}</div>
       ${e.day==null?'':`<div class="te-f"><div class="te-h"><span>${ic('repeat')}Repeat</span></div>
-        <div class="chips" style="margin-top:0" role="radiogroup" aria-label="Repeat">${REPEATS.map(r=>`<button class="chip sm ${e.repeat===r?'on':''}" role="radio" aria-checked="${e.repeat===r}" data-a="teRepeat" data-x="${r}">${REPEAT_LABEL[r]}</button>`).join('')}</div></div>`}
+        <div class="chips" style="margin-top:0" role="radiogroup" aria-label="Repeat">${REPEATS.map(r=>`<button class="chip sm ${e.repeat===r?'on':''}" role="radio" aria-checked="${e.repeat===r}" data-a="teRepeat" data-x="${r}">${REPEAT_LABEL[r]}</button>`).join('')}</div></div>
+      ${remOn(s)?`<div class="te-f"><div class="te-h"><span>${ic('bell')}Reminders</span></div>${remChips(e.reminders,e.time!=null||e.from!=null,'teRem',true)}</div>`:''}`}
       <div class="te-f"><div class="te-h"><span>${ic('tag')}Category &amp; icon</span></div>
         <div class="chips" style="margin-top:0">${catChips(e.cat,'teCat','sm')}${custom?`<button class="chip sm on" data-a="teCat" data-x="${esc(e.cat)}">${esc(e.cat)}</button>`:''}<button class="chip sm add" data-a="teCustom" aria-label="New category">${ic('plus',2.2)}</button></div>
         ${e.customOpen?'<input class="soft-in" data-in="te.cat" aria-label="Custom category" placeholder="New category" maxlength="40" style="margin:10px 0 0">':''}
@@ -791,6 +793,7 @@ function render(inst){
     ${s.screen==='login'?'':tabbar(s)}
     ${s.overlay?overlayHTML(inst):''}
     ${inst.notif?notifHTML(inst):''}
+    ${inst.locked?lockHTML(s):''}
     <div class="toast ${showMini?'raised':''} ${inst.toast?'show':''}" role="status">${inst.toast||''}</div>`;
   const ncb=el.querySelector('.js-calbody');
   if(ncb){
@@ -998,16 +1001,17 @@ const A={
     const s=i.state,n=s.nt;if(!n.title.trim())return;
     if(taskTimeErr(n.time,n.from,n.to))return;
     const day=n.due?offOf(n.due):undefined, timed=day!=null;
-    const t={id:uid(),title:n.title.trim(),cat:n.cat,icon:n.icon||null,pri:n.pri,done:false,added:0,day,time:timed?n.time:null,from:timed?n.from:null,to:timed?n.to:null,amount:n.cat==='Bills'?parseAmount(n.amount):null,notes:n.notes.trim(),reminders:[]};
+    const t={id:uid(),title:n.title.trim(),cat:n.cat,icon:n.icon||null,pri:n.pri,done:false,added:0,day,time:timed?n.time:null,from:timed?n.from:null,to:timed?n.to:null,amount:n.cat==='Bills'?parseAmount(n.amount):null,notes:n.notes.trim(),reminders:timed?keepRems(n.reminders,n.time!=null||n.from!=null):[]};
     setTaskRepeat(t,day,n.repeat);s.todos.push(t);
     s.overlay=null;i.flash='tasks';
     toast(i,'Task added','createTodo() → todos');
+    askForPush(i,t.reminders);
   },
   progEx(i,x){i.state.progEx=x},
   // Task details sheet
   taskOpen(i,x){
     const s=i.state,[id,d]=String(x).split(':'),t=s.todos.find(t=>t.id==id);if(!t)return;
-    s.backs=[];s.te={id:t.id,turn:d==null||d==='undefined'?t.day:+d,amount:t.amount==null?'':String(t.amount),title:t.title,cat:t.cat||null,icon:taskIconOf(t),pri:t.pri,day:t.day??null,time:t.time??null,from:t.from??null,to:t.to??null,repeat:t.repeat||'none',notes:t.notes||'',confirm:false,customOpen:false};
+    s.backs=[];s.te={id:t.id,turn:d==null||d==='undefined'?t.day:+d,amount:t.amount==null?'':String(t.amount),title:t.title,cat:t.cat||null,icon:taskIconOf(t),pri:t.pri,day:t.day??null,time:t.time??null,from:t.from??null,to:t.to??null,repeat:t.repeat||'none',reminders:[...(t.reminders||[])],notes:t.notes||'',confirm:false,customOpen:false};
     s.overlay='task';i.anim=true;
   },
   teDone(i){const s=i.state,e=s.te,t=s.todos.find(t=>t.id===e.id),same=e.day===t.day;A.toggleTodo(i,`${e.id}:${e.turn}`);if(same)e.day=t.day??null},
@@ -1017,6 +1021,8 @@ const A={
   teCustom(i){const e=i.state.te;e.customOpen=!e.customOpen;if(e.customOpen)i.focus='[data-in="te.cat"]'},
   teDue(i,x){const e=i.state.te;const o=x===''?null:+x;e.day=e.day===o?null:o;if(e.day==null)e.time=e.from=e.to=null},
   teRepeat(i,x){i.state.te.repeat=x},
+  teRem(i,x){const e=i.state.te;e.reminders=toggleRem(e.reminders,x)},
+  ntRem(i,x){const n=i.state.nt;n.reminders=toggleRem(n.reminders,x)},
   teTime(i,x){toggleTime(i.state.te,x)},
   teDel(i){
     const s=i.state,e=s.te;
@@ -1035,9 +1041,9 @@ const A={
   teSave(i){
     const s=i.state,e=s.te,t=s.todos.find(t=>t.id===e.id);if(!t||!e.title.trim()||!teDirty(s)||taskTimeErr(e.time,e.from,e.to))return;
     const moved=e.day!==(t.day??null)||(e.day!=null&&e.repeat!==(t.repeat||'none'))||(repeats(t)&&(e.cat==='Bills')!==isBill(t));
-    Object.assign(t,{amount:e.cat==='Bills'?parseAmount(e.amount):null,title:e.title.trim(),cat:e.cat,icon:e.icon||null,pri:e.pri,time:e.time??null,from:e.from??null,to:e.to??null,notes:e.notes.trim()});
+    Object.assign(t,{amount:e.cat==='Bills'?parseAmount(e.amount):null,title:e.title.trim(),cat:e.cat,icon:e.icon||null,pri:e.pri,time:e.time??null,from:e.from??null,to:e.to??null,reminders:teRems(e),notes:e.notes.trim()});
     if(moved) setTaskRepeat(t,e.day,e.repeat);
-    s.overlay=null;
+    s.overlay=null;askForPush(i,t.reminders);
     toast(i,'Task updated','updateTodo() → todos (completed_at untouched)');
   },
 };
@@ -1203,3 +1209,5 @@ setInterval(()=>{for(const inst of INST){
   }
   inst.restPhase=phase;
 }},250);
+// The lock screen has no live parts, so redraw it.
+setInterval(()=>{for(const inst of INST){const k=inst.locked&&lockHTML(inst.state);if(k&&k!==inst.lockKey){inst.lockKey=k;render(inst)}}},1000);
