@@ -12,6 +12,7 @@ import { loadEnvConfig } from "@next/env";
 import { neon } from "@neondatabase/serverless";
 import { count, eq, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/neon-http";
+import { boolean, pgTable, text } from "drizzle-orm/pg-core";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -19,6 +20,14 @@ import * as schema from "../src/db/schema";
 import { ownerEmail } from "../src/lib/user";
 
 const LAST_BEFORE_BACKFILL = "0004_accounts";
+// `users` as step 2 finds it. An insert names every column of its table, so
+// src/db/schema.ts would name ones that later migrations add.
+const usersThen = pgTable("users", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  email: text().notNull().unique(),
+  emailVerified: boolean().notNull(),
+});
 const OWNED = {
   exercises: schema.exercises,
   program_exercises: schema.programExercises,
@@ -65,11 +74,11 @@ function migrateThrough(lastTag: string): void {
 async function backfill(): Promise<void> {
   const email = ownerEmail();
   await db
-    .insert(schema.users)
+    .insert(usersThen)
     // The address comes from the server's own settings, so it counts as verified.
     .values({ id: crypto.randomUUID(), name: email.split("@")[0], email, emailVerified: true })
-    .onConflictDoNothing({ target: schema.users.email });
-  const [owner] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email));
+    .onConflictDoNothing({ target: usersThen.email });
+  const [owner] = await db.select({ id: usersThen.id }).from(usersThen).where(eq(usersThen.email, email));
 
   for (const [name, table] of Object.entries(OWNED)) {
     const [{ n }] = await db.select({ n: count() }).from(table).where(isNull(table.userId));
