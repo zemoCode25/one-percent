@@ -381,6 +381,12 @@ free plan allows 1,000 messages a day. Limits checked 2026-12-24.
       it stays away until the next rest
 - [x] "Rest done" from the phone when the count ends; the server's copy is silent then
 
+**8B.5d Set logger on narrow phones** (owner, 2026-12-28)
+
+- [x] Labels, buttons and values fit from 320 px up; "kg" stays next to the number
+- [x] After a set, or when another exercise opens, Repeat and Log Set stay above
+      the rest bar
+
 **8B.6 Verify and merge**
 
 - [x] Tests, tsc, eslint, build, isolation test; unsigned calls refused; service

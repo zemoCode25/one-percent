@@ -363,6 +363,18 @@ export function ActiveSessionView({
     return ex ? planSectionHeading(ex, session.split, item.added) : null;
   });
 
+  // A logged set makes the open exercise a row taller, which pushed its buttons
+  // under the rest bar. The scroll margin on them is the room the bar needs.
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const openRows = `${openId}:${openId === null ? 0 : setsFor(openId).length}`;
+  const shownRows = useRef(openRows);
+  useEffect(() => {
+    if (shownRows.current === openRows) return;
+    shownRows.current = openRows;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    actionsRef.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+  }, [openRows]);
+
   const waitingToSync = isOffline || pendingSets.length > 0 || deleting > 0;
   const totalLogged = confirmedSets.length + pendingSets.length;
 
@@ -496,7 +508,7 @@ export function ActiveSessionView({
                 </button>
 
                 {isOpen && (
-                  <div className="px-5 pb-5">
+                  <div className="px-5 pb-5 max-[339px]:px-4">
                     {/* Logged sets */}
                     <div className="mb-4 border-t border-hair">
                       {exSets.map((st, idx) => {
@@ -551,9 +563,9 @@ export function ActiveSessionView({
                     </div>
 
                     {/* Reps stepper (flat tonal well, no double border) */}
-                    <div className="mt-2 flex items-center rounded-field bg-field py-2 pr-3 pl-4">
+                    <div className="mt-2 flex items-center rounded-field bg-field py-2 pr-3 pl-4 max-[379px]:pr-2 max-[379px]:pl-3">
                       <span className="inline-flex flex-1 items-center gap-2 text-[15px] font-semibold text-ink-soft">
-                        <Repeat className="size-4 text-muted-foreground" strokeWidth={2} aria-hidden />
+                        <Repeat className="size-4 text-muted-foreground max-[379px]:hidden" strokeWidth={2} aria-hidden />
                         Reps
                       </span>
                       <StepperButton
@@ -569,7 +581,7 @@ export function ActiveSessionView({
                       </StepperButton>
                       <b
                         aria-label="Reps"
-                        className="w-[80px] text-center text-[30px] leading-none font-extrabold tracking-[-0.03em] tabular-nums"
+                        className="w-[102px] text-center text-[28px] leading-none font-extrabold tracking-[-0.03em] tabular-nums max-[379px]:w-[100px] max-[379px]:text-[26px] max-[339px]:w-[84px] max-[339px]:text-[22px]"
                       >
                         {draft.reps}
                       </b>
@@ -588,9 +600,9 @@ export function ActiveSessionView({
 
                     {/* Weight stepper (capability-driven: tracksWeight) */}
                     {ex.tracksWeight && (
-                      <div className="mt-2 flex items-center rounded-field bg-field py-2 pr-3 pl-4">
+                      <div className="mt-2 flex items-center rounded-field bg-field py-2 pr-3 pl-4 max-[379px]:pr-2 max-[379px]:pl-3">
                         <span className="inline-flex flex-1 items-center gap-2 text-[15px] font-semibold text-ink-soft">
-                          <Dumbbell className="size-4 text-muted-foreground" strokeWidth={2} aria-hidden />
+                          <Dumbbell className="size-4 text-muted-foreground max-[379px]:hidden" strokeWidth={2} aria-hidden />
                           Weight
                         </span>
                         <StepperButton
@@ -607,7 +619,9 @@ export function ActiveSessionView({
                         >
                           <Minus />
                         </StepperButton>
-                        <span className="flex w-[98px] items-baseline justify-center gap-0.5">
+                        {/* The field is as wide as its number, so the unit stays next to it;
+                            tapping anywhere here edits it. */}
+                        <label className="flex w-[102px] items-baseline justify-center gap-0.5 max-[379px]:w-[100px] max-[339px]:w-[84px]">
                           <input
                             aria-label={`Weight in ${unit}`}
                             inputMode="decimal"
@@ -627,10 +641,10 @@ export function ActiveSessionView({
                             onKeyDown={(e) => {
                               if (e.key === "Enter") e.currentTarget.blur();
                             }}
-                            className="w-[70px] bg-transparent text-center text-[30px] leading-none font-extrabold tracking-[-0.03em] tabular-nums outline-none"
+                            className="w-20 max-w-20 min-w-0 supports-[field-sizing:content]:field-sizing-content supports-[field-sizing:content]:w-auto bg-transparent text-center text-[28px] leading-none font-extrabold tracking-[-0.03em] tabular-nums outline-none max-[379px]:text-[26px] max-[339px]:text-[22px]"
                           />
                           <span className="text-[14px] font-bold text-muted-foreground">{unit}</span>
-                        </span>
+                        </label>
                         <StepperButton
                           label="More weight"
                           onClick={() => {
@@ -648,11 +662,11 @@ export function ActiveSessionView({
                       </div>
                     )}
 
-                    {/* Compact Rest (min) + To-failure side-by-side row (stacks <340px) */}
-                    <div className="mt-3 grid grid-cols-1 gap-2 min-[340px]:grid-cols-2">
-                      <label className="flex h-[52px] min-w-0 items-center justify-between gap-2 rounded-field bg-field px-3.5">
+                    {/* Compact Rest (min) + To-failure side-by-side row (stacks <350px) */}
+                    <div className="mt-3 grid grid-cols-1 gap-2 min-[350px]:grid-cols-2">
+                      <label className="flex h-[52px] min-w-0 items-center justify-between gap-2 rounded-field bg-field px-3">
                         <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold whitespace-nowrap text-ink-soft">
-                          <Clock className="size-[15px] text-muted-foreground" strokeWidth={2} aria-hidden />
+                          <Clock className="size-[15px] text-muted-foreground max-[379px]:hidden" strokeWidth={2} aria-hidden />
                           Rest
                         </span>
                         <span className="flex min-w-0 items-baseline gap-1">
@@ -676,10 +690,10 @@ export function ActiveSessionView({
                         onClick={() =>
                           updateDraft(ex.id, (prev) => ({ ...prev, toFailure: !prev.toFailure }))
                         }
-                        className="flex h-[52px] min-w-0 items-center justify-between gap-2 rounded-field bg-field px-3.5 text-[14px] font-semibold text-ink-soft"
+                        className="flex h-[52px] min-w-0 items-center justify-between gap-2 rounded-field bg-field px-3 text-[14px] font-semibold text-ink-soft"
                       >
                         <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                          <Zap className="size-[15px] text-muted-foreground" strokeWidth={2} aria-hidden />
+                          <Zap className="size-[15px] text-muted-foreground max-[379px]:hidden" strokeWidth={2} aria-hidden />
                           Failure
                         </span>
                         <span
@@ -700,7 +714,10 @@ export function ActiveSessionView({
                     </div>
 
                     {/* Repeat + Log Set */}
-                    <div className="mt-4 grid grid-cols-2 gap-3">
+                    <div
+                      ref={actionsRef}
+                      className="mt-4 grid scroll-mb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+78px)] grid-cols-2 gap-3"
+                    >
                       <Button
                         type="button"
                         disabled={exSets.length === 0}
