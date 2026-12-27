@@ -409,14 +409,15 @@ function askPushHTML(s){
     <p class="sheet-sub" style="margin-bottom:20px">${b}</p>
     ${why==='ok'?`<button class="btn primary block" data-a="pushAsk">Turn on notifications</button><button class="btn ghost block" style="margin-top:12px" data-a="close">Not now</button>`:`<button class="btn ghost block" data-a="close">Got it</button>`}`;
 }
-/* Workout notification: what the phone shows while a session runs and the app
-   isn't on screen. The small time in the header is kept up to date by Android. */
+/* Workout notification: what the phone shows from the moment a rest starts, and
+   for the whole session while the app isn't on screen. The title counts down each
+   second; the small time in the header is kept up to date by Android. */
 function workoutNotif(s){
   if(!s.session) return null;
   const at=t=>{const d=new Date(t);return hm(d.getHours()*60+d.getMinutes())}, name=SPLIT[s.session.split];
   const left=s.rest?restLeft(s.rest):null;
   if(left!=null&&left<=0) return {title:'Rest done',body:`${name} · time for your next set`,head:'now'};
-  if(left!=null) return {title:`Rest ends ${at(s.rest.endsAt)}`,body:`${name} · started ${at(s.session.startedAt)}`,head:left>=60?`in ${Math.round(left/60)}m`:'now'};
+  if(left!=null) return {title:`Rest ${fmtTime(left*1000)}`,body:`${name} · next set at ${at(s.rest.endsAt)}`,head:left>=60?`in ${Math.round(left/60)}m`:'now'};
   const m=Math.floor((Date.now()-s.session.startedAt)/60000);
   return {title:`${name} session`,body:`Started ${at(s.session.startedAt)}`,head:m?`${m}m`:'now'};
 }

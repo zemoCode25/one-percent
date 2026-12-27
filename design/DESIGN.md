@@ -437,14 +437,16 @@ still shows while a session runs.
 
 ### 18 · Workout notification
 - Web apps can't have a Home Screen widget, so the timer is a notification in
-  the shade and on the lock screen. It appears when the app leaves the screen
-  during a session and goes away when it's back.
-- **Session**: "Upper session", "Started 15:10". **Resting**: "Rest ends 15:42".
-  Android keeps the small time in the notification's header up to date by itself
-  ("12m", "in 2m"). There's no seconds countdown: the phone stops a web app in
-  the background, so it would freeze on a wrong number.
-- **Rest done** is sent by the server, so it arrives on a locked phone. It
-  replaces the timer and vibrates. With the app on screen the rest bar shows it
+  the shade and on the lock screen. While resting it's there from the moment a set
+  is logged, also with the app open, without a sound. Otherwise it appears when the
+  app leaves the screen during a session and goes away when it's back.
+- **Session**: "Upper session", "Started 15:10". **Resting**: "Rest 1:42", counting
+  down every second, and "Upper · next set at 15:42". A phone may pause the app
+  while locked and the count with it; the time in the second line stays right.
+  Swiped away, it stays away until the next rest. Android keeps the small time in
+  the header up to date by itself ("12m", "in 2m").
+- **Rest done** replaces the timer and vibrates. The phone shows it if the count is
+  still running; the server sends it too, so it arrives on a paused one. With the app on screen the rest bar shows it
   instead.
 
 ## 6. Interaction → server action
