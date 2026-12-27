@@ -59,9 +59,9 @@ long-lived decisions and ruled-out ideas live in
 
 1. **Phase 8B (owner):**
    - [ ] Try the reminders in `design/prototype.html`.
-   - [ ] Create the free Upstash account and add its four QStash values to Vercel
-         **Production**, plus the three in `.env.notifications.local` (made here,
-         gitignored). Names are in `.env.example`.
+   - [x] Upstash account made; all seven values are in Vercel **Production**
+         (2026-12-28; token and signing keys checked against QStash). They take
+         effect with the next deploy.
    - [ ] OK the merge; migrations `0007_reminders` and `0008_automatic_alerts`
          run with the deploy.
    - [ ] On the phone: roadmap 8B.6.

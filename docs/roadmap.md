@@ -316,8 +316,8 @@ free plan allows 1,000 messages a day. Limits checked 2026-12-24.
 **8B.0 Owner setup** (needed before anything arrives; until
 `NEXT_PUBLIC_VAPID_PUBLIC_KEY` is set the app hides reminders)
 
-- [ ] Create the free Upstash account (Q13) and copy its QStash keys
-- [ ] Add to Vercel **Production** only: `QSTASH_TOKEN`, `QSTASH_URL`,
+- [x] Create the free Upstash account (Q13; QStash, EU region) and copy its QStash keys
+- [x] Add to Vercel **Production** only: `QSTASH_TOKEN`, `QSTASH_URL`,
       `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY`, `CRON_SECRET`,
       `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`. Replacing the VAPID
       keys later breaks every subscription
