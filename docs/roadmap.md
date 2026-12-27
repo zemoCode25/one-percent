@@ -337,13 +337,13 @@ free plan allows 1,000 messages a day. Limits checked 2026-12-24.
 
 **8B.3 Sending**
 
-- [ ] `POST /api/reminders/send`: checks the QStash signature, that the item is
+- [x] `POST /api/reminders/send`: checks the QStash signature, that the item is
       still there, still at that time and not done; claims the row, then pushes.
       A failed push gives the claim back and errors, so QStash retries
-- [ ] A subscription the push service answers 404 or 410 for is deleted
-- [ ] `GET /api/reminders/plan`: checks `CRON_SECRET`; daily in `vercel.json`
-- [ ] Only those two paths get past `src/proxy.ts`
-- [ ] Queue only in production, because previews share production's database
+- [x] A subscription the push service answers 404 or 410 for is deleted
+- [x] `GET /api/reminders/plan`: checks `CRON_SECRET`; daily in `vercel.json`
+- [x] Only those two paths get past `src/proxy.ts`
+- [x] Queue only in production, because previews share production's database
 - [ ] If queueing fails, the item is kept and the app says it may not arrive
 
 **8B.4 Phone side**

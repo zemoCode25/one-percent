@@ -36,7 +36,11 @@ await build({
       export * from "./src/lib/progress-reads";
       export * from "./src/lib/session-reads";
       export * from "./src/lib/training-reads";
-      export { localDate } from "./src/lib/day";`,
+      export * as push from "${T}/push-actions";
+      export { queueReminders } from "./src/lib/reminder-plan";
+      export { sendReminder, sendRestDone } from "./src/lib/reminder-send";
+      export { parseTarget, setRestAlert, snoozeReminder } from "./src/lib/push-writes";
+      export { addDays, localDate } from "./src/lib/day";`,
   },
   bundle: true,
   platform: "node",
@@ -75,14 +79,16 @@ const today = app.localDate(A.timeZone);
 
 /** Everything a user owns, as text, to prove nothing about it changed. */
 async function rowsOf(user) {
-  const parts = [];
-  for (const t of ["exercises", "program_exercises", "workout_schedule", "workout_sessions", "todo_series", "todos", "events", "goals", "daily_activity"]) {
-    parts.push(await sql.query(`select to_jsonb(t) j from ${t} t where user_id = $1 order by to_jsonb(t)::text`, [user.id]));
-  }
-  for (const t of ["session_exercises", "workout_sets"]) {
-    parts.push(await sql.query(`select to_jsonb(t) j from ${t} t join workout_sessions s on s.id = t.session_id where s.user_id = $1 order by t.id`, [user.id]));
-  }
-  return JSON.stringify(parts);
+  const own = ["exercises", "program_exercises", "workout_schedule", "workout_sessions", "todo_series", "todos", "events", "goals", "daily_activity", "push_subscriptions", "reminder_deliveries", "rest_timers"];
+  const viaSession = ["session_exercises", "workout_sets"];
+  return JSON.stringify(
+    await Promise.all([
+      ...own.map((t) => sql.query(`select to_jsonb(t) j from ${t} t where user_id = $1 order by to_jsonb(t)::text`, [user.id])),
+      ...viaSession.map((t) =>
+        sql.query(`select to_jsonb(t) j from ${t} t join workout_sessions s on s.id = t.session_id where s.user_id = $1 order by t.id`, [user.id]),
+      ),
+    ]),
+  );
 }
 const readAll = async (user) =>
   JSON.stringify([
@@ -139,10 +145,77 @@ try {
   const [act] = await sql`select todos_completed from daily_activity where user_id = ${A.id}`;
   check("A: rollup counts 2 tasks", act?.todos_completed === 2, JSON.stringify(act));
 
+  // Notifications: a phone, reminders for tomorrow, and a rest, with a fake
+  // queue and a fake push service.
+  const tomorrow = app.addDays(today, 1);
+  const phone = (u) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${u.id}`, p256dh: "key", auth: "auth" });
+  const jobs = [];
+  const queue = async (list) => void jobs.push(...list);
+  const pushed = [];
+  const send = async (userId, message, options) => (pushed.push({ userId, message, options }), 1);
+  await ok("turn notifications on", app.push.subscribePush(phone(A)));
+  const spoofed = await app.push.subscribePush({ ...phone(A), endpoint: "https://googleapis.com.evil.example/x" });
+  check("A: other addresses aren't accepted as a phone", spoofed.ok === false);
+  await ok("add event with reminders", app.event.createEvent(eventForm("SECRET meeting", { date: tomorrow, startTime: "12:00", endTime: "13:00", reminders: "10,60" })));
+  await ok("add task with a reminder", app.todo.createTodo(undefined, taskForm("SECRET call", { dueDate: tomorrow, dueTime: "15:00", reminders: "30" })));
+  await ok("add bill with a reminder", app.todo.createTodo(undefined, taskForm("SECRET rent", { dueDate: tomorrow, category: "Bills", amount: "10", repeat: "monthly", reminders: "0" })));
+  const bad = await app.event.createEvent(eventForm("x", { reminders: "7" }));
+  check("A: a reminder that isn't on offer is refused", bad.ok === false, JSON.stringify(bad));
+  check("A: queues 4 reminders", (await app.queueReminders({ userId: A.id }, queue)) === 4 && jobs.length === 4, JSON.stringify(jobs));
+  check("A: planning again queues nothing", (await app.queueReminders({ userId: A.id }, queue)) === 0 && jobs.length === 4);
+  const due = await sql`select id, kind, item_id, date::text date, to_char(fire_at at time zone 'Asia/Manila', 'YYYY-MM-DD HH24:MI') at from reminder_deliveries where user_id = ${A.id} order by fire_at`;
+  check(
+    "A: at the right local times",
+    JSON.stringify(due.map((d) => `${d.kind} ${d.at}`)) === JSON.stringify([`series ${tomorrow} 09:00`, `event ${tomorrow} 11:00`, `event ${tomorrow} 11:50`, `task ${tomorrow} 14:30`]),
+    JSON.stringify(due),
+  );
+  const at = (hm) => new Date(`${tomorrow}T${hm}:00+08:00`);
+  const [bill, early, stale, call] = due;
+  const target = (d) => ({ kind: d.kind, id: d.item_id, date: d.date });
+
+  // Sent once, even when the queue calls twice at the same time.
+  const twice = await Promise.all([app.sendReminder(early.id, send, at("11:00")), app.sendReminder(early.id, send, at("11:00"))]);
+  check("A: a reminder is sent once", twice.filter(Boolean).length === 1 && pushed.length === 1, JSON.stringify([twice, pushed]));
+  check("A: it says when", pushed[0]?.userId === A.id && pushed[0].message.title === "SECRET meeting" && pushed[0].message.body === "In 1 hr · 12:00–13:00", JSON.stringify(pushed));
+  const broken = await app.sendReminder(bill.id, async () => { throw new Error("push service down"); }, at("09:00")).catch(() => "threw");
+  check("A: a failed push can be tried again", broken === "threw" && (await app.sendReminder(bill.id, send, at("09:00"))) === true);
+  check("A: a bill on its day can be marked paid", pushed.at(-1).message.reminder.canComplete === true, JSON.stringify(pushed.at(-1)));
+  // Moved, done and deleted things don't notify.
+  await ok("move the event", app.event.updateEvent(eventForm("SECRET meeting", { id: early.item_id, date: tomorrow, startTime: "18:00", endTime: "19:00", reminders: "10" })));
+  check("A: a moved event doesn't notify at the old time", (await app.sendReminder(stale.id, send, at("11:50"))) === false);
+  check("A: but at the new one", (await app.queueReminders({ userId: A.id }, queue)) === 1);
+  await ok("finish the call", app.todo.completeTodo(call.item_id));
+  check("A: a done task doesn't notify", (await app.sendReminder(call.id, send, at("14:30"))) === false);
+  check("A: nothing to snooze once it's done", (await app.snoozeReminder(A, target(call), queue)) === false);
+  await app.todo.uncompleteTodo(call.item_id);
+  check("A: snoozes", (await app.snoozeReminder(A, target(call), queue)) === true);
+  const [again] = await sql`select id, round(extract(epoch from fire_at - now()) / 60)::int mins from reminder_deliveries where user_id = ${A.id} and snoozed`;
+  check("A: for 10 minutes, and it's sent then", again.mins === 10 && (await app.sendReminder(again.id, send)) === true, JSON.stringify(again));
+  const failedQueue = await app.snoozeReminder(A, target(call), async () => { throw new Error("queue down"); }).catch(() => "threw");
+  const [{ n: snoozes }] = await sql`select count(*)::int n from reminder_deliveries where user_id = ${A.id} and snoozed`;
+  check("A: a reminder the queue refused isn't kept", failedQueue === "threw" && snoozes === 1, JSON.stringify([failedQueue, snoozes]));
+
+  // Rest alerts: only the latest one goes out, and only once.
+  const restFor = (endsAt) => ({ endpoint: phone(A).endpoint, sessionId: started.sessionId, endsAt });
+  const first = Date.now() + 60_000;
+  const next = Date.now() + 1_500;
+  jobs.length = pushed.length = 0;
+  check("A: sets a rest alert, then a sooner one", (await app.setRestAlert(A, restFor(first), queue)) && (await app.setRestAlert(A, restFor(next), queue)) && jobs.length === 2);
+  check("A: the replaced rest is dropped", (await app.sendRestDone(A.id, first, send)) === false);
+  const rang = await Promise.all([app.sendRestDone(A.id, next, send), app.sendRestDone(A.id, next, send)]);
+  check("A: rest done is sent once, not early", rang.filter(Boolean).length === 1 && pushed.length === 1 && Date.now() >= next, JSON.stringify([rang, pushed]));
+  await app.setRestAlert(A, restFor(Date.now() + 60_000), queue);
+  await app.setRestAlert(A, { endsAt: null }, queue);
+  check("A: a skipped rest is forgotten", (await sql`select 1 from rest_timers where user_id = ${A.id}`).length === 0);
+  const tooLong = await app.setRestAlert(A, restFor(Date.now() + 9_999_999), queue);
+  check("A: a rest longer than an hour is refused", tooLong === false);
+  await app.setRestAlert(A, restFor(first), queue);
+  jobs.length = pushed.length = 0;
+
   // The second user sees nothing of it...
   as(B);
   const seen = await readAll(B);
-  check("B: no page data contains A's rows", !seen.includes(A.id) && !/SECRET (task|done|series|event)/.test(seen) && !seen.includes("77.5"));
+  check("B: no page data contains A's rows", !seen.includes(A.id) && !/SECRET (task|done|series|event|meeting|call|rent)/.test(seen) && !seen.includes("77.5"));
   check("control: A's own page data does", /SECRET task/.test(await readAll(A)));
 
   // ...and can't change it, whatever ids are sent.
@@ -164,6 +237,14 @@ try {
   await attack("delete series", app.todo.deleteSeries(series));
   await attack("edit event", app.event.updateEvent(eventForm("hacked", { id: event })));
   await attack("delete event", app.event.deleteEvent(event));
+  await attack("snooze A's reminder", app.snoozeReminder(B, target(call), queue));
+  await attack("turn A's phone off", app.push.unsubscribePush(phone(A).endpoint));
+  await attack("rest alert for A's workout on A's phone", app.setRestAlert(B, restFor(first), queue));
+  await app.push.subscribePush(phone(B));
+  await attack("rest alert for A's workout on own phone", app.setRestAlert(B, { ...restFor(first), endpoint: phone(B).endpoint }, queue));
+  await attack("skip A's rest", app.setRestAlert(B, { endsAt: null }, queue));
+  await attack("plan own reminders", app.queueReminders({ userId: B.id }, queue));
+  check("B: none of that queued anything", jobs.length === 0, JSON.stringify(jobs));
   await attack("log set in session", app.session.logSet({ sessionId: started.sessionId, exerciseId: exB, reps: 1, weightKg: 1, restSeconds: 1, toFailure: false }));
   const [{ id: setA }] = await sql`select w.id from workout_sets w join workout_sessions s on s.id = w.session_id where s.user_id = ${A.id}`;
   await attack("delete set", app.session.deleteSet(setA));

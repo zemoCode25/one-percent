@@ -21,12 +21,14 @@ import { todoSeries, todos } from "@/db/schema";
 import { recountTodosForDay } from "@/lib/activity-writes";
 import { isBill } from "@/lib/bills";
 import { isRealDate, localDate, startOfLocalDay } from "@/lib/day";
+import { queueAfterSave } from "@/lib/reminder-plan";
 import { occursOn, type Repeat } from "@/lib/repeat";
 import { requireAuth } from "@/lib/session";
 import type { AppUser } from "@/lib/user";
 import { parseTodoId, parseTodoInput, type TodoInput } from "@/lib/todo-input";
 
-export type CreateTodoState = { ok: true; at: number } | { ok: false; error: string } | undefined;
+/** `remindersFailed`: saved, but its reminders may not arrive. */
+export type CreateTodoState = { ok: true; at: number; remindersFailed?: boolean } | { ok: false; error: string } | undefined;
 export type UpdateTodoState = CreateTodoState;
 export type TodoResult = { ok: true } | { ok: false; error: string };
 
@@ -56,11 +58,15 @@ export async function createTodo(_prev: CreateTodoState, form: FormData): Promis
   const result = await write("create", () =>
     series ? getDb().insert(todoSeries).values({ ...series, userId: user.id }) : getDb().insert(todos).values({ ...values, userId: user.id }),
   );
-  // `at` changes on every success so callers can tell one add from the next.
-  return result.ok ? { ok: true, at: Date.now() } : result;
+  return result.ok ? saved(user, values) : result;
 }
 
 type TodoValues = Omit<TodoInput, "repeat">;
+
+/** Queues its reminders. `at` changes on every success so callers can tell one save from the next. */
+async function saved(user: AppUser, { reminders }: TodoValues): Promise<CreateTodoState> {
+  return { ok: true, at: Date.now(), remindersFailed: !(await queueAfterSave(user.id, reminders)) };
+}
 
 /** The todo_series row for a task that repeats, or null for one that doesn't. */
 function seriesValues({ dueDate, ...values }: TodoValues, repeat: Repeat) {
@@ -89,7 +95,7 @@ export async function updateTodo(_prev: UpdateTodoState, form: FormData): Promis
         : await saveTodo(user, todoId!, values, repeat);
   });
   if (result.ok && !found) return { ok: false, error: "This task no longer exists." };
-  return result.ok ? { ok: true, at: Date.now() } : result;
+  return result.ok ? saved(user, values) : result;
 }
 
 /** False if the task is gone. */

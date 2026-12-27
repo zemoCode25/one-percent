@@ -8,10 +8,12 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { events } from "@/db/schema";
 import { parseEventInput } from "@/lib/event-input";
+import { queueAfterSave } from "@/lib/reminder-plan";
 import { requireAuth } from "@/lib/session";
 import { parseTodoId as parseId } from "@/lib/todo-input";
 
-export type EventResult = { ok: true } | { ok: false; error: string };
+/** `remindersFailed`: saved, but its reminders may not arrive. */
+export type EventResult = { ok: true; remindersFailed?: boolean } | { ok: false; error: string };
 
 const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
 const GONE = "This event no longer exists.";
@@ -34,7 +36,10 @@ export async function createEvent(form: FormData): Promise<EventResult> {
   const user = await requireAuth();
   const parsed = parseEventInput(form);
   if (!parsed.ok) return parsed;
-  return write("create", () => getDb().insert(events).values({ ...parsed.value, userId: user.id }).returning({ id: events.id }));
+  const result = await write("create", () =>
+    getDb().insert(events).values({ ...parsed.value, userId: user.id }).returning({ id: events.id }),
+  );
+  return result.ok ? { ok: true, remindersFailed: !(await queueAfterSave(user.id, parsed.value.reminders)) } : result;
 }
 
 /** Changes every occurrence of a repeating event. */
@@ -44,9 +49,10 @@ export async function updateEvent(form: FormData): Promise<EventResult> {
   if (id === null) return { ok: false, error: GONE };
   const parsed = parseEventInput(form);
   if (!parsed.ok) return parsed;
-  return write("update", () =>
+  const result = await write("update", () =>
     getDb().update(events).set(parsed.value).where(and(eq(events.userId, user.id), eq(events.id, id))).returning({ id: events.id }),
   );
+  return result.ok ? { ok: true, remindersFailed: !(await queueAfterSave(user.id, parsed.value.reminders)) } : result;
 }
 
 /** Removes every occurrence. Deleting one that's already gone succeeds. */
