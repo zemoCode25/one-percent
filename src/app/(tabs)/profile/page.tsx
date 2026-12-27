@@ -26,7 +26,7 @@ export default async function ProfilePage() {
         </div>
       </div>
       <Preferences unit={user.weightUnit} goals={goals} />
-      {REMINDERS_AVAILABLE && <Notifications userId={user.id} />}
+      {REMINDERS_AVAILABLE && <Notifications userId={user.id} alerts={user.alerts} />}
       <SignOutButton />
     </Screen>
   );

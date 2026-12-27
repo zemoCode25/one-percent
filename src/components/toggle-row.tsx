@@ -3,12 +3,15 @@ import { cn } from "@/lib/utils";
 /** A full-width on/off row (design/app.css `.toggle`). */
 export function ToggleRow({
   label,
+  hint,
   on,
   onToggle,
   disabled,
   className,
 }: {
   label: string;
+  /** A second line, smaller. */
+  hint?: string;
   on: boolean;
   onToggle: () => void;
   disabled?: boolean;
@@ -26,7 +29,10 @@ export function ToggleRow({
         className,
       )}
     >
-      {label}
+      <span>
+        {label}
+        {hint && <span className="mt-0.5 block text-[13px] font-medium text-muted-foreground">{hint}</span>}
+      </span>
       <span
         aria-hidden
         className={cn(

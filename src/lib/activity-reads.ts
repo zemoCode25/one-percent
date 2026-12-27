@@ -21,7 +21,7 @@ export type Activity = {
   restDaysOfWeek: Set<number>;
 };
 
-export async function getActivity(user: AppUser, now: Date = new Date()): Promise<Activity> {
+export async function getActivity(user: Pick<AppUser, "id" | "timeZone">, now: Date = new Date()): Promise<Activity> {
   const today = localDate(user.timeZone, now);
   const from = addDays(today, -(ACTIVITY_WINDOW_DAYS - 1));
   const db = getDb();

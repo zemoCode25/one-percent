@@ -326,6 +326,7 @@ free plan allows 1,000 messages a day. Limits checked 2026-12-24.
 **8B.1 Design**
 
 - [x] Prototype: reminder chips, permission sheets, Profile → Notifications, lock screen
+- [x] Prototype: bill due, streak at risk, and Snooze in the sheet for iPhones
 - [ ] Owner tries it at phone size
 
 **8B.2 Data** (migration `0007_reminders`, additive only)
@@ -334,6 +335,8 @@ free plan allows 1,000 messages a day. Limits checked 2026-12-24.
 - [x] `push_subscriptions`, `reminder_deliveries`, `rest_timers`
 - [x] Planning logic (`src/lib/reminders.ts`) with tests: month ends, clock
       changes, untimed items from 9:00 (Q14), repeats over 48 hours
+
+- [x] `bill_alerts` and `streak_alerts` on `users` (migration `0008_automatic_alerts`)
 
 **8B.3 Sending**
 
@@ -362,13 +365,24 @@ free plan allows 1,000 messages a day. Limits checked 2026-12-24.
       reminder for new events, test notification
 - [x] Reminder shown in the event sheet and the List view
 
+**8B.5b Automatic notifications and iPhone** (owner, 2026-12-28)
+
+- [x] Bills due: 9:00 the day before and on the day while unpaid, without
+      picking a reminder; "Mark as paid" on the notification
+- [x] Streak at risk: 20:00 if nothing counts yet that day. Not on rest days,
+      without a streak, or during a workout
+- [x] A switch for each in Profile → Notifications, for the whole account
+- [x] Snooze 10 min in the sheet a notification opens, since iPhones show no buttons
+
 **8B.6 Verify and merge**
 
 - [x] Tests, tsc, eslint, build, isolation test; unsigned calls refused; service
       worker checked in a production build
 - [ ] After deploy, on the owner's phone: test notification; a reminder with the
       app closed; edited, deleted and done items don't notify; snooze; Mark done
-      updates the streak; workout notification and "Rest done" with the phone locked
+      updates the streak; workout notification and "Rest done" with the phone locked;
+      a bill due tomorrow at 9:00; the streak nudge at 20:00
+- [ ] On an iPhone: install from Safari, turn notifications on, snooze from the sheet
 - [ ] The daily plan runs in production and queues tomorrow's repeating event
 
 **8B done when:** with the app closed, reminders arrive on the owner's phone

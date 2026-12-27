@@ -32,7 +32,7 @@ export const goalTypeEnum = pgEnum("goal_type", ["todos_completed", "workout_ses
 export const goalPeriodEnum = pgEnum("goal_period", ["week", "month"]);
 export const eventRepeatEnum = pgEnum("event_repeat", ["none", "daily", "weekly", "biweekly", "monthly", "yearly"]);
 export const eventColorEnum = pgEnum("event_color", ["sage", "stone", "sand", "mist"]);
-export const reminderKindEnum = pgEnum("reminder_kind", ["event", "task", "series"]);
+export const reminderKindEnum = pgEnum("reminder_kind", ["event", "task", "series", "streak"]);
 
 // Shared column helpers
 const id = () => integer().primaryKey().generatedAlwaysAsIdentity();
@@ -57,6 +57,8 @@ export const users = pgTable("users", {
   image: text(),
   timezone: text(), // IANA name; null = APP_TIMEZONE
   weightUnit: weightUnitEnum().notNull().default("kg"), // display only; weights are stored in kg
+  billAlerts: boolean().notNull().default(true), // unpaid bills notify by themselves
+  streakAlerts: boolean().notNull().default(true), // an evening nudge when the streak would end
   createdAt: timestamptz().notNull().defaultNow(),
   updatedAt: timestamptz().notNull().defaultNow(),
 });
@@ -366,7 +368,7 @@ export const reminderDeliveries = pgTable(
     id: id(),
     userId: userId().notNull(),
     kind: reminderKindEnum().notNull(), // which table item_id is in
-    itemId: integer().notNull(),
+    itemId: integer().notNull(), // 0 for the streak, which isn't a row
     date: date({ mode: "string" }).notNull(), // the day of the event or turn
     fireAt: timestamptz().notNull(),
     snoozed: boolean().notNull().default(false),
@@ -375,8 +377,7 @@ export const reminderDeliveries = pgTable(
   },
   (t) => [
     // Planning twice queues nothing new.
-    uniqueIndex("reminder_deliveries_item_uq").on(t.kind, t.itemId, t.date, t.fireAt),
-    index("reminder_deliveries_user_idx").on(t.userId),
+    uniqueIndex("reminder_deliveries_item_uq").on(t.userId, t.kind, t.itemId, t.date, t.fireAt),
     index("reminder_deliveries_fire_at_idx").on(t.fireAt),
   ],
 );

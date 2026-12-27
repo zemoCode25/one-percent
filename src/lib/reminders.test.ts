@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { parseEventInput } from "./event-input";
-import { keepReminders, parseReminders, planReminders, reminderBody, remindersText, type Remindable } from "./reminders";
+import {
+  keepReminders,
+  parseReminders,
+  planReminders,
+  planStreakChecks,
+  reminderBody,
+  remindersText,
+  type Remindable,
+} from "./reminders";
 import { parseTodoInput } from "./todo-input";
 
 const manila = "Asia/Manila"; // UTC+8, no clock changes
@@ -16,6 +24,8 @@ const event = (over: Partial<Remindable> = {}): Remindable => ({
   end: 660,
   due: false,
   reminders: [10],
+  bill: false,
+  billAlerts: false,
   ...over,
 });
 const plan = (item: Remindable, now: string, tz = manila) =>
@@ -60,6 +70,44 @@ describe("planReminders", () => {
       ["2027-03-14", "2027-03-14T14:00:00.000Z"],
       ["2027-03-14", "2027-03-13T15:00:00.000Z"],
     ]);
+  });
+});
+
+describe("bill alerts", () => {
+  const now = "2026-12-27T12:00:00Z"; // 20:00 in Manila
+  const bill = (over: Partial<Remindable> = {}) =>
+    event({ kind: "series", date: "2026-12-29", start: null, end: null, due: true, bill: true, billAlerts: true, reminders: [], ...over });
+  const dayBefore = ["2026-12-29", "2026-12-28T01:00:00.000Z"];
+  const onTheDay = ["2026-12-29", "2026-12-29T01:00:00.000Z"];
+
+  it("come at 9:00 the day before and on the day, with nothing picked", () => {
+    assert.deepEqual(plan(bill(), now).sort(), [dayBefore, onTheDay]);
+    assert.deepEqual(plan(bill({ billAlerts: false }), now), []);
+  });
+  it("don't repeat the ones picked, and don't move with a due time", () => {
+    assert.deepEqual(plan(bill({ reminders: [0, 1440] }), now).sort(), [dayBefore, onTheDay]);
+    assert.deepEqual(plan(bill({ start: 1020, reminders: [60] }), now).sort(), [
+      dayBefore,
+      onTheDay,
+      ["2026-12-29", "2026-12-29T08:00:00.000Z"],
+    ]);
+  });
+});
+
+describe("planStreakChecks", () => {
+  const checks = (now: string, tz = manila) => planStreakChecks(tz, new Date(now)).map((p) => [p.date, p.fireAt.toISOString()]);
+  it("is at 20:00 local on the next two evenings", () => {
+    assert.deepEqual(checks("2026-12-27T11:59:00Z"), [
+      ["2026-12-27", "2026-12-27T12:00:00.000Z"],
+      ["2026-12-28", "2026-12-28T12:00:00.000Z"],
+    ]);
+    assert.deepEqual(checks("2026-12-27T20:00:00Z", newYork), [
+      ["2026-12-27", "2026-12-28T01:00:00.000Z"],
+      ["2026-12-28", "2026-12-29T01:00:00.000Z"],
+    ]);
+  });
+  it("leaves out tonight's once it's past", () => {
+    assert.deepEqual(checks("2026-12-27T12:00:00Z").map(([d]) => d), ["2026-12-28", "2026-12-29"]);
   });
 });
 

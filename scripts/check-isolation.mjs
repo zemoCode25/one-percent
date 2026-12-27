@@ -149,6 +149,9 @@ try {
   // queue and a fake push service.
   const tomorrow = app.addDays(today, 1);
   const phone = (u) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${u.id}`, p256dh: "key", auth: "auth" });
+  // The automatic ones have their own checks below.
+  await ok("turn bill alerts off", app.push.setAlert("bills", false));
+  await ok("turn streak alerts off", app.push.setAlert("streak", false));
   const jobs = [];
   const queue = async (list) => void jobs.push(...list);
   const pushed = [];
@@ -195,6 +198,46 @@ try {
   const [{ n: snoozes }] = await sql`select count(*)::int n from reminder_deliveries where user_id = ${A.id} and snoozed`;
   check("A: a reminder the queue refused isn't kept", failedQueue === "threw" && snoozes === 1, JSON.stringify([failedQueue, snoozes]));
 
+  // Automatic ones, planned as if it were 8:00 today: an unpaid bill the day
+  // before (its own reminder covers the day itself), and two evenings' streak.
+  await ok("turn bill alerts on", app.push.setAlert("bills", true));
+  await ok("turn streak alerts on", app.push.setAlert("streak", true));
+  check("A: an unknown alert is refused", (await app.push.setAlert("weightUnit", true)).ok === false);
+  const morning = new Date(`${today}T08:00:00+08:00`);
+  const known = due.map((d) => d.id);
+  check("A: queues the automatic ones once", (await app.queueReminders({ userId: A.id, now: morning }, queue)) === 3 && (await app.queueReminders({ userId: A.id, now: morning }, queue)) === 0);
+  const auto = (await sql`select id, kind, item_id, date::text date, to_char(fire_at at time zone 'Asia/Manila', 'YYYY-MM-DD HH24:MI') at from reminder_deliveries where user_id = ${A.id} and not snoozed order by fire_at`).filter(
+    (d) => !known.includes(d.id) && (d.kind === "streak" || d.kind === "series"),
+  );
+  check(
+    "A: at 9:00 and 20:00",
+    JSON.stringify(auto.map((d) => `${d.kind} ${d.at}`)) === JSON.stringify([`series ${today} 09:00`, `streak ${today} 20:00`, `streak ${tomorrow} 20:00`]),
+    JSON.stringify(auto),
+  );
+  const [rent, tonight, nextNight] = auto;
+  const nine = new Date(`${today}T09:00:00+08:00`);
+  await ok("pay the bill early", app.todo.setTurnDone(rent.item_id, tomorrow, true));
+  check("A: a paid bill doesn't notify", (await app.sendReminder(rent.id, send, nine)) === false);
+  await ok("mark it unpaid", app.todo.setTurnDone(rent.item_id, tomorrow, false));
+  await app.push.setAlert("bills", false);
+  check("A: nor with bill alerts off", (await app.sendReminder(rent.id, send, nine)) === false);
+  await app.push.setAlert("bills", true);
+  check("A: an unpaid one does", (await app.sendReminder(rent.id, send, nine)) === true);
+  const paid = pushed.at(-1).message;
+  check("A: due tomorrow, and can be paid from there", paid.body === "Due tomorrow" && paid.reminder.canComplete && paid.reminder.bill, JSON.stringify(paid));
+  check("A: no streak nudge once something is done", (await app.sendReminder(tonight.id, send, new Date(`${today}T20:00:00+08:00`))) === false);
+  await app.push.setAlert("streak", false);
+  check("A: nor with streak alerts off", (await app.sendReminder(nextNight.id, send, at("20:00"))) === false);
+  await app.push.setAlert("streak", true);
+  await sql`update workout_sessions set date = ${tomorrow} where id = ${started.sessionId}`;
+  check("A: nor during a workout", (await app.sendReminder(nextNight.id, send, at("20:00"))) === false);
+  await sql`update workout_sessions set date = ${today} where id = ${started.sessionId}`;
+  await app.settings.upsertSchedule(Array(7).fill(null));
+  check("A: nor on a rest day", (await app.sendReminder(nextNight.id, send, at("20:00"))) === false);
+  await app.settings.upsertSchedule(Array(7).fill("upper"));
+  const nudges = await Promise.all([app.sendReminder(nextNight.id, send, at("20:00")), app.sendReminder(nextNight.id, send, at("20:00"))]);
+  check("A: otherwise one streak nudge", nudges.filter(Boolean).length === 1 && pushed.at(-1).message.title === "Keep your 1-day streak", JSON.stringify([nudges, pushed.at(-1)]));
+
   // Rest alerts: only the latest one goes out, and only once.
   const restFor = (endsAt) => ({ endpoint: phone(A).endpoint, sessionId: started.sessionId, endsAt });
   const first = Date.now() + 60_000;
@@ -238,6 +281,9 @@ try {
   await attack("edit event", app.event.updateEvent(eventForm("hacked", { id: event })));
   await attack("delete event", app.event.deleteEvent(event));
   await attack("snooze A's reminder", app.snoozeReminder(B, target(call), queue));
+  await attack("snooze A's reminder in the app", app.push.snoozeItem(target(call)));
+  await attack("switch own alerts", app.push.setAlert("bills", false));
+  await app.push.setAlert("streak", false);
   await attack("turn A's phone off", app.push.unsubscribePush(phone(A).endpoint));
   await attack("rest alert for A's workout on A's phone", app.setRestAlert(B, restFor(first), queue));
   await app.push.subscribePush(phone(B));
@@ -245,6 +291,9 @@ try {
   await attack("skip A's rest", app.setRestAlert(B, { endsAt: null }, queue));
   await attack("plan own reminders", app.queueReminders({ userId: B.id }, queue));
   check("B: none of that queued anything", jobs.length === 0, JSON.stringify(jobs));
+  await app.push.setAlert("streak", true);
+  await attack("plan own streak checks", app.queueReminders({ userId: B.id, now: morning }, queue));
+  check("B: gets their own, at the same times as A", jobs.length === 2, JSON.stringify(jobs));
   await attack("log set in session", app.session.logSet({ sessionId: started.sessionId, exerciseId: exB, reps: 1, weightKg: 1, restSeconds: 1, toFailure: false }));
   const [{ id: setA }] = await sql`select w.id from workout_sets w join workout_sessions s on s.id = w.session_id where s.user_id = ${A.id}`;
   await attack("delete set", app.session.deleteSet(setA));

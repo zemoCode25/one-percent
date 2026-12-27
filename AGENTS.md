@@ -102,7 +102,9 @@ that can open to more people later.
   `/api/reminders/plan`. The item is looked up again before sending, so edits
   and deletes never clean up a queue. Queued only in production, because
   previews share its database. Without `NEXT_PUBLIC_VAPID_PUBLIC_KEY` the app
-  hides reminders. `/api/push/*` exists because a service worker can't call a
+  hides reminders. Bills due (9:00 the day before and on the day, until paid) and
+  Streak at risk (20:00) come by themselves; each has a switch on the account.
+  `/api/push/*` exists because a service worker can't call a
   Server Action; everything else stays a Server Action.
 - **Rest days are explicit data**, driven by the weekly schedule, so the grid
   renders them as neutral cells rather than gaps that read as failure.
@@ -111,7 +113,7 @@ that can open to more people later.
 
 Every table below has a required `user_id`, except `session_exercises` and
 `workout_sets`, which belong to their session's user. Accounts live in `users`
-(with `timezone` and `weight_unit`), `auth_sessions`, `auth_accounts` and
+(with `timezone`, `weight_unit`, `bill_alerts` and `streak_alerts`), `auth_sessions`, `auth_accounts` and
 `auth_verifications`, which Better Auth uses. Full column types, constraints,
 indexes and enums are in `docs/schema.md`; keep it and this summary in step.
 
@@ -154,7 +156,7 @@ indexes and enums are in `docs/schema.md`; keep it and this summary in step.
   p256dh, auth, created_at`
 - **`reminder_deliveries`** — one notification at one time, queued up to 48 hours
   ahead and checked against the item again before it's sent. `id, kind
-  ('event'|'task'|'series'), item_id, date, fire_at, snoozed, sent_at, created_at`
+  ('event'|'task'|'series'|'streak'), item_id, date, fire_at, snoozed, sent_at, created_at`
 - **`rest_timers`** — the running rest a phone wants a "Rest done" for.
   `user_id, session_id, subscription_id, ends_at`
 - **`goals`** — `id, type ('todos_completed'|'workout_sessions'),
@@ -258,9 +260,11 @@ tab; Today and Train each open their own progress page.
   Cancel session (header before the first set, and under Finish) asks first.
 - **Profile** (`/profile`) — the person's name, photo and email; weekly goals,
   kg/lb and theme; notifications for this phone (reminders and rest alerts, timer
-  while training, default reminder, test); sign out, which also clears the pages
+  while training, default reminder, test) and for the account (bills due, streak at
+  risk); sign out, which also clears the pages
   saved for offline and stops this phone's notifications.
-- **Outside the app** — reminders with Snooze and Open or Mark done (Android),
+- **Outside the app** — reminders with Snooze and Open, Mark done or Mark as paid
+  (Android; on iPhones the sheet a tap opens has Snooze),
   and while a workout runs in the background, a quiet notification with its start
   time or when the rest ends (Android). Web apps can't have Home Screen widgets.
 - **Task progress** (`/tasks/progress`) — streak, best streak and active days;

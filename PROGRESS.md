@@ -13,10 +13,11 @@ long-lived decisions and ruled-out ideas live in
   [docs/roadmap.md](docs/roadmap.md), details in
   [docs/history.md](docs/history.md).
 - **Phase 8B — Reminders and the workout notification:** asked for by the owner on
-  2026-12-27; **built on `feat/reminders`, not pushed or deployed.** 98 unit tests,
-  tsc, eslint, `next build`, the two-user test (92 checks) and Chrome runs of the
-  production build against Neon `dev` pass, with simulated pushes. Not checked: a
-  push to a real phone, which needs the setup below and a deploy.
+  2026-12-27, with bill alerts, a streak nudge and iPhone support added on
+  2026-12-28; **built on `feat/reminders`, not pushed or deployed.** 106 unit
+  tests, tsc, eslint, `next build`, the two-user test (114 checks) and Chrome runs
+  of the production build against Neon `dev` pass. Not checked: a push to a real
+  phone, which needs the setup below and a deploy.
 - **Phase 12 — Create your own exercises:** **merged to `main` and deployed**
   from `feat/create-exercise` with the owner's OK (`10a7f8b`, 2026-12-26).
   Awaiting the owner's phone check. No migration. 83/83 unit tests, tsc,
@@ -33,7 +34,7 @@ long-lived decisions and ruled-out ideas live in
   (migrated through `0006_optional_target_weight` and seeded).
 - **Local (`dev`):** `.env.development.local` points `DATABASE_URL` /
   `DATABASE_URL_UNPOOLED` at Neon `dev` (migrated through
-  `0007_reminders` and seeded; temporary test users removed).
+  `0008_automatic_alerts` and seeded; temporary test users removed).
 - **Vercel previews:** currently share Neon `main` and skip migrations.
 
 ## Open blockers & notes
@@ -61,7 +62,8 @@ long-lived decisions and ruled-out ideas live in
    - [ ] Create the free Upstash account and add its four QStash values to Vercel
          **Production**, plus the three in `.env.notifications.local` (made here,
          gitignored). Names are in `.env.example`.
-   - [ ] OK the merge; migration `0007_reminders` runs with the deploy.
+   - [ ] OK the merge; migrations `0007_reminders` and `0008_automatic_alerts`
+         run with the deploy.
    - [ ] On the phone: roadmap 8B.6.
 2. **Phase 12 phone check:** create an exercise from Train and log a set with it,
    then confirm Phase 12 done.

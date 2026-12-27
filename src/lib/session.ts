@@ -17,7 +17,7 @@ export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
   const session = await getAuth().api.getSession({ headers: requestHeaders });
   // Checked every time, so taking an email off the list locks that person out.
   if (!session || !isAllowedEmail(session.user.email)) return null;
-  const { id, name, email, image, timezone, weightUnit } = session.user;
+  const { id, name, email, image, timezone, weightUnit, billAlerts, streakAlerts } = session.user;
   return {
     id,
     name: name || email,
@@ -25,6 +25,7 @@ export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
     image: image ?? null,
     timeZone: userTimeZone(timezone),
     weightUnit: weightUnit === "lb" ? "lb" : "kg",
+    alerts: { bills: billAlerts !== false, streak: streakAlerts !== false },
   };
 });
 

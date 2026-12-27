@@ -37,6 +37,8 @@ function createAuth() {
       additionalFields: {
         timezone: { type: "string", required: false, input: false },
         weightUnit: { type: "string", required: false, input: false },
+        billAlerts: { type: "boolean", required: false, input: false },
+        streakAlerts: { type: "boolean", required: false, input: false },
       },
       validateUserInfo: ({ user }) => (isAllowedEmail(user.email) ? undefined : { error: "not_invited" }),
     },

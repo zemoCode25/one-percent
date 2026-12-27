@@ -9,7 +9,7 @@ export type PushMessage = {
   /** Where a tap goes. */
   url: string;
   /** Reminders only: what Snooze and Mark done act on. */
-  reminder?: { kind: ReminderKind; id: number; date: string; canComplete: boolean };
+  reminder?: { kind: ReminderKind; id: number; date: string; canComplete: boolean; bill: boolean };
 };
 
 /** The workout timer and "Rest done" share it, so one replaces the other. */

@@ -19,7 +19,7 @@ in `AGENTS.md` ("Data model") in step.
   `daily_activity` have the primary keys `(user_id, day_of_week)` and
   `(user_id, date)`. The table sections below don't repeat this.
 - 18 tables, 4 of them for accounts: `users` (`timezone`, null = `APP_TIMEZONE`;
-  `weight_unit`), `auth_sessions`, `auth_accounts`, `auth_verifications`. Snake_case column names in the database.
+  `weight_unit`, and `bill_alerts` / `streak_alerts`, both on by default), `auth_sessions`, `auth_accounts`, `auth_verifications`. Snake_case column names in the database.
 
 ## Conventions
 
@@ -49,7 +49,7 @@ in `AGENTS.md` ("Data model") in step.
 | `goal_period` | `week`, `month` | `goals.period` |
 | `event_repeat` | `none`, `daily`, `weekly`, `biweekly`, `monthly`, `yearly` | `events.repeat`, `todo_series.repeat` |
 | `event_color` | `sage`, `stone`, `sand`, `mist` | `events.color` |
-| `reminder_kind` | `event`, `task`, `series` | `reminder_deliveries.kind` |
+| `reminder_kind` | `event`, `task`, `series`, `streak` | `reminder_deliveries.kind` |
 
 ## How the workout tables fit together
 
@@ -285,14 +285,14 @@ The daily plan deletes rows older than 30 days.
 | ------ | ---- | ---- | ------- | ----- |
 | `id` | integer identity | no | | PK; all that the queue is told |
 | `kind` | `reminder_kind` | no | | which table `item_id` is in |
-| `item_id` | integer | no | | |
+| `item_id` | integer | no | | 0 for `streak`, which isn't a row |
 | `date` | date | no | | the day of the event or turn |
 | `fire_at` | timestamptz | no | | |
 | `snoozed` | boolean | no | `false` | asked for with Snooze, so it needn't match the item's times |
 | `sent_at` | timestamptz | yes | | claimed just before sending |
 | `created_at` | timestamptz | no | `now()` | |
 
-- Unique `(kind, item_id, date, fire_at)`: planning twice queues nothing new.
+- Unique `(user_id, kind, item_id, date, fire_at)`: planning twice queues nothing new.
 - Index on `(fire_at)`.
 
 ### `rest_timers`
@@ -394,9 +394,16 @@ would overwrite the dev URLs with production's).
 | Would add | Waiting on |
 | --------- | ---------- |
 | `settings` table (kg/lb, theme) | Q12; kg/lb lives in the `op_unit` cookie (`src/lib/prefs.ts`) |
-| `event_reminders`, `reminder_deliveries`, `push_subscriptions` | Phase 8B (`docs/roadmap.md`) |
 
 ## Change log
+
+- **2026-12-28:** `users.bill_alerts` and `users.streak_alerts`, `streak` in
+  `reminder_kind`, and `user_id` in the unique index of `reminder_deliveries`
+  (migration `0008_automatic_alerts`).
+
+- **2026-12-27:** added `push_subscriptions`, `reminder_deliveries`,
+  `rest_timers`, and `reminders` on `events`, `todos` and `todo_series`
+  (migration `0007_reminders`, additive only). 15 → 18 tables.
 
 - **2026-12-26:** added `todo_series`, and `start_time`, `end_time`, `amount` and
   `series_id` on `todos`; `event_repeat` gained three values (migration

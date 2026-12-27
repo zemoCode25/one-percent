@@ -11,7 +11,11 @@ export type AppUser = {
   /** IANA name; decides where this person's days start and end. */
   timeZone: string;
   weightUnit: WeightUnit;
+  /** Notifications that come by themselves, on all their phones. */
+  alerts: Alerts;
 };
+
+export type Alerts = { bills: boolean; streak: boolean };
 
 /** The account that owns the data from before there were accounts. */
 export function ownerEmail(): string {

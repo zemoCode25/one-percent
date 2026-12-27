@@ -4,6 +4,7 @@ import { Bell, Clock, Dumbbell, NotebookPen, Repeat, Trash2, X } from "lucide-re
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { SnoozeButton } from "@/components/snooze-button";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { formatTimeRange, relativeDay, toMinutes, type CalendarEvent, type CalendarItem, type Now } from "@/lib/calendar";
@@ -20,7 +21,7 @@ export type WorkoutItem = Extract<CalendarItem, { kind: "split" | "work" }>;
 export type SheetState =
   | { type: "new"; date: string; start: number }
   | { type: "edit"; event: CalendarEvent }
-  | { type: "event"; event: CalendarEvent; date: string }
+  | { type: "event"; event: CalendarEvent; date: string; /** Opened from a notification. */ snooze?: boolean }
   | { type: "workout"; item: WorkoutItem };
 
 const CONFIRM_MS = 3000;
@@ -65,6 +66,7 @@ export function CalendarSheet({
             event={sheet.event}
             date={sheet.date}
             today={now.today}
+            snooze={sheet.snooze ?? false}
             onEdit={() => onChange({ type: "edit", event: sheet.event })}
             onDeleted={close}
           />
@@ -121,12 +123,14 @@ function EventDetails({
   event,
   date,
   today,
+  snooze,
   onEdit,
   onDeleted,
 }: {
   event: CalendarEvent;
   date: string;
   today: string;
+  snooze: boolean;
   onEdit: () => void;
   onDeleted: () => void;
 }) {
@@ -181,6 +185,7 @@ function EventDetails({
           {repeats && <Row icon={<Repeat />}>Repeats {repeats}. Edits apply to every occurrence.</Row>}
           {event.notes && <Row icon={<NotebookPen />}>{event.notes}</Row>}
         </ul>
+        {snooze && <SnoozeButton target={{ kind: "event", id: event.id, date }} className="mt-3" />}
         {error && (
           <p role="alert" className="mt-3 text-meta text-destructive">
             {error}

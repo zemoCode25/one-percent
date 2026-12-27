@@ -66,7 +66,9 @@ async function show(message: PushMessage) {
   if (reminder) {
     options.actions = [
       { action: "snooze", title: "Snooze 10 min" },
-      reminder.canComplete ? { action: "done", title: "Mark done" } : { action: "open", title: "Open" },
+      reminder.canComplete
+        ? { action: "done", title: reminder.bill ? "Mark as paid" : "Mark done" }
+        : { action: "open", title: "Open" },
     ];
   }
   if (tag === WORKOUT_TAG) {

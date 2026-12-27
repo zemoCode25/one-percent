@@ -67,6 +67,8 @@ export function CalendarScreen({
 
   // Two things can be open: a task (the sheet Today uses) or a calendar sheet.
   const [taskKey, setTaskKey] = useState<string | null>(null);
+  /** The task a notification opened: its sheet can snooze it. */
+  const [remindedKey, setRemindedKey] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetState | null>(null);
 
   // A tapped notification links to one event or task (`&event=5`, `&task=t9`).
@@ -77,8 +79,9 @@ export function CalendarScreen({
     setOpenedLink(link);
     const event = saved.events.find((e) => String(e.id) === params.get("event"));
     if (link) {
-      setSheet(event ? { type: "event", event, date: urlPlace.date } : null);
+      setSheet(event ? { type: "event", event, date: urlPlace.date, snooze: true } : null);
       setTaskKey(params.get("task"));
+      setRemindedKey(params.get("task"));
     }
   }
   const plainHref = calendarHref(urlPlace.view, urlPlace.date);
@@ -296,7 +299,11 @@ export function CalendarScreen({
       <TaskSheet
         todo={data.todos.find((t) => t.key === taskKey) ?? null}
         today={now.today}
-        onClose={() => setTaskKey(null)}
+        snooze={taskKey !== null && taskKey === remindedKey}
+        onClose={() => {
+          setTaskKey(null);
+          setRemindedKey(null);
+        }}
         onToggle={toggleTask}
         onDelete={(todo) => {
           setTaskKey(null);

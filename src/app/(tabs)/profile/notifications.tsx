@@ -14,17 +14,25 @@ import {
   usePushState,
   workoutTimerOn,
 } from "@/lib/push-client";
+import type { Alerts } from "@/lib/user";
 import { cn } from "@/lib/utils";
-import { sendTestPush } from "../push-actions";
+import { sendTestPush, setAlert } from "../push-actions";
 
 const HINT = { on: "This phone", off: "This phone", blocked: "Blocked", install: "Off", unsupported: "Off" };
 
-// Notifications on Profile (DESIGN.md §17 and §18). Everything here is about
-// this phone, so none of it is saved to the account.
-export function Notifications({ userId }: { userId: string }) {
+const ALERTS = [
+  { key: "bills", label: "Bills due", hint: "9:00 the day before and on the day, until paid" },
+  { key: "streak", label: "Streak at risk", hint: "20:00 if you have no task or workout done yet" },
+] as const;
+
+// Notifications on Profile (DESIGN.md §12 and §18). All about this phone and
+// kept on it, except the automatic ones, which are saved to the account.
+export function Notifications({ userId, alerts: savedAlerts }: { userId: string; alerts: Alerts }) {
   const state = usePushState();
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
+  const [alerts, setAlerts] = useState(savedAlerts);
   const [busy, startTransition] = useTransition();
+  const [, startSave] = useTransition();
 
   function toggle() {
     setMessage(null);
@@ -32,6 +40,24 @@ export function Notifications({ userId }: { userId: string }) {
       if (state === "on") return disablePush();
       const problem = await enablePush(userId);
       if (problem) setMessage({ error: true, text: problem });
+    });
+  }
+
+  function switchAlert(key: keyof Alerts) {
+    const on = !alerts[key];
+    setMessage(null);
+    setAlerts((a) => ({ ...a, [key]: on }));
+    startSave(async () => {
+      let error: string | null = null;
+      try {
+        const result = await setAlert(key, on);
+        if (!result.ok) error = result.error;
+      } catch {
+        error = "No connection. The change wasn't saved.";
+      }
+      if (error === null) return;
+      setAlerts((a) => ({ ...a, [key]: !on }));
+      setMessage({ error: true, text: error });
     });
   }
 
@@ -58,7 +84,21 @@ export function Notifications({ userId }: { userId: string }) {
       ) : (
         <>
           <ToggleRow label="Reminders and rest alerts" on={state === "on"} onToggle={toggle} disabled={busy || state === null} />
-          {state === "on" && <PhoneSettings onTest={test} busy={busy} />}
+          {state === "on" && (
+            <PhoneSettings onTest={test} busy={busy}>
+              <p className="mt-5 mb-2 text-eyebrow text-muted-foreground uppercase">Automatic, on all your phones</p>
+              {ALERTS.map(({ key, label, hint }) => (
+                <ToggleRow
+                  key={key}
+                  label={label}
+                  hint={hint}
+                  on={alerts[key]}
+                  onToggle={() => switchAlert(key)}
+                  className={key === "bills" ? undefined : "mt-3"}
+                />
+              ))}
+            </PhoneSettings>
+          )}
         </>
       )}
       {message && (
@@ -73,7 +113,7 @@ export function Notifications({ userId }: { userId: string }) {
   );
 }
 
-function PhoneSettings({ onTest, busy }: { onTest: () => void; busy: boolean }) {
+function PhoneSettings({ onTest, busy, children }: { onTest: () => void; busy: boolean; children: React.ReactNode }) {
   const [timer, setTimer] = useState(workoutTimerOn);
   const [reminder, setReminder] = useState(defaultReminder);
   return (
@@ -87,6 +127,7 @@ function PhoneSettings({ onTest, busy }: { onTest: () => void; busy: boolean }) 
         }}
         className="mt-3"
       />
+      {children}
       <p className="mt-5 mb-2 text-eyebrow text-muted-foreground uppercase">Default reminder for new events</p>
       <div role="radiogroup" aria-label="Default reminder for new events" className="flex gap-1 rounded-full bg-field p-[5px]">
         {DEFAULT_REMINDERS.map((m) => (

@@ -5,6 +5,7 @@ import { useActionState, useEffect, useLayoutEffect, useRef, useState } from "re
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { formatMoney, isBill, parseAmount } from "@/lib/bills";
+import { SnoozeButton } from "@/components/snooze-button";
 import { addedLabel, dueLabel, dueQuickPicks, formatDay } from "@/lib/due";
 import { afterReminderSave } from "@/lib/reminder-prompt";
 import { REMINDERS_AVAILABLE, keepReminders } from "@/lib/reminders";
@@ -28,12 +29,15 @@ const CONFIRM_MS = 3000;
 export function TaskSheet({
   todo,
   today,
+  snooze = false,
   onClose,
   onToggle,
   onDelete,
 }: {
   todo: TodayTodo | null;
   today: string;
+  /** Opened from a notification, so it can be snoozed. */
+  snooze?: boolean;
   onClose: () => void;
   onToggle: (todo: TodayTodo) => void;
   onDelete: (todo: TodayTodo) => void;
@@ -47,6 +51,7 @@ export function TaskSheet({
             key={todo.key}
             todo={todo}
             today={today}
+            snooze={snooze}
             onClose={onClose}
             onToggle={onToggle}
             onDelete={onDelete}
@@ -60,12 +65,14 @@ export function TaskSheet({
 function TaskEditor({
   todo,
   today,
+  snooze,
   onClose,
   onToggle,
   onDelete,
 }: {
   todo: TodayTodo;
   today: string;
+  snooze: boolean;
   onClose: () => void;
   onToggle: (todo: TodayTodo) => void;
   onDelete: (todo: TodayTodo) => void;
@@ -272,6 +279,12 @@ function TaskEditor({
             </>
           )}
         </button>
+        )}
+        {snooze && !todo.done && todo.dueDate && (
+          <SnoozeButton
+            target={{ kind: series ? "series" : "task", id: series?.id ?? todo.id!, date: todo.dueDate }}
+            className="mt-3"
+          />
         )}
 
         {/* Details, grouped in one card */}

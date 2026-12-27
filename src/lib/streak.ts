@@ -11,6 +11,21 @@ export type ActivityDay = {
   isRestDay: boolean;
 };
 
+/**
+ * The streak that ends tonight if nothing more is done, or 0 if there's nothing
+ * to lose: today already counts, it's a rest day, or there is no streak.
+ */
+export function streakAtRisk(
+  rows: readonly ActivityDay[],
+  today: string,
+  restDaysOfWeek: ReadonlySet<number>,
+): number {
+  const row = rows.find((r) => r.date === today);
+  const rest = row ? row.isRestDay : restDaysOfWeek.has(dayOfWeek(today));
+  const { streak, activeToday } = computeStreak(rows, today, restDaysOfWeek);
+  return rest || activeToday ? 0 : streak;
+}
+
 export type StreakResult = {
   /** Active days in the unbroken run ending today (or yesterday). */
   streak: number;

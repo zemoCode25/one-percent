@@ -9,7 +9,7 @@ import { isRealDate } from "./day";
 import { canQueue, enqueue, type Enqueue } from "./queue";
 import { insertAndQueue } from "./reminder-plan";
 import { loadRemindable } from "./reminder-send";
-import { SNOOZE_MINUTES, type ReminderKind } from "./reminders";
+import { SNOOZE_MINUTES, type ReminderKind, type ReminderTarget } from "./reminders";
 import type { AppUser } from "./user";
 
 // The server posts to this address, so only real push services are accepted.
@@ -45,7 +45,6 @@ export async function removeSubscription(user: AppUser, endpoint: string): Promi
 }
 
 const KINDS: readonly ReminderKind[] = ["event", "task", "series"];
-export type ReminderTarget = { kind: ReminderKind; id: number; date: string };
 
 export function parseTarget(input: unknown): ReminderTarget | null {
   const { kind, id, date } = (input ?? {}) as Record<string, unknown>;

@@ -11,8 +11,10 @@ export const REMINDERS_AVAILABLE = Boolean(process.env.NEXT_PUBLIC_VAPID_PUBLIC_
 
 export const REMINDER_MINUTES = [0, 5, 10, 30, 60, 1440] as const;
 const DAY = 1440;
-/** 9:00, for all-day events and tasks without a time. */
+/** 9:00, for all-day events, tasks without a time, and bills. */
 export const UNTIMED_MINUTE = 540;
+/** 20:00: late enough to know, early enough to still do something. */
+export const STREAK_MINUTE = 1200;
 /** How far ahead reminders are queued. The daily job runs well inside it. */
 export const PLAN_HOURS = 48;
 export const SNOOZE_MINUTES = 10;
@@ -58,6 +60,8 @@ export function shortReminder(reminders: number[], timed: boolean): string | nul
 // ───────── Planning ─────────
 
 export type ReminderKind = "event" | "task" | "series";
+/** One day of an item: what Snooze and Mark done act on. */
+export type ReminderTarget = { kind: ReminderKind; id: number; date: string };
 
 /** Anything that can remind, in one shape. */
 export type Remindable = {
@@ -73,6 +77,9 @@ export type Remindable = {
   /** Its start is really when it's due. */
   due: boolean;
   reminders: number[];
+  bill: boolean;
+  /** Also reminds at 9:00 the day before and on the day, whatever was picked. */
+  billAlerts: boolean;
 };
 
 /** When it starts on a day. */
@@ -82,12 +89,17 @@ export function startInstant(item: Remindable, date: string, timeZone: string): 
 
 /** When each of its reminders goes out for one day. */
 export function fireTimes(item: Remindable, date: string, timeZone: string): Date[] {
-  return keepReminders(item.reminders, item.start !== null).map((m) =>
+  const times = keepReminders(item.reminders, item.start !== null).map((m) =>
     // A day before is the same clock time, even when the clocks change in between.
     m === DAY
       ? startInstant(item, addDays(date, -1), timeZone)
       : new Date(startInstant(item, date, timeZone).getTime() - m * 60_000),
   );
+  if (!item.billAlerts) return times;
+  // One that was also picked goes out once.
+  const own = new Set(times.map((t) => t.getTime()));
+  const automatic = [date, addDays(date, -1)].map((d) => localInstant(d, UNTIMED_MINUTE, timeZone));
+  return [...times, ...automatic.filter((t) => !own.has(t.getTime()))];
 }
 
 export type Planned = { date: string; fireAt: Date };
@@ -105,6 +117,16 @@ export function planReminders(item: Remindable, timeZone: string, now: Date): Pl
     }
   }
   return planned;
+}
+
+/** When the streak is checked, up to PLAN_HOURS ahead. */
+export function planStreakChecks(timeZone: string, now: Date): Planned[] {
+  const until = new Date(now.getTime() + PLAN_HOURS * 3_600_000);
+  const today = localDate(timeZone, now);
+  return [0, 1, 2]
+    .map((n) => addDays(today, n))
+    .map((date) => ({ date, fireAt: localInstant(date, STREAK_MINUTE, timeZone) }))
+    .filter(({ fireAt }) => fireAt > now && fireAt <= until);
 }
 
 // ───────── What it says ─────────

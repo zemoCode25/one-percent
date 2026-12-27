@@ -36,7 +36,7 @@ this before changing an established pattern. Live status lives in
 - **Live rest timer (owner, 2026-12-26):** reverses "manual rest entry, not a
   live timer". The countdown is kept in `localStorage`, not the database: it only
   matters on the phone in your hand, and must start without a connection. It
-  can't alert a locked phone; that would need push notifications (8B, skipped).
+  can't alert a locked phone; that would need push notifications (added in 8B).
 - **A new session's rest comes from Settings, not from last time's sets:**
   otherwise a changed rest time would never reach an exercise with history.
 - **Cancelling a session deletes it and its sets:** nothing is kept as
@@ -195,6 +195,14 @@ this before changing an established pattern. Live status lives in
   time it.
 - **Notification settings live on the phone** (localStorage), because permission
   and the push address belong to the phone, not the account.
+- **Bills due and Streak at risk are the exception (owner, 2026-12-28):** the
+  server decides whether to send them, so their switches are columns on `users`.
+- **The streak nudge is only sent when a streak would really end:** not on a rest
+  day (it doesn't break the streak), with no streak, or while a workout runs. It's
+  queued every evening and decided at 20:00, so nothing has to cancel it.
+- **Scripts that run between migrations describe the table as it is then**
+  (`usersThen` in `scripts/migrate-accounts.ts`): a Drizzle insert names every
+  column in `schema.ts`, including ones a later migration adds.
 - **Training grid shades by sets logged** (0 / 1–4 / 5–8 / 9–13 / 14+), not
   the stored `intensity`, which mixes in todos. A full Lower day (14 sets)
   and a full Upper day (18) are both brightest.

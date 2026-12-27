@@ -3,26 +3,41 @@
 import "server-only";
 import { and, eq, gte, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { events, reminderDeliveries, todoSeries, todos, users } from "@/db/schema";
+import { events, pushSubscriptions, reminderDeliveries, todoSeries, todos, users } from "@/db/schema";
+import { BILLS, isBill } from "./bills";
 import { toMinutes } from "./calendar";
 import { addDays, userTimeZone } from "./day";
 import { canQueue, enqueue, type Enqueue } from "./queue";
-import { planReminders, type Remindable } from "./reminders";
+import { planReminders, planStreakChecks, type Remindable } from "./reminders";
 
 type Times = { startTime: string | null; endTime: string | null };
+type Shared = Pick<Remindable, "id" | "title" | "date" | "repeat" | "reminders">;
 
 const minutes = (time: string | null) => (time === null ? null : toMinutes(time));
 
 /** The three tables as one shape. A task counts from its timeframe, else its due time. */
-export function eventRemindable(e: Times & Omit<Remindable, "kind" | "start" | "end" | "due">): Remindable {
+export function eventRemindable(e: Times & Shared): Remindable {
   const { id, title, date, repeat, reminders } = e;
-  return { kind: "event", id, title, date, repeat, reminders, start: minutes(e.startTime), end: minutes(e.endTime), due: false };
+  return {
+    kind: "event",
+    id,
+    title,
+    date,
+    repeat,
+    reminders,
+    start: minutes(e.startTime),
+    end: minutes(e.endTime),
+    due: false,
+    bill: false,
+    billAlerts: false,
+  };
 }
 export function taskRemindable(
   kind: "task" | "series",
-  t: Times & { dueTime: string | null } & Omit<Remindable, "kind" | "start" | "end" | "due">,
+  t: Times & { dueTime: string | null; category: string | null; billAlerts: boolean } & Shared,
 ): Remindable {
   const { id, title, date, repeat, reminders } = t;
+  const bill = isBill(t.category);
   return {
     kind,
     id,
@@ -33,8 +48,17 @@ export function taskRemindable(
     start: minutes(t.startTime ?? t.dueTime),
     end: minutes(t.endTime),
     due: t.startTime === null,
+    bill,
+    billAlerts: bill && t.billAlerts,
   };
 }
+
+/** Has something to send: its own reminders, or it's a bill of someone who wants those. */
+const reminds = (table: typeof todos | typeof todoSeries) =>
+  or(
+    sql`cardinality(${table.reminders}) > 0`,
+    and(eq(users.billAlerts, true), eq(sql`lower(trim(${table.category}))`, BILLS.toLowerCase())),
+  );
 
 /**
  * Queues what isn't queued yet for one person, or everyone. Safe to run any
@@ -49,7 +73,7 @@ export async function queueReminders(
   const day = now.toISOString().slice(0, 10);
   const from = addDays(day, -1);
   const to = addDays(day, 4);
-  const [eventRows, todoRows, seriesRows] = await db.batch([
+  const [eventRows, todoRows, seriesRows, streakRows] = await db.batch([
     db
       .select({
         userId: events.userId,
@@ -82,14 +106,16 @@ export async function queueReminders(
         dueTime: todos.dueTime,
         startTime: todos.startTime,
         endTime: todos.endTime,
+        category: todos.category,
         reminders: todos.reminders,
+        billAlerts: users.billAlerts,
       })
       .from(todos)
       .innerJoin(users, eq(todos.userId, users.id))
       .where(
         and(
           userId === undefined ? undefined : eq(todos.userId, userId),
-          sql`cardinality(${todos.reminders}) > 0`,
+          reminds(todos),
           isNull(todos.completedAt),
           gte(todos.dueDate, from),
           lte(todos.dueDate, to),
@@ -106,20 +132,28 @@ export async function queueReminders(
         startTime: todoSeries.startTime,
         endTime: todoSeries.endTime,
         repeat: todoSeries.repeat,
+        category: todoSeries.category,
         reminders: todoSeries.reminders,
+        billAlerts: users.billAlerts,
       })
       .from(todoSeries)
       .innerJoin(users, eq(todoSeries.userId, users.id))
       .where(
         and(
           userId === undefined ? undefined : eq(todoSeries.userId, userId),
-          sql`cardinality(${todoSeries.reminders}) > 0`,
+          reminds(todoSeries),
           lte(todoSeries.firstDate, to),
         ),
       ),
+    // Everyone with a phone to tell. Whether the streak is at risk is decided at the time.
+    db
+      .selectDistinct({ userId: users.id, timezone: users.timezone })
+      .from(users)
+      .innerJoin(pushSubscriptions, eq(pushSubscriptions.userId, users.id))
+      .where(and(userId === undefined ? undefined : eq(users.id, userId), eq(users.streakAlerts, true))),
   ]);
 
-  const rows = [
+  const items = [
     ...eventRows.map((r) => ({ ...r, item: eventRemindable(r) })),
     ...todoRows.map((r) => ({ ...r, item: taskRemindable("task", { ...r, repeat: "none" }) })),
     ...seriesRows.map((r) => ({ ...r, item: taskRemindable("series", r) })),
@@ -132,7 +166,16 @@ export async function queueReminders(
       fireAt,
     })),
   );
-  return insertAndQueue(rows, send);
+  const streaks = streakRows.flatMap(({ userId: owner, timezone }) =>
+    planStreakChecks(userTimeZone(timezone), now).map(({ date, fireAt }) => ({
+      userId: owner,
+      kind: "streak" as const,
+      itemId: 0,
+      date,
+      fireAt,
+    })),
+  );
+  return insertAndQueue([...items, ...streaks], send);
 }
 
 /** Adds deliveries and queues the ones that weren't there yet. */
@@ -158,12 +201,15 @@ export async function insertAndQueue(
   return added.length;
 }
 
+/** Whether saving it can give something to queue. */
+export const mayRemind = (t: { reminders: number[]; category?: string | null }) =>
+  t.reminders.length > 0 || isBill(t.category ?? null);
+
 /**
  * After a save. False if the reminders couldn't be queued: the item is saved,
  * and the daily run tries again, which may be too late for one due soon.
  */
-export async function queueAfterSave(userId: string, reminders: number[]): Promise<boolean> {
-  if (reminders.length === 0) return true;
+export async function queueAfterSave(userId: string): Promise<boolean> {
   // Only production sends (see canQueue).
   if (!canQueue()) return process.env.VERCEL_ENV !== "production";
   try {

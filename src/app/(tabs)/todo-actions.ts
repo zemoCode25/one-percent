@@ -21,7 +21,7 @@ import { todoSeries, todos } from "@/db/schema";
 import { recountTodosForDay } from "@/lib/activity-writes";
 import { isBill } from "@/lib/bills";
 import { isRealDate, localDate, startOfLocalDay } from "@/lib/day";
-import { queueAfterSave } from "@/lib/reminder-plan";
+import { mayRemind, queueAfterSave } from "@/lib/reminder-plan";
 import { occursOn, type Repeat } from "@/lib/repeat";
 import { requireAuth } from "@/lib/session";
 import type { AppUser } from "@/lib/user";
@@ -64,8 +64,8 @@ export async function createTodo(_prev: CreateTodoState, form: FormData): Promis
 type TodoValues = Omit<TodoInput, "repeat">;
 
 /** Queues its reminders. `at` changes on every success so callers can tell one save from the next. */
-async function saved(user: AppUser, { reminders }: TodoValues): Promise<CreateTodoState> {
-  return { ok: true, at: Date.now(), remindersFailed: !(await queueAfterSave(user.id, reminders)) };
+async function saved(user: AppUser, values: TodoValues): Promise<CreateTodoState> {
+  return { ok: true, at: Date.now(), remindersFailed: mayRemind(values) && !(await queueAfterSave(user.id)) };
 }
 
 /** The todo_series row for a task that repeats, or null for one that doesn't. */
