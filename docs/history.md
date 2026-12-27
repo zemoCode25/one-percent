@@ -22,7 +22,84 @@ Built on `feat/rest-timer`; no migration.
 
 ---
 
-### Phase 6 — Session logging (built 2026-12-22 on `feat/sessions`, awaiting owner confirmation)
+### Phase 10 — Accounts, Google sign-in (done, `eb88836`, confirmed 2026-12-27)
+
+Built on `feat/multi-user`, deployed 2026-12-26.
+
+- Google sign-in through Better Auth, Profile screen, starter data for new
+  accounts, every row owned by a user and every query filtered by them.
+  `APP_PASSWORD` is no longer used.
+- Verified with unit tests, tsc, eslint, `next build`, the two-user test and a
+  Chrome run of the production build with Google's token reply faked.
+  Production data was identical before and after the migration.
+- The owner signed in live from an Android phone, and confirmed the phase,
+  including the second person's sign-in, on 2026-12-27.
+- Cleanup left over is listed in [PROGRESS.md](../PROGRESS.md).
+
+---
+
+### Phase 9 — Task timeframes, bills, more repeats (done, `d6190b9`, confirmed 2026-12-27)
+
+Built on `feat/bills-app`, deployed 2026-12-26. Migration
+`0003_bills_and_repeats` (additive).
+
+- Verified with 65 unit tests, tsc, eslint, `next build` and Chrome checks of
+  the production build against Neon `dev` at 390, 360 and 320 px.
+
+---
+
+### Phase 8A — Calendar (done, `6df5932`, confirmed 2026-12-27)
+
+Built on `feat/calendar`, merged 2026-12-25. 8B (push reminders) was skipped.
+
+- Verified with 29 unit tests, tsc, eslint, `next build`, and Chrome checks
+  against Neon `dev` at 390, 360 and 320 px and against the production build.
+- Follow-up fixes from `fix/calendar-review` (`debfda2`, 39 unit tests):
+  - Sheets no longer jump when the Android keyboard opens (`499977b`). iOS
+    keeps vaul's own keyboard handling and is untested.
+  - Overdue tasks stay in Up next, late-night events get a suggested time that
+    hasn't passed, repeated calendar link parameters are read the same way
+    everywhere, and the screen refreshes when the day changes.
+- Corrections from `fix/calendar-review-followup` (`6df5932`): a task finished
+  in its own sheet still shows as done past midnight, a 23:30 event gets its
+  full hour back when moved, and a missing `APP_TIMEZONE` no longer breaks the
+  build or hides the tab bar.
+
+---
+
+### Progress moved into Today and Train (merged 2026-12-24)
+
+Built on `feat/progress-into-tabs`; no database change. Two tabs at the time,
+new Today card, `/tasks/progress`, `/train/progress`, exercise dropdown. tsc,
+eslint and build clean; Chrome checks pass at 390, 360 and 320 px.
+
+---
+
+### Design v2 — Impeccable prototype port (done, `ddd761e`, confirmed 2026-12-27)
+
+Built on `feat/design-v2`, merged 2026-12-23.
+
+- 4px spatial scale, 3-tier radii, WCAG AA text/ring/danger tokens, pastel
+  priority borders and `Priority`/`Created` dropdown, colored category and
+  priority pills, split checkbox and card edit, tidier Train, Active Session
+  and Progress.
+- Verified with tsc, eslint, unit tests, `next build` and Chrome at 390×844 and
+  320×568, with no overflow or console errors.
+
+---
+
+### Phase 7 — Progress charts and goals (done, `70b5646`, confirmed 2026-12-27)
+
+Built on `feat/progress-charts`, merged 2026-12-23.
+
+- Activity, 30-day Tasks trend, Weekly goals bars with best streak, and the
+  Upper/Lower Exercise progression chart.
+- Verified with tsc, eslint, unit tests, `next build` and Chrome checks against
+  Neon `dev`.
+
+---
+
+### Phase 6 — Session logging (done, `6df13a6`, confirmed 2026-12-27)
 
 - **Pure workout logic & validation** (`src/lib/workout.ts`): Today's plan
   helpers (`planSectionHeading`, `isPlanMatchingProgram`, `activePlanIds`),
@@ -171,7 +248,7 @@ Today `task-list.tsx` with optimistic toggle/delete, `add-todo-sheet.tsx`
 
 ---
 
-### Phase 2 — App shell (live at `ba79ce8`; only Home Screen install check remaining)
+### Phase 2 — App shell (done, `ba79ce8`, confirmed 2026-12-27)
 
 - shadcn init (Radix + Nova) & DESIGN.md tokens in `globals.css` (`c36f8bb`),
   Plus Jakarta Sans + type scale (`d48dc9e`), extended `cn` (`567a8d5`).

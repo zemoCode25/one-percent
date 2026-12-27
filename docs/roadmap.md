@@ -38,7 +38,7 @@ when every box is ticked. If an item depends on an open question (Q#, see
 **Done when:** a fresh Neon database can be migrated and seeded with two
 commands, and re-running the seed changes nothing.
 
-### Phase 2 — App shell
+### Phase 2 — App shell ✅ done (`ba79ce8`, confirmed 2026-12-27)
 
 - [x] `shadcn` init; tokens from `design/DESIGN.md` §2 in `globals.css`
 - [x] Plus Jakarta Sans via `next/font/google` mapped to `--font-sans`;
@@ -54,9 +54,9 @@ commands, and re-running the seed changes nothing.
       `main` too (checked 2026-12-20 by host fingerprint), so an
       unconditional migrate would apply unmerged schema to production.
       Seed `main` once on first deploy (done 2026-12-20, `ba79ce8`)
-- [ ] First Vercel deploy with env vars; install on iPhone over HTTPS
-      (deploy + env vars done 2026-12-20, `ba79ce8`; iPhone install left
-      for the owner)
+- [x] First Vercel deploy with env vars; install to the Home Screen over HTTPS
+      (deployed 2026-12-20, `ba79ce8`; install confirmed by the owner
+      2026-12-27)
 
 **Done when:** the deployed app asks for the password, installs to the
 Home Screen and opens standalone with the tab bar clear of the home
@@ -122,7 +122,7 @@ after it's added. Added to the roadmap by the owner on 2026-12-21.
 **Done when:** a task's title, category, priority, due date and notes can
 be changed on the phone, and the change survives a reload.
 
-### Phase 6 — Session logging
+### Phase 6 — Session logging ✅ done (`6df13a6`, confirmed 2026-12-27)
 
 - [x] Train screen: today's split, Start Session, "train something else",
       rest-day and done states, this-week row
@@ -145,7 +145,7 @@ be changed on the phone, and the change survives a reload.
 **Done when:** a full upper session can be logged on the phone with mostly
 single taps, and finishing it counts toward the streak.
 
-### Phase 7 — Progress charts and goals
+### Phase 7 — Progress charts and goals ✅ done (`70b5646`, confirmed 2026-12-27)
 
 - [x] Tasks-completed trend (30 days)
 - [x] Goals for this week (rings or bars: Q7)
@@ -181,7 +181,7 @@ needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
   drag to move or resize, Google/Apple calendar sync, inviting people,
   repeating tasks.
 
-#### 8A — Calendar
+#### 8A — Calendar ✅ done (`6df5932`, confirmed 2026-12-27)
 
 **8A.0 Design check**
 
@@ -412,7 +412,7 @@ and tasks, and never for something deleted, moved or already done.
 | Migration reaches production before the code | Both are additive, so the old code keeps working |
 | 8B stalls on setup | 8A ships without it |
 
-### Phase 9 — Task timeframes, bills and more repeats
+### Phase 9 — Task timeframes, bills and more repeats ✅ done (`d6190b9`, confirmed 2026-12-27)
 
 Asked for by the owner on 2026-12-26. Design: `design/DESIGN.md` 11 and 15.
 
@@ -454,9 +454,9 @@ Asked for by the owner on 2026-12-26. Design: `design/DESIGN.md` 11 and 15.
 **9.5 Verify**
 
 - [x] Tests, tsc, eslint, build, Chrome checks at 390/360/320 px
-- [ ] Owner checks it on the phone
+- [x] Owner checks it on the phone
 
-### Phase 10 — Accounts (Google sign-in)
+### Phase 10 — Accounts (Google sign-in) ✅ done (`eb88836`, confirmed 2026-12-27)
 
 Added by the owner on 2026-12-26. Reverses "single-user, no auth". Branch:
 `feat/multi-user`. Design: `design/DESIGN.md` §16.
@@ -518,12 +518,15 @@ their own data, on a data model that can open to more people later.
 - [x] First sign-in copies the starter program, schedule and goals, no weights
       (makes `target_weight_kg` nullable)
 - [ ] Installed PWA on Android and iPhone returns to the app after Google
+      (the owner signed in on Android; iPhone not checked separately)
 - [x] Signing out and in as someone else shows nothing from the first account
 
 **10.4 Release**
 
 - [x] Google Cloud OAuth client (owner, 2026-12-26)
-- [ ] Replace its client secret (it was shared in a chat), env vars in Vercel
+- [ ] Replace its client secret (it was shared in a chat). No record that this
+      was done; still open after the phase was confirmed
+- [x] Env vars in Vercel
       (including `OWNER_EMAIL`), Neon snapshot, then deploy. Saving fails in the
       old version from the migration until the new version is live (a minute or two). Previews can't use Google sign-in (changing URLs)
 
