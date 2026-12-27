@@ -479,6 +479,15 @@
               >clock <b class="js-clock">9:41</b></span
             >
           </button>
+          <button class="nav-b" data-go="billDue">
+            <span class="n">12</span>Bill due today
+          </button>
+          <button class="nav-b" data-go="streakRisk">
+            <span class="n">12</span>Streak at risk<span class="sub">20:00</span>
+          </button>
+          <button class="nav-b" data-go="iphoneReminder">
+            <span class="n">12</span>iPhone · tap to snooze
+          </button>
           <button class="sw-row" data-toggle="push">
             Push notifications<span class="sw-t js-push"></span>
           </button>
@@ -754,6 +763,32 @@
           inst.sticky = false;
           s.remUI = true;
           A.nextReminder(inst);
+        },
+        pushOn(s) {
+          s.overlay = null;
+          s.reminded = null;
+          s.remUI = true;
+          inst.sticky = true;
+          Object.assign(s.notif, { enabled: true, asked: true, denied: false, phone: null });
+        },
+        billDue(s) {
+          GO.pushOn(s);
+          const b = s.todos.find((t) => isBill(t) && t.day === 0) || s.todos.find(isBill);
+          s.nowMin = 540;
+          showNotif(inst, { kind: "task", id: b.id, day: b.day, bill: true, title: b.title, start: null }, null, billBody(b, 0));
+        },
+        streakRisk(s) {
+          GO.pushOn(s);
+          s.nowMin = 1200;
+          showNotif(inst, streakItem(s), null, STREAK_BODY);
+        },
+        // iPhones show no buttons: tap it, then snooze or finish in the sheet.
+        iphoneReminder(s) {
+          GO.pushOn(s);
+          const e = s.events.find((x) => x.title === "Dentist") || s.events.find((x) => x.day === 0);
+          s.nowMin = 570;
+          showNotif(inst, { ...e, kind: "event" }, 30);
+          inst.notif.iphone = true;
         },
         askPush(s) {
           Object.assign(s.notif, { enabled: false, asked: false, denied: false, phone: null });

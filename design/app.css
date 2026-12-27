@@ -582,6 +582,10 @@ textarea.soft-in{resize:none;height:76px;font-weight:500}
 .nf-ic{width:22px;height:22px;border-radius:6px;background:var(--green);color:var(--lime);display:grid;place-items:center}
 .nf-ic svg{width:13px;height:13px}
 .nf-top em{margin-left:auto;font-style:normal;text-transform:none;letter-spacing:0;font-weight:600}
+.nf-tap{display:block;width:100%;text-align:left;color:inherit}
+.nf-tap .nf-t,.nf-tap .nf-b{display:block}
+.toggle small{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--muted)}
+.toggle>span:first-child{text-align:left;padding-right:12px}
 .nf-t{font-size:16px;font-weight:800;letter-spacing:-.015em;margin-top:8px}
 .nf-b{font-size:14px;color:#55594F;font-weight:500;margin-top:2px}
 .nf-a{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}

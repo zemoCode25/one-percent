@@ -366,6 +366,7 @@ function detailHTML(inst){
       ${remOn(s)?row('bell',remText(e.reminders,!e.allDay)||'No reminders'):''}
       ${e.repeat!=='none'?row('repeat',`Repeats ${REPEAT_TEXT[e.repeat]}. Edits apply to every occurrence`):''}
       ${e.notes?row('notes',esc(e.notes)):''}</div>
+      ${snoozeHTML(s,'event',e.id)}
       <div class="dt-foot"><button class="te-del ${d.confirm?'armed':''}" data-a="evDelete" aria-label="${d.confirm?'Tap again to delete':'Delete event'}">${ic('trash',2.2)}${d.confirm?(e.repeat!=='none'?'Delete every occurrence?':'Delete?'):''}</button>${d.confirm&&e.repeat!=='none'?'':'<button class="btn primary" data-a="evEdit">Edit</button>'}</div>`;
   }
   if(d.kind==='task'){
@@ -431,25 +432,37 @@ function notifPrefsHTML(s){
   if(!remOn(s)) return '';
   const why=pushWhy(s);
   if(why!=='ok') return `<div><div class="pref-l"><b>Notifications</b><span>${why==='blocked'?'Blocked':'Off'}</span></div><p class="sheet-sub" style="margin:0">${PUSH_HELP[why][1]}</p></div>`;
-  const sw=(a,l,on)=>`<button class="toggle" role="switch" aria-checked="${on}" data-a="${a}"><span>${l}</span><span class="sw-t ${on?'on':''}"></span></button>`;
+  const sw=(a,l,on,hint)=>`<button class="toggle" role="switch" aria-checked="${on}" data-a="${a}"><span>${l}${hint?`<small>${hint}</small>`:''}</span><span class="sw-t ${on?'on':''}"></span></button>`;
   return `<div><div class="pref-l"><b>Notifications</b><span>This phone</span></div>
     ${sw('notifToggle','Reminders and rest alerts',n.enabled)}
     ${n.enabled?`${sw('timerToggle','Timer while training',n.timer!==false)}
+    <div class="eyebrow" style="margin:18px 0 0">Automatic, on all your phones</div>
+    ${sw('billsToggle','Bills due',n.bills!==false,'9:00 the day before and on the day, until paid')}
+    ${sw('streakToggle','Streak at risk',n.streak!==false,'20:00 if you have no task or workout done yet')}
     <div class="eyebrow" style="margin:18px 0 8px">Default reminder for new events</div>
     <div class="seg white sm">${[[-1,'None'],[5,'5 min'],[10,'10 min'],[30,'30 min']].map(([m,l])=>`<button class="${n.default===m?'on':''}" data-a="notifDefault" data-x="${m}">${l}</button>`).join('')}</div>
     <button class="arrow-row" data-a="testNotif"><span>Send test notification</span>${ic('right')}</button>`:''}</div>`;
 }
+const billBody=(it,off)=>`Due ${off?'tomorrow':'today'}`;
+const STREAK_BODY='Finish a task or a workout before midnight.';
+const streakItem=s=>({kind:'streak',id:0,day:0,title:`Keep your ${streakOf(s)}-day streak`,start:null});
+// Only in a sheet opened from a notification.
+function snoozeHTML(s,kind,id){
+  const r=s.reminded;if(!r||r.kind!==kind||r.id!==id) return '';
+  return `<button class="btn ghost block te-done" style="margin-top:12px" data-a="sheetSnooze" ${r.until?'disabled':''}>${ic('clock',2.2)}${r.until?`Snoozed until ${hm(r.until)}`:'Snooze 10 min'}</button>`;
+}
 function notifHTML(inst){
   const n=inst.notif;
   const acts=n.kind==='test'?`<button data-a="nfClose">Dismiss</button><button class="nf-pri" data-a="nfClose">OK</button>`
-    :`<button data-a="nfSnooze">Snooze 10 min</button>${n.kind==='task'?'<button class="nf-pri" data-a="nfDone">Mark done</button>':'<button class="nf-pri" data-a="nfOpen">Open</button>'}`;
-  return `<div class="notif ${n.anim?'anim':''}" role="alert"><div class="nf-top"><span class="nf-ic">${ic('check',3)}</span>Daily<em>now</em></div><div class="nf-t">${esc(n.title)}</div><div class="nf-b">${esc(n.body)}</div><div class="nf-a">${acts}</div></div>`;
+    :n.kind==='streak'?''
+    :`<button data-a="nfSnooze">Snooze 10 min</button>${n.kind==='task'?`<button class="nf-pri" data-a="nfDone">${n.bill?'Mark as paid':'Mark done'}</button>`:'<button class="nf-pri" data-a="nfOpen">Open</button>'}`;
+  return `<div class="notif ${n.anim?'anim':''}" role="alert"><div class="nf-top"><span class="nf-ic">${ic('check',3)}</span>Daily<em>now</em></div><button class="nf-tap" data-a="${n.kind==='test'?'nfClose':'nfOpen'}"><span class="nf-t">${esc(n.title)}</span><span class="nf-b">${esc(n.body)}</span></button>${acts&&!n.iphone?`<div class="nf-a">${acts}</div>`:''}</div>`;
 }
 function showNotif(i,it,r,body){
   const st=it.start??540;
   const time=it.start==null?'All day':it.kind==='task'?`due ${hm(st)}`:`${hm(st)}–${hm(it.end)}`;
   body=body||(r==null?`Snoozed · ${time}`:r===0?`Starting now · ${time}`:r>=1440?`Tomorrow · ${time}`:`In ${r>=60?r/60+' hr':r+' min'} · ${time}`);
-  i.notif={kind:it.kind,id:it.id,day:it.day,title:it.title,body,anim:true,it:{kind:it.kind,id:it.id,day:it.day,title:it.title,start:it.start,end:it.end}};
+  i.notif={kind:it.kind,id:it.id,day:it.day,bill:!!it.bill,title:it.title,body,anim:true,it:{kind:it.kind,id:it.id,day:it.day,title:it.title,start:it.start,end:it.end}};
   clearTimeout(i.nfT);
   if(!i.sticky) i.nfT=setTimeout(()=>{i.notif=null;const e=i.el.querySelector('.notif');if(e)e.classList.add('hide')},9000);
 }
@@ -478,6 +491,8 @@ const CAL_ACTIONS={
   evRem(i,x){const f=i.state.ev;f.reminders=toggleRem(f.reminders,x)},
   pushAsk(i){i.state.overlay='permission';i.anim=true},
   timerToggle(i){const n=i.state.notif;n.timer=n.timer===false},
+  billsToggle(i){const n=i.state.notif;n.bills=n.bills===false},
+  streakToggle(i){const n=i.state.notif;n.streak=n.streak===false},
   lock(i){i.locked=true},
   unlock(i){i.locked=false;if(i.state.session){i.state.screen='train';i.state.overlay=null}},
   evRepeat(i,x){const f=i.state.ev;f.repeat=x;f.repeatTouched=true},
@@ -536,19 +551,28 @@ const CAL_ACTIONS={
         if(it.kind==='work'||it.kind==='split'||it.done) continue;
         const st=it.start??540;
         for(const r of it.reminders||[]){const f=off*1440+st-r;if(f>s.nowMin&&f<1440)c.push({f,it,r})}
+        // Bills also remind by themselves, at 9:00 the day before and on the day.
+        if(it.bill&&off>=0&&s.notif.bills!==false&&540>s.nowMin&&!c.some(x=>x.it.id===it.id&&x.f===540)) c.push({f:540,it,r:off?1440:null,body:billBody(it,off)});
       }
     }
+    if(s.notif.streak!==false&&s.nowMin<1200&&!isActive(s)&&!s.session&&s.schedule[TODAY]) c.push({f:1200,it:streakItem(s),r:null,body:STREAK_BODY});
     for(const sn of s.snoozes) if(sn.at>s.nowMin) c.push({f:sn.at,it:sn.it,r:null});
     c.sort((a,b)=>a.f-b.f);
     if(!c.length){toast(i,'No more reminders today','nothing planned');return}
     const n=c[0];s.nowMin=n.f;s.snoozes=s.snoozes.filter(x=>x.at>n.f);
     if(!s.notif.enabled){toast(i,`“${n.it.title}” reminder not delivered`,'Push is off: no push_subscriptions row');return}
-    showNotif(i,n.it,n.r);
+    showNotif(i,n.it,n.r,n.body);
     logOnly(i,`Reminder sent · ${n.it.title}`,'QStash → /api/reminders/send → reminder_deliveries.sent_at');
   },
   nfClose(i){i.notif=null;i.sticky=false},
   nfSnooze(i){const s=i.state;s.snoozes.push({at:Math.min(1439,s.nowMin+10),it:i.notif.it});i.notif=null;i.sticky=false;toast(i,'Snoozed for 10 min','POST /api/push/action → reminder_deliveries (+10 min)')},
-  nfOpen(i){const s=i.state,n=i.notif;s.screen='calendar';s.cal.view='day';s.cal.day=n.day;s.detail={kind:n.kind,id:n.id,day:n.day};s.overlay='detail';i.notif=null;i.sticky=false;i.anim=true;i.calAnchor=true;i.keepScroll=false},
+  nfOpen(i){const s=i.state,n=i.notif;
+    if(n.kind==='streak'){i.notif=null;i.sticky=false;s.overlay=null;A.tab(i,'today');return}
+    s.reminded={kind:n.kind,id:n.id,it:n.it};
+    if(n.kind==='task'){i.notif=null;i.sticky=false;s.screen='calendar';s.cal.view='day';s.cal.day=n.day;A.taskOpen(i,`${n.id}:${n.day}`);return}
+    s.screen='calendar';s.cal.view='day';s.cal.day=n.day;s.detail={kind:n.kind,id:n.id,day:n.day};s.overlay='detail';i.notif=null;i.sticky=false;i.anim=true;i.calAnchor=true;i.keepScroll=false},
+  // Same as the notification's button, for iPhones, whose notifications have none.
+  sheetSnooze(i){const s=i.state,r=s.reminded;r.until=Math.min(1439,s.nowMin+10);s.snoozes.push({at:r.until,it:r.it});logOnly(i,'Snoozed for 10 min','snoozeItem() → reminder_deliveries (+10 min)')},
   nfDone(i){const n=i.notif,t=i.state.todos.find(x=>x.id===n.id);i.notif=null;i.sticky=false;if(t&&!t.done)A.toggleTodo(i,t.id)},
   permAllow(i){const n=i.state.notif;Object.assign(n,{enabled:true,asked:true,denied:false});i.state.overlay=null;toast(i,'Notifications on','subscribePush() → push_subscriptions (one row per device)')},
   permDeny(i){const n=i.state.notif;Object.assign(n,{enabled:false,asked:true,denied:true});i.state.overlay=null;toast(i,'Notifications blocked','Allow them again in the phone’s settings')},

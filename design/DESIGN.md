@@ -417,10 +417,20 @@ still shows while a session runs.
   Home Screen yet.
 - **Banner**: app icon (deep green with a lime check), "DAILY · now", title,
   "In 10 min · 9:15–10:30", and two actions: **Snooze 10 min** plus
-  **Open** (events) or **Mark done** (tasks).
+  **Open** (events), **Mark done** (tasks) or **Mark as paid** (bills). iPhones
+  show no buttons, so the sheet a tap opens has **Snooze 10 min** too, above
+  Edit or under Mark done. After a tap it reads "Snoozed until 9:10". The sheet
+  only has it when opened from a notification.
+- **Automatic**: *Bills due*, at 9:00 the day before and on the day while a bill
+  is unpaid ("Water", "Due today"), whatever chips it has. *Streak at risk*, at
+  20:00 ("Keep your 11-day streak", "Finish a task or a workout before
+  midnight."), only if there is a streak to lose: not on a rest day, not once
+  something is done, not during a workout.
 - **Profile → Notifications**, for this phone: a switch for reminders and rest
   alerts, one for the timer while training (Android), a default reminder for new
-  events (None/5/10/30 min), and "Send test notification".
+  events (None/5/10/30 min), and "Send test notification". Between them,
+  **Automatic, on all your phones**: a switch each for Bills due and Streak at
+  risk, saved to the account and on by default.
 - **Delivery**: a web app can't schedule a notification on the phone, so the
   server sends each one at its time (`docs/roadmap.md`, 8B). iPhones show no
   buttons, and need the app on the Home Screen (iOS 16.4+).

@@ -746,6 +746,7 @@ function taskSheetHTML(s){
     ${bill&&amt!=null?`<div class="bill-big js-amt ${done?'done':''}">${money(amt)}</div>`:''}
     ${bill&&billRuns(t)?`<p class="te-bill ${!done&&e.turn<0?'over':''}">${!done&&e.turn<0?'Overdue, was due':'Due'} ${dayLabel(e.turn)}${last!=null?`<span> · Last paid ${t.log[last].amount!=null?money(t.log[last].amount)+' for ':''}${dayLabel(last)}</span>`:''}</p>`:''}
     <button class="btn ${done?'ghost':'tint'} block te-done" data-a="teDone">${done?ic('undo',2.2)+(bill?'Mark as not paid':'Mark as not done'):ic('check',2.6)+(bill?'Mark as paid':'Mark done')}</button>
+    ${done?'':snoozeHTML(s,'task',e.id)}
     <div class="te-card">
       <div class="te-f"><div class="te-h"><span>${ic('flag')}Priority</span></div>
         <div class="seg white sm pri-seg">${['Low','Medium','High'].map(p=>`<button class="${PRI_CLS[p]} ${e.pri===p?'on':''}" data-a="tePri" data-x="${p}"><i class="pri-dot"></i>${p}</button>`).join('')}</div></div>
@@ -830,7 +831,7 @@ const A={
     if(x==='rest') s.restDraft=Object.fromEntries(EX.map(e=>[e.id,restOf(e)*60]));
     s.overlay=x;i.anim=true;
   },
-  close(i){const s=i.state;const b=(s.backs||[]).pop();s.overlay=b||null;if(!b){s.backs=[];s.addFor=null}else if(b!=='addExercise')s.addFor=null},
+  close(i){const s=i.state;s.reminded=null;const b=(s.backs||[]).pop();s.overlay=b||null;if(!b){s.backs=[];s.addFor=null}else if(b!=='addExercise')s.addFor=null},
   toast(i,x){const [m,c]=x.split('|');toast(i,m,c)},
   // Google's account picker is simulated by a short wait. inst.authNext picks the outcome.
   signIn(i){
