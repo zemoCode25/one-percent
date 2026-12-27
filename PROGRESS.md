@@ -14,10 +14,12 @@ long-lived decisions and ruled-out ideas live in
   [docs/history.md](docs/history.md).
 - **Phase 8B — Reminders and the workout notification:** asked for by the owner on
   2026-12-27, with bill alerts, a streak nudge and iPhone support added on
-  2026-12-28; **built on `feat/reminders`, not pushed or deployed.** 106 unit
+  2026-12-28; **merged to `main` and deployed** with the
+  owner's OK (`423b2c1`, 2026-12-28). Awaiting the owner's phone check. 106 unit
   tests, tsc, eslint, `next build`, the two-user test (114 checks) and Chrome runs
-  of the production build against Neon `dev` pass. Not checked: a push to a real
-  phone, which needs the setup below and a deploy.
+  of the production build against Neon `dev` pass. In production: migrations
+  applied, unsigned calls refused, the daily plan runs (0 to queue so far). Not
+  checked: a queued reminder reaching a real phone.
 - **Phase 12 — Create your own exercises:** **merged to `main` and deployed**
   from `feat/create-exercise` with the owner's OK (`10a7f8b`, 2026-12-26).
   Awaiting the owner's phone check. No migration. 83/83 unit tests, tsc,
@@ -27,11 +29,11 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** `feat/reminders` (Phase 8B) is active. `feat/create-exercise` (Phase 12) is merged. `feat/rest-timer` (Phase 11) is merged. `feat/bills-app` (Phase 9 app build) is merged.
+- **Branch:** `feat/reminders` (Phase 8B) is merged. `feat/create-exercise` (Phase 12) is merged. `feat/rest-timer` (Phase 11) is merged. `feat/bills-app` (Phase 9 app build) is merged.
   `feat/multi-user` (Phase 10) is merged. `feat/calendar`, `fix/calendar-review` and
   `fix/calendar-review-followup` are merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
-  (migrated through `0006_optional_target_weight` and seeded).
+  (migrated through `0008_automatic_alerts` and seeded).
 - **Local (`dev`):** `.env.development.local` points `DATABASE_URL` /
   `DATABASE_URL_UNPOOLED` at Neon `dev` (migrated through
   `0008_automatic_alerts` and seeded; temporary test users removed).
@@ -60,9 +62,9 @@ long-lived decisions and ruled-out ideas live in
 1. **Phase 8B (owner):**
    - [ ] Try the reminders in `design/prototype.html`.
    - [x] Upstash account made; all seven values are in Vercel **Production**
-         (2026-12-28; token and signing keys checked against QStash). They take
-         effect with the next deploy.
-   - [ ] OK the merge; migrations `0007_reminders` and `0008_automatic_alerts`
+         (2026-12-28; token and signing keys checked against QStash). Live
+         since the deploy.
+   - [x] OK the merge; migrations `0007_reminders` and `0008_automatic_alerts`
          run with the deploy.
    - [ ] On the phone: roadmap 8B.6.
 2. **Phase 12 phone check:** create an exercise from Train and log a set with it,
