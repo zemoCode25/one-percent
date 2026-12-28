@@ -1,81 +1,25 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./themes.css";
 
-/* No dark theme yet (roadmap "Later"); shadcn's dark: variants stay inert. */
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is([data-mode="dark"] *));
 
 /*
  * Design tokens (Impeccable v2 — 4px spatial scale, 3-tier radii, WCAG 2.2 AA
- * default contrast). Raw brand values live here once; everything else refers
- * to them. Lime marks state only (active, done, primary fill, selected); deep
- * green is primary text and dark surfaces; lime text only sits on deep green.
+ * default contrast). Colors come from themes.css; here they get shadcn's and
+ * Tailwind's names. The accent marks state only (active, done, primary fill,
+ * selected), and accent text only sits on --deep.
  */
 :root {
-  --lime: #80e142;
-  --lime-tint: #eaf7dd;
-  --lime-line: #cfeab6;
-  --green: #163300;
-  --green-soft: #3e5a2a;
-  --bg: #fafbf5;
-  --white: #ffffff;
-  --hair: #e6e8df;
-  --border-strong: #d5d8ce;
-  --field: #f3f4ef;
-  --chip: #f1f2ec;
-  /* AA-verified ink & UI boundaries (>=4.5:1 text, >=3:1 UI) */
-  --ink-soft: #4d5147;
-  --muted-text: #666a61; /* >=4.8:1 AA on bg/card/chip/field */
-  --muted-2: #686c63; /* >=4.5:1 AA on card/chip/bg */
-  --ring-border: #91968b; /* >=3.0:1 AA 1.4.11 UI boundary */
-  --danger: #c7000a; /* >=4.7:1 AA on 9% red tint */
-  --danger-tint: rgba(199, 0, 10, 0.09);
-  /* Category tones (all >=7.1:1 AAA) */
-  --tone-blue-bg: #e5eef8;
-  --tone-blue-fg: #1d4b7a;
-  --tone-blue-bd: #c9dcf0;
-  --tone-plum-bg: #efe9f8;
-  --tone-plum-fg: #51337a;
-  --tone-plum-bd: #ddd0f1;
-  --tone-teal-bg: #dff0ec;
-  --tone-teal-fg: #135447;
-  --tone-teal-bd: #bee1d8;
-  --tone-amber-bg: #f5ebd6;
-  --tone-amber-fg: #6a450e;
-  --tone-amber-bd: #e7d4af;
-  --tone-stone-bg: #ecebe4;
-  --tone-stone-fg: #4a4942;
-  --tone-stone-bd: #dad8cd;
-  /* Priority tones (text >=6.5:1 AA, soft pastel card borders) */
-  --pri-high-bg: #fceae8;
-  --pri-high-fg: #9f1d1b;
-  --pri-high-bd: #f2b8b5;
-  --pri-high-dot: #d63b38;
-  --pri-med-bg: #fbf0d9;
-  --pri-med-fg: #7a4b0c;
-  --pri-med-bd: #edd093;
-  --pri-med-dot: #c47d12;
-  --pri-low-bg: #e9f1f6;
-  --pri-low-fg: #2b4e68;
-  --pri-low-bd: #b8d3e8;
-  --pri-low-dot: #557b97;
-  /* Activity grid intensity 0–4 */
-  --i0: #ecede6;
-  --i1: #ddf3cb;
-  --i2: #bce89a;
-  --i3: #9de06c;
-  --i4: #80e142;
-  --backdrop: rgba(22, 51, 0, 0.34);
-
   /* shadcn semantic tokens, mapped onto the brand */
   --background: var(--bg);
   --foreground: var(--green);
-  --card: var(--white);
   --card-foreground: var(--green);
-  --popover: var(--white);
+  --popover: var(--card);
   --popover-foreground: var(--green);
   --primary: var(--lime);
-  --primary-foreground: var(--green);
+  --primary-foreground: var(--on-lime);
   --secondary: var(--field);
   --secondary-foreground: var(--green);
   --muted: var(--field);
@@ -127,15 +71,21 @@
   --color-lime: var(--lime);
   --color-lime-tint: var(--lime-tint);
   --color-lime-line: var(--lime-line);
+  --color-on-lime: var(--on-lime);
   --color-green: var(--green);
   --color-green-soft: var(--green-soft);
+  --color-deep: var(--deep);
+  --color-on-deep: var(--on-deep);
   --color-hair: var(--hair);
   --color-border-strong: var(--border-strong);
   --color-field: var(--field);
   --color-chip: var(--chip);
+  --color-disabled: var(--disabled);
+  --color-thumb: var(--thumb);
   --color-ink-soft: var(--ink-soft);
   --color-muted-2: var(--muted-2);
   --color-ring-border: var(--ring-border);
+  --color-danger-solid: var(--danger-solid);
   --color-danger-tint: var(--danger-tint);
   --color-i0: var(--i0);
   --color-i1: var(--i1);
@@ -144,14 +94,14 @@
   --color-i4: var(--i4);
   --color-backdrop: var(--backdrop);
   /* Calendar event tints */
-  --color-event-sage: #e3ebd9;
-  --color-event-stone: #ecebe4;
-  --color-event-sand: #f2ead8;
-  --color-event-mist: #e1e8ea;
-  --color-event-sage-bar: #a9c28f;
-  --color-event-stone-bar: #c4c1b2;
-  --color-event-sand-bar: #d9c497;
-  --color-event-mist-bar: #a3bcc3;
+  --color-event-sage: var(--event-sage);
+  --color-event-stone: var(--event-stone);
+  --color-event-sand: var(--event-sand);
+  --color-event-mist: var(--event-mist);
+  --color-event-sage-bar: var(--event-sage-bar);
+  --color-event-stone-bar: var(--event-stone-bar);
+  --color-event-sand-bar: var(--event-sand-bar);
+  --color-event-mist-bar: var(--event-mist-bar);
 
   /* 3-tier radius utilities: rounded-field / -card / -streak / -sheet */
   --radius-sm: calc(var(--radius) * 0.65);
@@ -266,15 +216,15 @@
 }
 
 /*
- * Today card surface: a slight lime glow from the lower left, fading to the
- * upper right over faint dotted lines. The one decorative use of lime, at the
+ * Today card surface: a slight glow of the accent from the lower left, fading to the
+ * upper right over faint dotted lines. The one decorative use of it, at the
  * owner's request (docs/decisions.md).
  */
 @layer components {
   .today-card {
     background:
-      radial-gradient(130% 120% at 0% 100%, rgba(128, 225, 66, 0.24), rgba(128, 225, 66, 0.07) 45%, transparent 70%),
-      var(--green);
+      radial-gradient(130% 120% at 0% 100%, color-mix(in srgb, var(--lime) 24%, transparent), color-mix(in srgb, var(--lime) 7%, transparent) 45%, transparent 70%),
+      var(--deep);
   }
   .today-card::before {
     content: "";
