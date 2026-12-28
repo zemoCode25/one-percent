@@ -34,6 +34,12 @@ long-lived decisions and ruled-out ideas live in
   build against Neon `dev` passes for all three add lists at 390 px, form also
   at 320 px.
 
+- **Phase 13 — Staging:** asked for by the owner on 2026-12-28, on `feat/staging`,
+  not merged to `main`. The Vercel project `one-percent-staging` exists and builds
+  the `staging` branch, but **isn't live yet**: it has no database settings, so its
+  first build stopped on purpose. Waiting on the owner's three steps below. tsc,
+  eslint, 110 unit tests and a staging `next build` pass.
+
 ## Active branch & environments
 
 - **Branch:** `feat/reminders` (Phase 8B) is merged. `feat/create-exercise` (Phase 12) is merged. `feat/rest-timer` (Phase 11) is merged. `feat/bills-app` (Phase 9 app build) is merged.
@@ -44,7 +50,10 @@ long-lived decisions and ruled-out ideas live in
 - **Local (`dev`):** `.env.development.local` points `DATABASE_URL` /
   `DATABASE_URL_UNPOOLED` at Neon `dev` (migrated through
   `0008_automatic_alerts` and seeded; temporary test users removed).
-- **Vercel previews:** currently share Neon `main` and skip migrations.
+- **Staging (`staging`):** https://one-percent-staging.vercel.app · Neon `staging`
+  (to be made from `dev`). Not deployed yet.
+- **Vercel previews:** skipped on branches that have Phase 13's `vercel.json`;
+  older branches still build them against Neon `main`.
 
 ## Open blockers & notes
 
@@ -66,6 +75,14 @@ long-lived decisions and ruled-out ideas live in
 
 ## Next steps
 
+0. **Phase 13 (owner):**
+   - [ ] Neon: branch `staging` from `dev`, no expiry; give its pooled connection
+         string (the direct one is the same without `-pooler`).
+   - [ ] Upstash: the four `QSTASH_*` values, same as live.
+   - [ ] Google client: add
+         `https://one-percent-staging.vercel.app/api/auth/callback/google`.
+   - Then: set them in the staging project, push `staging`, check it.
+
 1. **Phase 8B (owner):**
    - [ ] Try the reminders in `design/prototype.html`.
    - [x] Upstash account made; all seven values are in Vercel **Production**
@@ -78,7 +95,7 @@ long-lived decisions and ruled-out ideas live in
    then confirm Phase 12 done.
 3. **Phase 10 cleanup (owner):**
    - [ ] Replace the Google client secret, which was shared in a chat (no record
-         that this was done), then update it in Vercel and
+         that this was done), then update it in Vercel (live and staging) and
          `.env.development.local`.
    - [ ] Approve removing the unused `APP_PASSWORD` from Vercel.
    - [ ] From about 2027-01-02, approve deleting Neon

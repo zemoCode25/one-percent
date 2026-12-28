@@ -552,6 +552,24 @@ Google's app verification, separate preview database.
       session, the Program editor
 - [ ] Owner's phone check
 
+### Phase 13 — Staging
+
+Asked for by the owner on 2026-12-28. Branch: `feat/staging`.
+
+- [x] Its own name on the phone, a "Staging" label, and a build that refuses the
+      live database
+- [x] Previews no longer built
+- [x] Vercel project `one-percent-staging`, building `staging`, with its own
+      sign-in secret and notification keys; only the owner can sign in
+- [ ] Neon `staging` branch from `dev`; its `DATABASE_URL` and
+      `DATABASE_URL_UNPOOLED` in the staging project (owner)
+- [ ] QStash values in the staging project (owner)
+- [ ] Google redirect URI for the staging address (owner)
+- [ ] First staging deploy, checked
+- [ ] Merge to `main` with the owner's OK
+
+**Done when:** the owner signs in to staging on their phone, next to the live app.
+
 ### Later (not scheduled)
 
 - Rename or delete an exercise
@@ -559,5 +577,4 @@ Google's app verification, separate preview database.
 - Dark theme
 - Replacing the placeholder app icon
 - Neon preview branches per Vercel preview deployment (each preview gets
-  its own database copy; then previews can run migrations safely). Today
-  every preview shares production's `main` (checked 2026-12-20)
+  its own database copy). Not needed while staging does the job; previews are off

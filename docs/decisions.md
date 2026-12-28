@@ -72,6 +72,13 @@ this before changing an established pattern. Live status lives in
 - **Production migrations run on production deploys only** (2026-12-16):
   gated on `VERCEL_ENV=production` in `scripts/predeploy.ts` because previews
   also point at `main` (confirmed 2026-12-20 by build-log host fingerprints).
+- **Staging is a second Vercel project on the same repo** (2026-12-28), with
+  `staging` as its production branch and its own Neon branch. A preview can't do
+  the job: Google needs a fixed address, and migrations, reminders and the daily
+  cron only run in production. A second repo would drift from this one.
+  Previews are no longer built, because they used the live database. The staging
+  build stops if it finds the live database's fingerprint; update
+  `LIVE_DB_FINGERPRINTS` in `scripts/predeploy.ts` if that database moves.
 - **Seed is insert-only** (2026-12-16): never overwrites targets, program or
   schedule edited in the app. Programs seed only into an empty split so
   removed exercises don't return. `--if-empty` skips when `exercises` is

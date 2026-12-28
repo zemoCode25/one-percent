@@ -43,6 +43,10 @@ against the spec rather than re-deriving intent.
 
 - **Branch per phase:** work on a feature branch off `main` (e.g.
   `feat/sessions`, `feat/progress-charts`).
+- **Staging before `main`:** merge the feature branch into `staging` and push;
+  Vercel deploys it to https://one-percent-staging.vercel.app with its own
+  database. After the owner has tried it there, merge the feature branch into
+  `main`. Never merge `staging` itself into `main`: it can hold unfinished work.
 - **Atomic commits per logical slice:** commit incrementally as each slice is
   built (e.g. data/helpers → reads & actions → UI view → integration), keeping
   every commit typecheck-clean and buildable.
@@ -70,7 +74,9 @@ that can open to more people later.
 - **shadcn/ui** for components; charts via shadcn's chart wrapper (Recharts)
 - **Serwist** for the PWA/service-worker layer (not the older next-pwa)
 - **Server Actions** for all writes
-- Deployed on **Vercel**
+- Deployed on **Vercel**: `one-percent` (live, `main`) and
+  `one-percent-staging` (`staging`). Both count as `VERCEL_ENV=production`; only
+  staging has `APP_ENV=staging` (`src/lib/app-env.ts`). Previews aren't built
 
 ## Non-negotiable decisions
 
@@ -100,9 +106,9 @@ that can open to more people later.
 - **Notifications are pushed by the server** (Phase 8B): QStash calls
   `/api/reminders/send` at the exact time, and a daily Vercel cron calls
   `/api/reminders/plan`. The item is looked up again before sending, so edits
-  and deletes never clean up a queue. Queued only in production, because
-  previews share its database. Without `NEXT_PUBLIC_VAPID_PUBLIC_KEY` the app
-  hides reminders. Bills due (9:00 the day before and on the day, until paid) and
+  and deletes never clean up a queue. Queued only where
+  `VERCEL_ENV=production` (live and staging). Without `NEXT_PUBLIC_VAPID_PUBLIC_KEY` the app
+  hides reminders. Staging queues too, with its own keys and database. Bills due (9:00 the day before and on the day, until paid) and
   Streak at risk (20:00) come by themselves; each has a switch on the account.
   `/api/push/*` exists because a service worker can't call a
   Server Action; everything else stays a Server Action.
@@ -310,7 +316,7 @@ animations. iOS safe-area padding on the tab bar.
 - `npm run build` / `npm start`: production build and server; test PWA
   behaviour (install, service worker) here, not in dev
 - `npm run build:vercel`: what Vercel runs (`vercel.json`):
-  `scripts/predeploy.ts` (production only: migrate, then seed if empty), then
+  `scripts/predeploy.ts` (live and staging: migrate, then seed if empty), then
   `next build`
 - `npx tsc --noEmit`: typecheck
 - `npm test`: unit tests (`src/**/*.test.ts`, Node's runner through `tsx`)

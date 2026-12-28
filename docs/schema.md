@@ -356,10 +356,11 @@ change it in the app or with a one-off script.
 ## Database workflow
 
 **Neon branches.** `main` is production (the Vercel deployment); `dev` is
-the laptop (`.env.development.local`). **Vercel previews also use `main`**
-(confirmed 2026-12-20: the preview build's database host fingerprints equal
-production's; the Neon integration sets one `DATABASE_URL` for Preview and
-Production). Previews are behind Vercel login, and they never migrate. A branch is an instant copy-on-write
+the laptop (`.env.development.local`); `staging` is the staging app (the
+`one-percent-staging` project), copied from `dev` so it holds nobody's real
+data. The live project's Preview setting still names `main` (the Neon
+integration sets one `DATABASE_URL` for Preview and Production), so previews are
+not built (`ignoreCommand` in `vercel.json`). A branch is an instant copy-on-write
 copy with its own connection string. Reset `dev` from `main` in the Neon
 console to test against a fresh copy of real data. Never point local tools
 at `main`, and never `vercel env pull` into `.env.development.local` (it
@@ -375,10 +376,11 @@ would overwrite the dev URLs with production's).
 6. Production is migrated by the production deploy, never by hand from the
    laptop: `vercel.json` runs `npm run build:vercel`, and
    `scripts/predeploy.ts` runs `drizzle-kit migrate` then
-   `seed --if-empty` only when `VERCEL_ENV=production`. A failure fails
-   the build, so the previous deployment stays live. Because previews share
-   `main`, a preview running new code against the old schema can error
-   until the change is merged; that is expected.
+   `seed --if-empty` only when `VERCEL_ENV=production`, which is the live
+   app and staging, each on its own database. A failure fails the build, so
+   the previous deployment stays live. Pushing to `staging` first tries the
+   migration there. If a migration changes after staging ran it, reset the
+   Neon `staging` branch from `dev`.
 
 **Rules.**
 - Never edit a migration that has been applied; fix forward with a new one.
