@@ -65,7 +65,7 @@ export function CategoryPicker({
             >
               <CategoryIcon
                 category={c}
-                className={cn(small ? "size-3.5" : "size-[15px]", active ? "text-green" : CATEGORY_ICON_COLOR[tone])}
+                className={cn(small ? "size-3.5" : "size-[15px]", active ? "text-on-lime" : CATEGORY_ICON_COLOR[tone])}
               />
               {c}
             </Chip>
@@ -78,7 +78,7 @@ export function CategoryPicker({
             onClick={() => onChange(null)}
             className={cn("inline-flex items-center gap-1.5", small ? "pr-3 pl-2.5" : "pr-3.5 pl-3")}
           >
-            <CategoryIcon category={value} className={cn(small ? "size-3.5" : "size-[15px]", "text-green")} />
+            <CategoryIcon category={value} className={cn(small ? "size-3.5" : "size-[15px]", "text-on-lime")} />
             {value}
           </Chip>
         )}
@@ -285,7 +285,7 @@ export function TaskTimeFields({
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border font-semibold transition-all active:scale-95",
         small ? "h-10 pr-3.5 pl-3 text-[14px]" : "h-11 pr-4 pl-3.5 text-[15px]",
-        on ? "border-lime bg-lime font-bold text-green" : "border-border-strong bg-card text-ink-soft",
+        on ? "border-lime bg-lime font-bold text-on-lime" : "border-border-strong bg-card text-ink-soft",
       )}
     >
       {on ? (
@@ -388,7 +388,7 @@ export function Chip({
       className={cn(
         "rounded-full border font-semibold transition-all active:scale-95",
         small ? "h-10 px-3.5 text-[14px]" : "h-11 px-4 text-[15px]",
-        on ? "border-lime bg-lime font-bold text-green" : "border-border-strong bg-card text-ink-soft",
+        on ? "border-lime bg-lime font-bold text-on-lime" : "border-border-strong bg-card text-ink-soft",
         className,
       )}
     >

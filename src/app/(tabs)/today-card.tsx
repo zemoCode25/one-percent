@@ -62,7 +62,7 @@ export function TodayCard({
           {pct ?? "–"}
           {pct !== null && <span className="ml-[3px] text-[0.46em] tracking-[-0.02em]">%</span>}
         </span>
-        <span className="mt-2 block text-[14px] font-semibold text-[#CFE3C2] tabular-nums">{summary}</span>
+        <span className="mt-2 block text-[14px] font-semibold text-on-deep tabular-nums">{summary}</span>
       </span>
 
       <span className="flex flex-col items-start gap-2">

@@ -33,7 +33,7 @@ export function SplitCard({
       <span
         aria-hidden
         className={cn(
-          "grid size-7 flex-none place-items-center rounded-full border-2 text-green",
+          "grid size-7 flex-none place-items-center rounded-full border-2 text-on-lime",
           isRest || isDone
             ? "border-lime bg-lime"
             : isLive

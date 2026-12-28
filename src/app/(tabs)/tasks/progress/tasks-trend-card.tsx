@@ -45,7 +45,7 @@ export function TasksTrendCard({ trend }: { trend: TaskTrend }) {
             className={cn(
               "rounded-full px-2.5 py-1 text-[12.5px] font-bold tabular-nums",
               trend.delta !== null && trend.delta >= 0
-                ? "bg-lime-tint text-[#2F5A12]"
+                ? "bg-lime-tint text-green-soft"
                 : "bg-chip text-muted-foreground",
             )}
           >
@@ -97,7 +97,7 @@ export function TasksTrendCard({ trend }: { trend: TaskTrend }) {
                   strokeWidth={2.5}
                   fill="url(#tasksTrendFill)"
                   dot={false}
-                  activeDot={{ r: 4.5, fill: "var(--green)", stroke: "#ffffff", strokeWidth: 2 }}
+                  activeDot={{ r: 4.5, fill: "var(--green)", stroke: "var(--card)", strokeWidth: 2 }}
                   isAnimationActive={false}
                 />
               </AreaChart>

@@ -20,7 +20,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <main className="flex flex-1 flex-col justify-between gap-8 px-gutter pt-[calc(env(safe-area-inset-top)+32px)] pb-[calc(env(safe-area-inset-bottom)+32px)]">
       <header className="my-auto">
         <div className="flex items-center gap-3">
-          <span className="grid size-12 flex-none place-items-center rounded-field bg-green text-lime">
+          <span className="grid size-12 flex-none place-items-center rounded-field bg-deep text-lime">
             <Check className="size-[26px]" strokeWidth={3} aria-hidden />
           </span>
           <h1 className="text-title">onepercent</h1>

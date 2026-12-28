@@ -49,7 +49,7 @@ export function UpNextCard({
         className={cn(
           "flex-none text-[14px] font-bold",
           state === "later" ? "text-muted-foreground" : "rounded-full px-2.5 py-1",
-          state === "now" && "bg-lime text-green",
+          state === "now" && "bg-lime text-on-lime",
           state === "overdue" && "bg-danger-tint text-destructive",
         )}
       >

@@ -180,7 +180,7 @@ export function AddTodoSheet({ today, raised = false }: { today: string; raised?
           <Button
             type="submit"
             disabled={!title.trim() || pending || (Boolean(dueDate) && taskTimeError(times) !== null)}
-            className="mt-5 h-primary w-full rounded-full text-row font-bold disabled:bg-[#ECECE7] disabled:text-muted-2 disabled:opacity-100"
+            className="mt-5 h-primary w-full rounded-full text-row font-bold disabled:bg-disabled disabled:text-muted-2 disabled:opacity-100"
           >
             {pending ? "Adding…" : "Add Task"}
           </Button>
