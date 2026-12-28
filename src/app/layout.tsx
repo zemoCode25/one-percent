@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import { SerwistProvider } from "@serwist/turbopack/react";
 import { EnvBadge } from "@/components/env-badge";
 import { OnlineRefresh } from "@/components/online-refresh";
+import { APP_NAME, APP_SHORT_NAME } from "@/lib/app-env";
 import "./globals.css";
 
 // design/DESIGN.md §3. Variable font (200–800), self-hosted by next/font;
@@ -14,13 +15,13 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  applicationName: "onepercent",
-  title: { default: "onepercent", template: "%s · onepercent" },
+  applicationName: APP_NAME,
+  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: "Todos, streaks and workouts.",
   robots: { index: false, follow: false }, // private app; also X-Robots-Tag
   appleWebApp: {
     capable: true,
-    title: "onepercent",
+    title: APP_SHORT_NAME,
     statusBarStyle: "default",
   },
   formatDetection: { telephone: false },

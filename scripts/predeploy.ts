@@ -7,6 +7,10 @@
 // unmerged schema to production. If migrations fail, the build fails and the
 // previous deployment stays live.
 //
+// Staging is a second Vercel project whose production branch is `staging`, so
+// it runs all of this too, against its own database. It has APP_ENV=staging and
+// refuses to run against the live one.
+//
 // It logs a short fingerprint of each database host (sha256, 12 hex chars;
 // never the URL) so build logs show which database a build talked to.
 import { spawnSync } from "node:child_process";
@@ -14,6 +18,9 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 
 const env = process.env.VERCEL_ENV ?? "local";
+const isStaging = process.env.APP_ENV === "staging";
+// The live database's hosts (pooled, direct), as fingerprint() prints them.
+const LIVE_DB_FINGERPRINTS = ["d1d06b8d5548", "bcd1b3df05d7"];
 
 function fingerprint(name: string): string {
   const value = process.env[name];
@@ -38,9 +45,14 @@ function run(label: string, bin: string, args: string[]): void {
 }
 
 console.log(
-  `[predeploy] VERCEL_ENV=${env} · db host fingerprints: ` +
+  `[predeploy] VERCEL_ENV=${env}${isStaging ? " (staging)" : ""} · db host fingerprints: ` +
     `DATABASE_URL=${fingerprint("DATABASE_URL")} DATABASE_URL_UNPOOLED=${fingerprint("DATABASE_URL_UNPOOLED")}`,
 );
+
+if (isStaging && ["DATABASE_URL", "DATABASE_URL_UNPOOLED"].some((name) => LIVE_DB_FINGERPRINTS.includes(fingerprint(name)))) {
+  console.error("[predeploy] staging points at the live database; refusing to continue");
+  process.exit(1);
+}
 
 if (env !== "production") {
   console.log("[predeploy] not a production build: skipping migrations and seed");

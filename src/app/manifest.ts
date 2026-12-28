@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
+import { APP_NAME, APP_SHORT_NAME } from "@/lib/app-env";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "onepercent",
-    short_name: "onepercent",
+    name: APP_NAME,
+    short_name: APP_SHORT_NAME,
     description: "Todos, streaks and workouts.",
     start_url: "/",
     scope: "/",
