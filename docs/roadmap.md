@@ -566,8 +566,8 @@ Asked for by the owner on 2026-12-28. Branch: `feat/staging`.
 - [x] QStash values in the staging project (owner)
 - [x] Google redirect URI for the staging address (owner)
 - [x] First staging deploy, checked signed out
-- [ ] Owner's phone check: sign in, log something, a reminder arrives
-- [ ] Merge to `main` with the owner's OK
+- [x] Owner's phone check (2026-12-28)
+- [x] Merge to `main` with the owner's OK
 
 **Done when:** the owner signs in to staging on their phone, next to the live app.
 
