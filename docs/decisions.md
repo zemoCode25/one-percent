@@ -228,6 +228,15 @@ this before changing an established pattern. Live status lives in
   Reading an account or a cookie on the server would make every page dynamic.
 - **No `themeColor` in Next's `viewport`:** that script owns the status bar color; two
   tags would disagree.
+- **A tab is kept in memory for 30 seconds** (`staleTimes.dynamic` in
+  `next.config.ts`): going back to it is instant. Every Server Action that writes, and
+  `router.refresh()`, clears it, so a new write must call `revalidatePath`. This is the
+  open app's memory, not the service worker's cache, which stays network-first.
+- **Better Auth reads with joins** (`src/lib/auth.ts`): one query instead of two on every
+  page. It follows the relations in `src/db/schema.ts` by name; without the account ones,
+  Google sign-in crashes. `npm run test:isolation` runs those lookups.
+- **Pages read the database in one wave:** find rows by what's known up front (status,
+  day), not by an id from an earlier answer.
 - **No `dark:` classes:** the tokens change instead. A `dark:` class beats the
   `className` a caller passes, which hid the outline of shadcn's buttons.
 - **One roadmap file (`docs/roadmap.md`):** phases are short; kept in one

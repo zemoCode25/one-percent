@@ -580,8 +580,10 @@ to the green. Branch: `feat/themes`. No migration.
 - [x] The app's screens use them, with text and dark surfaces as separate tokens
 - [x] Light / System / Dark and the color under Profile → Customization, kept on the
       phone and applied before the first paint
-- [ ] Owner's check on staging
-- [ ] Merge to `main` with the owner's OK
+- [x] Faster: one sign-in query, one wave of database requests per page, fewer trips
+      in workout actions, tabs kept in memory for 30 seconds
+- [x] Owner's check on staging
+- [x] Merge to `main` with the owner's OK
 
 **Done when:** the owner has picked a theme on their phone and it's still there after
 closing the app.

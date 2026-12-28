@@ -14,11 +14,14 @@ long-lived decisions and ruled-out ideas live in
   [docs/history.md](docs/history.md).
 - **Phase 14 — Color themes:** asked for by the owner on 2026-12-28. Green, purple,
   yellow and red, each light, dark or following the phone, under Profile →
-  Customization. On `feat/themes`, merged into `staging` for the owner to try; not in
-  `main`. No migration. Checked with the production build in Chrome: 14 screens in all
+  Customization. The owner tried it on staging, asked for the app to be made faster,
+  and OK'd the merge: **merged to `main`** (2026-12-28). No migration. Checked with the production build in Chrome: 14 screens in all
   8 themes with no low-contrast text, no flash on load, offline and sign-in pages
   themed. Not checked: the status bar on a real phone. The splash screen stays light
   (one per app, from the manifest).
+  Speed, from a laptop against Neon `dev`: Today 1.14 s → 0.60 s, Train 1.12 s →
+  0.58 s; back to a tab within 30 seconds about 10–40 ms. Awaiting the owner's
+  phone check.
 - **Phase 8B — Reminders and the workout notification:** asked for by the owner on
   2026-12-27, with bill alerts, a streak nudge and iPhone support added on
   2026-12-28; **merged to `main` and deployed** with the
@@ -43,7 +46,7 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** `feat/themes` (Phase 14) is in `staging`, waiting for the owner. `feat/staging` (Phase 13) is merged. `feat/reminders` (Phase 8B) is merged. `feat/create-exercise` (Phase 12) is merged. `feat/rest-timer` (Phase 11) is merged. `feat/bills-app` (Phase 9 app build) is merged.
+- **Branch:** `feat/themes` (Phase 14) is merged. `feat/staging` (Phase 13) is merged. `feat/reminders` (Phase 8B) is merged. `feat/create-exercise` (Phase 12) is merged. `feat/rest-timer` (Phase 11) is merged. `feat/bills-app` (Phase 9 app build) is merged.
   `feat/multi-user` (Phase 10) is merged. `feat/calendar`, `fix/calendar-review` and
   `fix/calendar-review-followup` are merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
@@ -76,8 +79,8 @@ long-lived decisions and ruled-out ideas live in
 
 ## Next steps
 
-0. **Phase 14 (owner):** try the themes on staging (Profile → Customization), then
-   OK the merge of `feat/themes` into `main`.
+0. **Phase 14 (owner):** on the live app, pick a theme, close the app and reopen it,
+   then confirm Phase 14 done.
 1. **Phase 8B (owner):**
    - [ ] Try the reminders in `design/prototype.html`.
    - [x] Upstash account made; all seven values are in Vercel **Production**
