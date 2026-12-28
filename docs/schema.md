@@ -360,7 +360,7 @@ the laptop (`.env.development.local`); `staging` is the staging app (the
 `one-percent-staging` project), copied from `dev` so it holds nobody's real
 data. The live project's Preview setting still names `main` (the Neon
 integration sets one `DATABASE_URL` for Preview and Production), so previews are
-not built (`ignoreCommand` in `vercel.json`). A branch is an instant copy-on-write
+not built (`scripts/skip-build.mjs`). A branch is an instant copy-on-write
 copy with its own connection string. Reset `dev` from `main` in the Neon
 console to test against a fresh copy of real data. Never point local tools
 at `main`, and never `vercel env pull` into `.env.development.local` (it

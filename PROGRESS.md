@@ -38,7 +38,8 @@ long-lived decisions and ruled-out ideas live in
   not merged to `main`. **Staging is live** on its own database: migrations run,
   the name and label show, signed-out calls are refused, and the build stops if
   pointed at the live database. Nobody can sign in until the owner adds the Google
-  redirect address below. Not checked: anything signed in, a real reminder.
+  redirect address below. After merging to `main`, check that the live deploy
+  really ran: it's the first one with the build-skip check. Not checked: anything signed in, a real reminder.
 
 ## Active branch & environments
 

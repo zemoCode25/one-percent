@@ -232,6 +232,9 @@ this before changing an established pattern. Live status lives in
 
 ## Ruled out / didn't work
 
+- **The build-skip check written inline in `vercel.json`**
+  (`[ "$VERCEL_ENV" != "production" ]`): Vercel cancelled two pushes to
+  `staging` without running it. `scripts/skip-build.mjs` does the same check.
 - **Notification Triggers (`showTrigger`)**, to schedule reminders without a
   server: Chrome never shipped it.
 - **`import webpush from "web-push"`:** version 4 has no default export, but its
