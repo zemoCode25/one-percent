@@ -1,7 +1,7 @@
 // Database schema. The written spec is docs/schema.md: keep the two in step.
 // Column keys are camelCase here and snake_case in Postgres (casing: 'snake_case'
 // in both the Drizzle client and drizzle.config.ts).
-import { sql } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   boolean,
@@ -118,6 +118,19 @@ export const authVerifications = pgTable(
   },
   (t) => [index("auth_verifications_identifier_idx").on(t.identifier)],
 );
+
+// Better Auth's joins (src/lib/auth.ts) follow these by name. Signing in uses the
+// account ones, so without them nobody could; `npm run test:isolation` checks it.
+export const usersRelations = relations(users, ({ many }) => ({
+  sessions: many(authSessions),
+  accounts: many(authAccounts),
+}));
+export const authSessionsRelations = relations(authSessions, ({ one }) => ({
+  user: one(users, { fields: [authSessions.userId], references: [users.id] }),
+}));
+export const authAccountsRelations = relations(authAccounts, ({ one }) => ({
+  user: one(users, { fields: [authAccounts.userId], references: [users.id] }),
+}));
 
 // ───────── Workouts ─────────
 

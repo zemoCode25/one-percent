@@ -121,7 +121,7 @@ export function TargetView({
         type="button"
         onClick={save}
         disabled={!changed || pending}
-        className="mt-[22px] h-primary w-full rounded-full text-row font-bold disabled:bg-[#ECECE7] disabled:text-[#B9BBB4] disabled:opacity-100"
+        className="mt-[22px] h-primary w-full rounded-full text-row font-bold disabled:bg-disabled disabled:text-muted-2 disabled:opacity-100"
       >
         {pending ? "Saving…" : changed ? "Save target" : "Target saved"}
       </Button>
@@ -202,7 +202,7 @@ export function Segmented<T extends string | number>({
           onClick={() => onChange(option.value)}
           className={cn(
             "h-[38px] flex-1 rounded-full text-[14px] font-semibold text-muted-foreground tabular-nums transition-colors",
-            option.value === value && "bg-lime font-bold text-green",
+            option.value === value && "bg-lime font-bold text-on-lime",
           )}
         >
           {option.label}

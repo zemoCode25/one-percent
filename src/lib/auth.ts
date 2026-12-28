@@ -46,6 +46,8 @@ function createAuth() {
     // migrate-accounts.ts); linking fills in their name and photo.
     account: { accountLinking: { updateUserInfoOnLink: true } },
     session: { expiresIn: 60 * 60 * 24 * 180 }, // 180 days: an installed PWA
+    // One query for the session and its user instead of two, on every page and action.
+    advanced: { database: { joins: true } },
     databaseHooks: {
       session: {
         create: {

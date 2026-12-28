@@ -143,8 +143,8 @@ function DrawerContent({
         )}
         {...props}
       >
-        {/* Grab handle (DESIGN.md: 44 × 5, #E2E3DD) */}
-        <div className="mx-auto mt-2.5 mb-[18px] hidden h-[5px] w-11 shrink-0 rounded-full bg-[#E2E3DD] group-data-[vaul-drawer-direction=bottom]/drawer-content:block" />
+        {/* Grab handle (DESIGN.md: 44 × 5) */}
+        <div className="mx-auto mt-2.5 mb-[18px] hidden h-[5px] w-11 shrink-0 rounded-full bg-border-strong group-data-[vaul-drawer-direction=bottom]/drawer-content:block" />
         {children}
       </DrawerPrimitive.Content>
     </DrawerPortal>

@@ -17,7 +17,7 @@ export function EnvBadge() {
       aria-label={`Environment: ${label}`}
       className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+6px)] z-[60] flex justify-center"
     >
-      <span className="rounded-full bg-green px-2.5 py-[3px] text-[10px] leading-none font-bold tracking-[0.09em] text-lime uppercase">
+      <span className="rounded-full bg-deep px-2.5 py-[3px] text-[10px] leading-none font-bold tracking-[0.09em] text-lime uppercase">
         {label}
       </span>
     </div>

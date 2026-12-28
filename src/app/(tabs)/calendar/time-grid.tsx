@@ -68,7 +68,7 @@ export function TimeGrid({
                 className="flex min-h-9 items-center justify-center gap-1.5"
               >
                 <span className="text-[12px] font-bold text-muted-foreground">{weekdayShort(day)}</span>
-                <b className={cn("rounded-full px-[7px] py-px text-[16px] font-extrabold", day === now.today && "bg-lime")}>
+                <b className={cn("rounded-full px-[7px] py-px text-[16px] font-extrabold", day === now.today && "bg-lime text-on-lime")}>
                   {dayNumber(day)}
                 </b>
               </button>
@@ -225,7 +225,7 @@ function TimedBox({ box, now, onOpen, onToggleTask }: ItemHandlers & { box: Plac
       className={cn(
         "absolute z-[2] flex overflow-hidden rounded-lg border",
         isWork
-          ? "border-green bg-green text-white"
+          ? "border-deep bg-deep text-white"
           : isTask
             ? "border-hair bg-card"
             : phase === "live"
@@ -262,7 +262,7 @@ function TimedBox({ box, now, onOpen, onToggleTask }: ItemHandlers & { box: Plac
           <span
             className={cn(
               "w-full truncate text-[11px] font-semibold",
-              isWork ? "text-[#CFE3C2]" : phase === "past" || isTask ? "text-muted-foreground" : "text-green/76",
+              isWork ? "text-on-deep" : phase === "past" || isTask ? "text-muted-foreground" : "text-green/76",
             )}
           >
             {time}

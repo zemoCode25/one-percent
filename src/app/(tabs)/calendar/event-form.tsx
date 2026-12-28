@@ -203,7 +203,7 @@ export function EventForm({
             className={cn(
               "h-11 rounded-full border px-3.5 text-[16px] font-semibold outline-none",
               date !== today && date !== addDays(today, 1)
-                ? "border-lime bg-lime text-green"
+                ? "border-lime bg-lime text-on-lime"
                 : "border-border-strong bg-card text-ink-soft",
             )}
           />
@@ -300,7 +300,7 @@ export function EventForm({
         <Button
           type="submit"
           disabled={!ready || saving}
-          className="h-primary w-full rounded-full text-row font-bold disabled:bg-[#ECECE7] disabled:text-muted-2 disabled:opacity-100"
+          className="h-primary w-full rounded-full text-row font-bold disabled:bg-disabled disabled:text-muted-2 disabled:opacity-100"
         >
           {saving ? "Saving…" : editing ? "Save changes" : isEvent ? "Add Event" : "Add Task"}
         </Button>
@@ -333,7 +333,7 @@ function Segment<T extends string>({
           onClick={() => onChange(key)}
           className={cn(
             "h-10 flex-1 rounded-full text-[14px] font-semibold text-muted-foreground transition-colors",
-            value === key && "bg-card font-bold text-green shadow-[0_1px_3px_rgba(22,51,0,.1)]",
+            value === key && "bg-thumb font-bold text-green shadow-[0_1px_3px_rgb(var(--shade)/.1)]",
           )}
         >
           {text}

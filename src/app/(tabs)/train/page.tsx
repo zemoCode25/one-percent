@@ -4,7 +4,6 @@ import { getActivity } from "@/lib/activity-reads";
 import { buildTrainingGrid, TRAIN_CARD_WEEKS } from "@/lib/grid";
 import { requireAuth } from "@/lib/session";
 import { getTrainPageData } from "@/lib/session-reads";
-import { getTrainingSetup } from "@/lib/training-reads";
 import { ActiveSessionView } from "./active-session";
 import { SettingsSheet } from "./settings-sheet";
 import { TrainGridCard } from "./train-grid-card";
@@ -20,8 +19,8 @@ export default async function TrainPage() {
   const user = await requireAuth();
   const now = new Date();
   const unit = user.weightUnit;
-  const [setup, activity] = await Promise.all([getTrainingSetup(user, now), getActivity(user, now)]);
-  const train = await getTrainPageData(user, setup);
+  const [train, activity] = await Promise.all([getTrainPageData(user, now), getActivity(user, now)]);
+  const { setup } = train;
 
   if (train.activeSession) {
     return (

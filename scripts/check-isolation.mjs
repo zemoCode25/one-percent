@@ -19,6 +19,8 @@ const stubs = {
   "server-only": "",
   "next/cache": "export const revalidatePath = () => {};",
   "@/lib/session": "export const requireAuth = async () => globalThis.__user;",
+  "next/headers": "export const cookies = async () => new Map();",
+  "better-auth/next-js": "export const nextCookies = () => ({ id: 'next-cookies' });",
 };
 const out = path.resolve("node_modules/.cache/isolation.mjs");
 mkdirSync(path.dirname(out), { recursive: true });
@@ -37,6 +39,7 @@ await build({
       export * from "./src/lib/session-reads";
       export * from "./src/lib/training-reads";
       export * as push from "${T}/push-actions";
+      export { getAuth } from "./src/lib/auth";
       export { queueReminders } from "./src/lib/reminder-plan";
       export { sendReminder, sendRestDone } from "./src/lib/reminder-send";
       export { parseTarget, setRestAlert, snoozeReminder } from "./src/lib/push-writes";
@@ -52,7 +55,7 @@ await build({
     {
       name: "stubs",
       setup(b) {
-        b.onResolve({ filter: /^(server-only|next\/cache|@\/lib\/session)$/ }, (a) => ({ path: a.path, namespace: "stub" }));
+        b.onResolve({ filter: /^(server-only|next\/cache|next\/headers|better-auth\/next-js|@\/lib\/session)$/ }, (a) => ({ path: a.path, namespace: "stub" }));
         b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: stubs[a.path] }));
       },
     },
@@ -99,7 +102,8 @@ const readAll = async (user) =>
     await app.getTrainingProgress(user),
     await app.getTaskProgress(user),
     await app.getActiveSessionSummary(user),
-    await app.getTrainPageData(user, await app.getTrainingSetup(user)),
+    await app.getTrainPageData(user),
+    await app.getTodayWorkoutStatus(user),
   ]);
 
 const taskForm = (title, extra = {}) =>
@@ -116,6 +120,20 @@ try {
     ids[u.id] = ex.map((e) => e.id);
     await sql`insert into goals (user_id, type, period, target) values (${u.id}, 'workout_sessions', 'week', 5), (${u.id}, 'todos_completed', 'week', 35)`;
   }
+  // Better Auth's own lookups when someone signs in and on every page after it.
+  const { internalAdapter: auth } = await app.getAuth().$context;
+  await sql`insert into auth_accounts (id, user_id, provider_id, account_id) values (${A.id}, ${A.id}, 'google', ${A.id})`;
+  await sql`insert into auth_sessions (id, user_id, token, expires_at) values (${A.id}, ${A.id}, ${A.id}, now() + interval '1 day')`;
+  const thrown = (e) => ({ thrown: e.message });
+  const bySession = await auth.findSession(A.id).catch(thrown);
+  check("sign-in: a session finds its user", bySession?.user?.id === A.id, JSON.stringify(bySession));
+  const byAccount = await auth.findAccountOwnerByKey({ providerId: "google", accountId: A.id }).catch(thrown);
+  check("sign-in: a Google account finds its user", byAccount?.user?.id === A.id, JSON.stringify(byAccount));
+  const byEmail = await auth.findUserByEmail(`${A.id}@example.invalid`, { includeAccounts: true }).catch(thrown);
+  check("sign-in: an email finds the user and their account", byEmail?.user?.id === A.id && byEmail.accounts.length === 1, JSON.stringify(byEmail));
+  const stranger = await auth.findUserByEmail(`${run}-c@example.invalid`, { includeAccounts: true }).catch(thrown);
+  check("sign-in: a new email finds nobody", stranger === null, JSON.stringify(stranger));
+
   const [exA, exA2] = ids[A.id];
   const [exB] = ids[B.id];
 

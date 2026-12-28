@@ -145,7 +145,7 @@ export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }
           <span
             aria-hidden
             className={cn(
-              "grid size-[26px] place-items-center rounded-full border-2 text-green transition-all duration-150 group-active:scale-90",
+              "grid size-[26px] place-items-center rounded-full border-2 text-on-lime transition-all duration-150 group-active:scale-90",
               todo.done ? "border-lime bg-lime" : todo.fixed ? "border-transparent text-muted-foreground" : "border-ring-border",
             )}
           >
@@ -291,7 +291,7 @@ export function TaskList({ todos, today }: { todos: TodayTodo[]; today: string }
             {sortOpen && (
               <div
                 role="menu"
-                className="absolute top-[calc(100%+8px)] right-0 z-30 min-w-[184px] rounded-card border border-hair bg-card p-1 shadow-[0_14px_32px_-12px_rgba(22,51,0,.22),0_2px_6px_rgba(22,51,0,.05)]"
+                className="absolute top-[calc(100%+8px)] right-0 z-30 min-w-[184px] rounded-card border border-hair bg-card p-1 shadow-[0_14px_32px_-12px_rgb(var(--shade)/.22),0_2px_6px_rgb(var(--shade)/.05)]"
               >
                 <button
                   type="button"

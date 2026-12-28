@@ -201,7 +201,7 @@ export function ProgramEditor({
       <button
         type="button"
         onClick={onAdd}
-        className="mt-3.5 flex h-[60px] w-full items-center justify-center gap-2 rounded-card border-[1.5px] border-dashed border-[#CDD1C4] text-[16px] font-bold text-[#55594F]"
+        className="mt-3.5 flex h-[60px] w-full items-center justify-center gap-2 rounded-card border-[1.5px] border-dashed border-border-strong text-[16px] font-bold text-ink-soft"
       >
         <Plus className="size-[18px]" strokeWidth={2.2} />
         Add to {SPLIT_LABEL[split]}

@@ -4,6 +4,7 @@ import { SerwistProvider } from "@serwist/turbopack/react";
 import { EnvBadge } from "@/components/env-badge";
 import { OnlineRefresh } from "@/components/online-refresh";
 import { APP_NAME, APP_SHORT_NAME } from "@/lib/app-env";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 // design/DESIGN.md §3. Variable font (200–800), self-hosted by next/font;
@@ -31,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FAFBF5",
+  // No themeColor: THEME_SCRIPT sets it, to match the chosen theme.
   // Lets content extend under the iPhone notch/home bar; pair with
   // env(safe-area-inset-*) padding when the tab bar is built.
   viewportFit: "cover",
@@ -42,7 +43,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${jakarta.variable} h-full antialiased`}
+      // THEME_SCRIPT adds data-color and data-mode before React starts.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body suppressHydrationWarning className="min-h-full flex flex-col">
         <SerwistProvider
           swUrl="/serwist/sw.js"

@@ -396,7 +396,7 @@ function TaskEditor({
           className={cn(
             "flex h-primary flex-none items-center justify-center gap-2 rounded-full font-bold transition-all",
             confirmDelete
-              ? "bg-destructive px-5 text-[16px] text-white"
+              ? "bg-danger-solid px-5 text-[16px] text-white"
               : "w-primary bg-destructive/10 text-destructive",
           )}
         >
@@ -406,7 +406,7 @@ function TaskEditor({
         <Button
           type="submit"
           disabled={!dirty || !valid || pending}
-          className="h-primary flex-1 rounded-full text-row font-bold disabled:bg-[#ECECE7] disabled:text-muted-2 disabled:opacity-100"
+          className="h-primary flex-1 rounded-full text-row font-bold disabled:bg-disabled disabled:text-muted-2 disabled:opacity-100"
         >
           {pending ? "Saving…" : dirty ? "Save changes" : "No changes"}
         </Button>

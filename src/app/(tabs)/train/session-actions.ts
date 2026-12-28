@@ -6,7 +6,7 @@
 // Every action checks the session cookie via requireAuth(), validates all
 // inputs, converts DB errors into failed results instead of throwing, and
 // updates daily_activity atomically in closeSession via db.batch.
-import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { programExercises, sessionExercises, workoutSessions, workoutSets } from "@/db/schema";
@@ -15,6 +15,7 @@ import { localDate } from "@/lib/day";
 import { requireAuth } from "@/lib/session";
 import { isSplit } from "@/lib/training";
 import { ownsExercises } from "@/lib/training-reads";
+import type { AppUser } from "@/lib/user";
 import {
   isPlanMatchingProgram,
   parseLogSetInput,
@@ -32,6 +33,16 @@ export type CloseSessionResult =
 
 const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
 
+/** Whether this is the user's own session and still going. */
+async function isRunning(user: AppUser, sessionId: number): Promise<boolean> {
+  const rows = await getDb()
+    .select({ id: workoutSessions.id })
+    .from(workoutSessions)
+    .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.id, sessionId), eq(workoutSessions.status, "active")))
+    .limit(1);
+  return rows.length > 0;
+}
+
 /**
  * Saves Today's plan (reorder, skip/restore, add for today only) into a
  * `planned` workout_sessions row + its session_exercises. If the resulting
@@ -47,21 +58,22 @@ export async function updateTodayPlan(splitInput: unknown, itemsInput: unknown):
   const db = getDb();
 
   try {
-    if (!(await ownsExercises(user, parsed.items.map((i) => i.exerciseId)))) {
-      return { ok: false, error: "That plan isn't valid." };
-    }
-    const [programRows, plannedRows] = await db.batch([
-      db
-        .select({ exerciseId: programExercises.exerciseId })
-        .from(programExercises)
-        .where(and(eq(programExercises.userId, user.id), eq(programExercises.split, parsed.split)))
-        .orderBy(asc(programExercises.position), asc(programExercises.id)),
-      db
-        .select({ id: workoutSessions.id, split: workoutSessions.split })
-        .from(workoutSessions)
-        .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.date, today), eq(workoutSessions.status, "planned")))
-        .limit(1),
+    const [owns, [programRows, plannedRows]] = await Promise.all([
+      ownsExercises(user, parsed.items.map((i) => i.exerciseId)),
+      db.batch([
+        db
+          .select({ exerciseId: programExercises.exerciseId })
+          .from(programExercises)
+          .where(and(eq(programExercises.userId, user.id), eq(programExercises.split, parsed.split)))
+          .orderBy(asc(programExercises.position), asc(programExercises.id)),
+        db
+          .select({ id: workoutSessions.id, split: workoutSessions.split })
+          .from(workoutSessions)
+          .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.date, today), eq(workoutSessions.status, "planned")))
+          .limit(1),
+      ]),
     ]);
+    if (!owns) return { ok: false, error: "That plan isn't valid." };
 
     const programIds = programRows.map((r) => r.exerciseId);
     const existing = plannedRows[0];
@@ -132,17 +144,28 @@ export async function startSession(splitInput: unknown): Promise<StartSessionRes
   const db = getDb();
 
   try {
-    const [activeRows, plannedRows] = await db.batch([
+    const [activeRows, plannedRows, programRows] = await db.batch([
       db
         .select({ id: workoutSessions.id })
         .from(workoutSessions)
         .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.status, "active")))
         .limit(1),
       db
-        .select({ id: workoutSessions.id, split: workoutSessions.split })
+        .select({
+          id: workoutSessions.id,
+          split: workoutSessions.split,
+          activeCount: sql<number>`(count(*) filter (where not ${sessionExercises.skipped}))::int`,
+        })
         .from(workoutSessions)
+        .leftJoin(sessionExercises, eq(sessionExercises.sessionId, workoutSessions.id))
         .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.date, today), eq(workoutSessions.status, "planned")))
+        .groupBy(workoutSessions.id)
         .limit(1),
+      db
+        .select({ exerciseId: programExercises.exerciseId })
+        .from(programExercises)
+        .where(and(eq(programExercises.userId, user.id), eq(programExercises.split, split)))
+        .orderBy(asc(programExercises.position), asc(programExercises.id)),
     ]);
 
     if (activeRows[0]) {
@@ -154,11 +177,7 @@ export async function startSession(splitInput: unknown): Promise<StartSessionRes
 
     const planned = plannedRows[0];
     if (planned && planned.split === split) {
-      const [{ n }] = await db
-        .select({ n: count() })
-        .from(sessionExercises)
-        .where(and(eq(sessionExercises.sessionId, planned.id), eq(sessionExercises.skipped, false)));
-      if (n === 0) {
+      if (planned.activeCount === 0) {
         return { ok: false, error: "Restore or add at least one exercise before starting." };
       }
       await db
@@ -171,35 +190,27 @@ export async function startSession(splitInput: unknown): Promise<StartSessionRes
       return { ok: true, sessionId: planned.id };
     }
 
-    const programRows = await db
-      .select({ exerciseId: programExercises.exerciseId })
-      .from(programExercises)
-      .where(and(eq(programExercises.userId, user.id), eq(programExercises.split, split)))
-      .orderBy(asc(programExercises.position), asc(programExercises.id));
-
     if (programRows.length === 0) {
       return { ok: false, error: "This split has no exercises. Add some in Settings → Program." };
     }
 
-    const [created] = await db
-      .insert(workoutSessions)
-      .values({ userId: user.id, date: today, split, status: "active", startedAt: now })
-      .returning({ id: workoutSessions.id });
-
-    try {
-      await db.insert(sessionExercises).values(
+    // One transaction: the session is never left without its exercises. currval
+    // is the id this same transaction just gave it.
+    const [[created]] = await db.batch([
+      db
+        .insert(workoutSessions)
+        .values({ userId: user.id, date: today, split, status: "active", startedAt: now })
+        .returning({ id: workoutSessions.id }),
+      db.insert(sessionExercises).values(
         programRows.map((row, position) => ({
-          sessionId: created.id,
+          sessionId: sql`currval(pg_get_serial_sequence('workout_sessions', 'id'))`,
           exerciseId: row.exerciseId,
           position,
           skipped: false,
           added: false,
         })),
-      );
-    } catch (err) {
-      await db.delete(workoutSessions).where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.id, created.id)));
-      throw err;
-    }
+      ),
+    ]);
 
     revalidatePath("/train");
     revalidatePath("/");
@@ -224,35 +235,33 @@ export async function addSessionExercise(sessionIdInput: unknown, exerciseIdInpu
   const db = getDb();
 
   try {
-    const [session] = await db
-      .select({ id: workoutSessions.id })
-      .from(workoutSessions)
-      .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.id, sessionId), eq(workoutSessions.status, "active")))
-      .limit(1);
-    if (!session) return { ok: false, error: "This session is no longer active." };
-    if (!(await ownsExercises(user, [exerciseId]))) return { ok: false, error: "Invalid exercise." };
-
-    const [existing] = await db
-      .select({ skipped: sessionExercises.skipped })
-      .from(sessionExercises)
-      .where(and(eq(sessionExercises.sessionId, sessionId), eq(sessionExercises.exerciseId, exerciseId)))
-      .limit(1);
+    const [running, owns, [existing]] = await Promise.all([
+      isRunning(user, sessionId),
+      ownsExercises(user, [exerciseId]),
+      db
+        .select({ skipped: sessionExercises.skipped })
+        .from(sessionExercises)
+        .where(and(eq(sessionExercises.sessionId, sessionId), eq(sessionExercises.exerciseId, exerciseId)))
+        .limit(1),
+    ]);
+    if (!running) return { ok: false, error: "This session is no longer active." };
+    if (!owns) return { ok: false, error: "Invalid exercise." };
     if (existing && !existing.skipped) {
       revalidatePath("/train");
       return { ok: true };
     }
 
-    const [{ nextPos }] = await db
-      .select({ nextPos: sql<number>`coalesce(max(${sessionExercises.position}), -1) + 1` })
-      .from(sessionExercises)
-      .where(eq(sessionExercises.sessionId, sessionId));
-
+    const nextPos = sql`(
+      select coalesce(max(${sessionExercises.position}), -1) + 1
+      from ${sessionExercises}
+      where ${sessionExercises.sessionId} = ${sessionId}
+    )`;
     await db
       .insert(sessionExercises)
       .values({
         sessionId,
         exerciseId,
-        position: Number(nextPos),
+        position: nextPos,
         skipped: false,
         added: true,
       })
@@ -261,7 +270,7 @@ export async function addSessionExercise(sessionIdInput: unknown, exerciseIdInpu
         set: {
           skipped: false,
           added: true,
-          position: Number(nextPos),
+          position: sql`excluded.position`,
         },
       });
   } catch (error) {
@@ -284,13 +293,9 @@ export async function logSet(input: unknown): Promise<LogSetResult> {
   const db = getDb();
 
   try {
-    const [session] = await db
-      .select({ id: workoutSessions.id })
-      .from(workoutSessions)
-      .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.id, parsed.sessionId), eq(workoutSessions.status, "active")))
-      .limit(1);
-    if (!session) return { ok: false, error: "This session is no longer active." };
-    if (!(await ownsExercises(user, [parsed.exerciseId]))) return { ok: false, error: "That set isn't valid." };
+    const [running, owns] = await Promise.all([isRunning(user, parsed.sessionId), ownsExercises(user, [parsed.exerciseId])]);
+    if (!running) return { ok: false, error: "This session is no longer active." };
+    if (!owns) return { ok: false, error: "That set isn't valid." };
 
     const [inserted] = await db
       .insert(workoutSets)
@@ -378,7 +383,11 @@ export async function closeSession(sessionIdInput: unknown): Promise<CloseSessio
 
   try {
     const [session] = await db
-      .select({ id: workoutSessions.id, date: workoutSessions.date, status: workoutSessions.status })
+      .select({
+        date: workoutSessions.date,
+        status: workoutSessions.status,
+        setCount: db.$count(workoutSets, eq(workoutSets.sessionId, sessionId)),
+      })
       .from(workoutSessions)
       .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.id, sessionId)))
       .limit(1);
@@ -392,11 +401,7 @@ export async function closeSession(sessionIdInput: unknown): Promise<CloseSessio
       return { ok: true, discarded: false, setCount: 0 };
     }
 
-    const [{ setCount }] = await db
-      .select({ setCount: count() })
-      .from(workoutSets)
-      .where(eq(workoutSets.sessionId, sessionId));
-
+    const { setCount } = session;
     if (setCount === 0) {
       await db.delete(workoutSessions).where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.id, sessionId)));
       revalidatePath("/train");

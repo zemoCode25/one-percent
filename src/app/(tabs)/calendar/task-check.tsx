@@ -26,7 +26,7 @@ export function TaskCheck({
           className={cn(
             "grid place-items-center rounded-full",
             size === "sm" ? "size-[15px]" : "size-[26px]",
-            todo.done ? "bg-lime text-green" : "text-muted-foreground",
+            todo.done ? "bg-lime text-on-lime" : "text-muted-foreground",
           )}
         >
           <Icon
@@ -49,7 +49,7 @@ export function TaskCheck({
       <span
         aria-hidden
         className={cn(
-          "grid place-items-center rounded-full text-green",
+          "grid place-items-center rounded-full text-on-lime",
           size === "sm" ? "size-[15px] border-[1.5px]" : "size-[26px] border-2",
           todo.done ? "border-lime bg-lime" : "border-ring-border bg-card",
         )}

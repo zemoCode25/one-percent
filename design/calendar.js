@@ -5,7 +5,7 @@
    can freely use app.js globals (ic, esc, uid, TODAY, SPLIT, A, toast…).
    ═══════════════════════════════════════════════════════════════ */
 const HOUR=52;                      // px per hour in the time grid
-const TINTS={sage:'#E3EBD9',stone:'#ECEBE4',sand:'#F2EAD8',mist:'#E1E8EA'};
+const TINTS={sage:'var(--event-sage)',stone:'var(--event-stone)',sand:'var(--event-sand)',mist:'var(--event-mist)'};
 const REMINDER_OPTS=[[0,'At start'],[5,'5 min'],[10,'10 min'],[30,'30 min'],[60,'1 hr'],[1440,'1 day']];
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];

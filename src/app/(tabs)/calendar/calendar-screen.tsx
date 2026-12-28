@@ -199,7 +199,7 @@ export function CalendarScreen({
             onClick={() => go({ view: v, date })}
             className={cn(
               "h-[38px] flex-1 rounded-full text-[14px] font-semibold text-muted-foreground transition-colors",
-              view === v && "bg-card font-bold text-green shadow-[0_1px_3px_rgba(22,51,0,.1)]",
+              view === v && "bg-thumb font-bold text-green shadow-[0_1px_3px_rgb(var(--shade)/.1)]",
             )}
           >
             {VIEW_LABEL[v]}
@@ -226,7 +226,7 @@ export function CalendarScreen({
                 <b
                   className={cn(
                     "grid size-9 place-items-center rounded-full text-[16px] font-bold tabular-nums",
-                    selected && "bg-green text-white",
+                    selected && "bg-deep text-white",
                   )}
                 >
                   {dayNumber(day)}

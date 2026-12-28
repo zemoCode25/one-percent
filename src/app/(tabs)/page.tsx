@@ -29,16 +29,18 @@ export default async function TodayPage() {
   const now = new Date();
   const timeZone = user.timeZone;
   const today = localDate(timeZone, now);
-  const [todos, activity, training, calendar] = await Promise.all([
+  const [todos, activity, training, calendar, workout] = await Promise.all([
     getTodayTodos(user, now),
     getActivity(user, now),
     getTrainingSetup(user, now),
     getCalendarRange(user, today, today),
+    getTodayWorkoutStatus(user, now),
   ]);
   const split = training.schedule[training.todayDow];
-  const workout = await getTodayWorkoutStatus(user, split, now);
   const { streak, activeToday } = computeStreak(activity.rows, activity.today, activity.restDaysOfWeek);
-  const exerciseCount = split ? (workout.plannedActiveCount ?? training.programs[split].length) : 0;
+  // An edited plan counts only for the split it was made for.
+  const planned = workout.planned?.split === split ? workout.planned : null;
+  const exerciseCount = split ? (planned?.activeCount ?? training.programs[split].length) : 0;
 
   return (
     <Screen

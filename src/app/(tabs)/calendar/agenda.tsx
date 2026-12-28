@@ -86,8 +86,8 @@ export function MonthView({ onPickDay, ...props }: ViewProps & { onPickDay: (dat
                   className={cn(
                     "grid size-6 place-items-center rounded-full text-[13px] font-bold tabular-nums",
                     day.slice(0, 7) !== date.slice(0, 7) && "text-muted-2",
-                    today && "bg-lime text-green",
-                    selected && "bg-green text-white",
+                    today && "bg-lime text-on-lime",
+                    selected && "bg-deep text-white",
                     selected && today && "text-lime",
                   )}
                 >
@@ -147,7 +147,7 @@ function DayAgenda({ data, date, now, onOpen, onToggleTask }: ViewProps) {
           <span
             className={cn(
               "text-[11px] font-bold tracking-[0.08em] text-muted-foreground uppercase",
-              date === now.today && "rounded-full bg-lime px-[9px] py-1 text-green",
+              date === now.today && "rounded-full bg-lime px-[9px] py-1 text-on-lime",
             )}
           >
             {near}

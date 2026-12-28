@@ -11,7 +11,8 @@ const FAILED = (
 );
 
 // One button for signing up and signing in (DESIGN.md §16). White with
-// Google's own logo rather than lime, to follow Google's branding rules.
+// Google's own logo (or dark, in dark mode) rather than the accent, to follow
+// Google's branding rules.
 export function GoogleButton({ next, error }: { next: string; error: "not-invited" | "failed" | null }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(async (prev, form) => {
     form.set("timeZone", Intl.DateTimeFormat().resolvedOptions().timeZone);

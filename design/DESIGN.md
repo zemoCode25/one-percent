@@ -43,6 +43,27 @@ the rules behind it so the build matches. It sits alongside
 | `--i0…--i4`    | `#ECEDE6 → #DDF3CB → #BCE89A → #9DE06C → #80E142` | Grid intensity 0–4 |
 | Event tints    | sage `#E3EBD9` · stone `#ECEBE4` · sand `#F2EAD8` · mist `#E1E8EA` | Calendar event fills. Kept low-saturation on purpose so they never compete with lime. List bars use deeper versions (`#A9C28F`, `#C4C1B2`, `#D9C497`, `#A3BCC3`). |
 
+### Themes
+
+Four colors (green, purple, yellow, red), each light and dark, asked for by the
+owner on 2026-12-28. The values are in [themes.css](../src/app/themes.css), which
+the app and the prototype both load; the table above is light green, the default.
+The names come from it and keep their meaning in every theme:
+
+| Token | In every theme |
+| ----- | -------------- |
+| `--lime` | The accent. Principle 2 holds: it only marks state |
+| `--on-lime` | Text and icons on the accent. Dark in both modes |
+| `--green` | Primary text, so light in dark mode. Never a background |
+| `--deep` / `--on-deep` | Solid dark surfaces (Today card, session header, selected day) and quiet text on them |
+| `--thumb` | Selected part of a neutral segmented control |
+| `--danger` / `--danger-solid` | Red text / a red fill under white text |
+
+- Dark cards are lighter than the page; hairlines still do the separating.
+- Category, priority and event colors carry meaning, so they only change between
+  light and dark, not with the color.
+- Text is at least 4.5:1 in all eight (`src/lib/theme.test.ts`).
+
 Dark backdrop for sheets: `rgba(22,51,0,.34)`, a green-tinted dim and not grey.
 
 **Contrast rule:** lime text appears only on deep green, never on white.
@@ -274,8 +295,9 @@ still shows while a session runs.
 - A pushed page like Task progress: "‹ Today" back link, title, tab bar with
   Today highlighted (owner, 2026-12-26: profile settings on their own screen).
 - Photo, name and Google email. They come from Google and aren't edited here.
-- **Goals** card (workouts and tasks per week), then a card with **Weight unit**
-  and **Theme**. Changes save on tap.
+- **Goals** card (workouts and tasks per week), then a **Customization** card with
+  **Weight unit** and **Color scheme**: Light / System / Dark, and four color
+  swatches. Changes save on tap; the color scheme stays on this phone.
 - "Sign out" at the bottom, as a plain button.
 
 ### 16 · Sign in (`/login`)

@@ -211,7 +211,7 @@ function ScheduleEditor({ schedule, todayDow }: { schedule: Schedule; todayDow: 
                     onClick={() => setDraft((d) => d.map((v, i) => (i === dow ? option : v)))}
                     className={cn(
                       "h-[38px] flex-1 rounded-full text-[14px] font-semibold text-muted-foreground transition-colors",
-                      on && "bg-lime font-bold text-green",
+                      on && "bg-lime font-bold text-on-lime",
                     )}
                   >
                     {option ? SPLIT_LABEL[option] : "Rest"}
@@ -231,7 +231,7 @@ function ScheduleEditor({ schedule, todayDow }: { schedule: Schedule; todayDow: 
         type="button"
         onClick={save}
         disabled={!changed || pending}
-        className="mt-[22px] h-primary w-full rounded-full text-row font-bold disabled:bg-[#ECECE7] disabled:text-[#B9BBB4] disabled:opacity-100"
+        className="mt-[22px] h-primary w-full rounded-full text-row font-bold disabled:bg-disabled disabled:text-muted-2 disabled:opacity-100"
       >
         {pending ? "Saving…" : changed ? "Save schedule" : "Schedule saved"}
       </Button>
