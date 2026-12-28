@@ -22,6 +22,9 @@ const nextConfig: NextConfig = {
     // Retry failed Server Actions (e.g. logSet in bad gym signal) and expose
     // useOffline() from next/offline for an "offline, will sync" status state.
     useOffline: true,
+    // Going back to a tab within 30 seconds shows it from memory instead of
+    // asking the server again. Every write and router.refresh() clears it.
+    staleTimes: { dynamic: 30 },
   },
   async redirects() {
     // The Progress tab was split into /tasks/progress and /train/progress.
