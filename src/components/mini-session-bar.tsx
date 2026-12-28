@@ -28,7 +28,7 @@ export function MiniSessionBar({
     <Link
       href="/train"
       aria-label={`Resume ${SPLIT_LABEL[session.split]} session`}
-      className="fixed inset-x-4 bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+8px)] z-30 flex h-[58px] items-center gap-2.5 rounded-full bg-green px-5 font-bold text-white"
+      className="fixed inset-x-4 bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+8px)] z-30 flex h-[58px] items-center gap-2.5 rounded-full bg-deep px-5 font-bold text-white"
     >
       <span
         aria-hidden
@@ -36,14 +36,14 @@ export function MiniSessionBar({
       />
       <span>{SPLIT_LABEL[session.split]}</span>
       {rest ? (
-        <span className="font-semibold text-[#CFE3C2] tabular-nums">
+        <span className="font-semibold text-on-deep tabular-nums">
           {rest.phase === "done" ? "Rest done" : `Rest ${formatElapsed(rest.left * 1000)}`}
         </span>
       ) : (
         <SessionTimer
           startedAt={session.startedAt}
           initialNow={initialNow}
-          className="font-semibold text-[#CFE3C2] tabular-nums"
+          className="font-semibold text-on-deep tabular-nums"
         />
       )}
       <span className="ml-auto inline-flex items-center gap-0.5 text-lime">

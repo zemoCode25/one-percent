@@ -12,7 +12,7 @@ export function Avatar({ name, image, className }: { name: string; image: string
     <span
       aria-hidden
       className={cn(
-        "grid size-11 flex-none place-items-center overflow-hidden rounded-full bg-green text-[17px] font-bold text-white",
+        "grid size-11 flex-none place-items-center overflow-hidden rounded-full bg-deep text-[17px] font-bold text-white",
         className,
       )}
     >
