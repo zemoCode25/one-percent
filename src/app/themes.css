@@ -1,0 +1,331 @@
+/*
+ * Color themes: green (the default), purple, yellow and red, each light and
+ * dark. The app sets data-color and data-mode on <html> (src/lib/theme.ts);
+ * design/prototype.html loads this file too and sets them on the phone.
+ *
+ * The names come from the green theme and mean the same in every one:
+ *   --lime     the accent: active, done, primary fill, selected
+ *   --on-lime  text and icons on the accent
+ *   --green    primary text (light in dark mode, so never a background)
+ *   --deep     solid dark surfaces, with white, --lime or --on-deep on them
+ * Contrast is checked in src/lib/theme.test.ts.
+ */
+:root,
+[data-color="green"] {
+  color-scheme: light;
+  --lime: #80e142;
+  --lime-tint: #eaf7dd;
+  --lime-line: #cfeab6;
+  --on-lime: #163300;
+  --green: #163300;
+  --green-soft: #3e5a2a;
+  --deep: #163300;
+  --on-deep: #cfe3c2;
+  --bg: #fafbf5;
+  --card: #ffffff;
+  --hair: #e6e8df;
+  --border-strong: #d5d8ce;
+  --field: #f3f4ef;
+  --chip: #f1f2ec;
+  --disabled: #ecece7;
+  --thumb: #ffffff; /* selected part of a neutral segmented control */
+  /* AA-verified ink & UI boundaries (>=4.5:1 text, >=3:1 UI) */
+  --ink-soft: #4d5147;
+  --muted-text: #666a61; /* >=4.8:1 AA on bg/card/chip/field */
+  --muted-2: #686c63; /* >=4.5:1 AA on card/chip/bg */
+  --ring-border: #8e9388; /* >=3.0:1 AA 1.4.11 UI boundary */
+  --danger: #c7000a; /* >=4.7:1 AA on 9% red tint */
+  --danger-solid: #c7000a; /* white text sits on it */
+  --danger-tint: rgba(199, 0, 10, 0.09);
+  /* Category tones (all >=7.1:1 AAA) */
+  --tone-blue-bg: #e5eef8;
+  --tone-blue-fg: #1d4b7a;
+  --tone-blue-bd: #c9dcf0;
+  --tone-plum-bg: #efe9f8;
+  --tone-plum-fg: #51337a;
+  --tone-plum-bd: #ddd0f1;
+  --tone-teal-bg: #dff0ec;
+  --tone-teal-fg: #135447;
+  --tone-teal-bd: #bee1d8;
+  --tone-amber-bg: #f5ebd6;
+  --tone-amber-fg: #6a450e;
+  --tone-amber-bd: #e7d4af;
+  --tone-stone-bg: #ecebe4;
+  --tone-stone-fg: #4a4942;
+  --tone-stone-bd: #dad8cd;
+  /* Priority tones (text >=6.5:1 AA, soft pastel card borders) */
+  --pri-high-bg: #fceae8;
+  --pri-high-fg: #9f1d1b;
+  --pri-high-bd: #f2b8b5;
+  --pri-high-dot: #d63b38;
+  --pri-med-bg: #fbf0d9;
+  --pri-med-fg: #7a4b0c;
+  --pri-med-bd: #edd093;
+  --pri-med-dot: #c47d12;
+  --pri-low-bg: #e9f1f6;
+  --pri-low-fg: #2b4e68;
+  --pri-low-bd: #b8d3e8;
+  --pri-low-dot: #557b97;
+  /* Activity grid intensity 0–4 */
+  --i0: #ecede6;
+  --i1: #ddf3cb;
+  --i2: #bce89a;
+  --i3: #9de06c;
+  --i4: #80e142;
+  /* Calendar event tints, and deeper ones for list bars */
+  --event-sage: #e3ebd9;
+  --event-sage-bar: #a9c28f;
+  --event-stone: #ecebe4;
+  --event-stone-bar: #c4c1b2;
+  --event-sand: #f2ead8;
+  --event-sand-bar: #d9c497;
+  --event-mist: #e1e8ea;
+  --event-mist-bar: #a3bcc3;
+  /* Shadows (r g b, for rgb(var(--shade) / x)) and the dim behind sheets */
+  --shade: 22 51 0;
+  --backdrop: rgba(22, 51, 0, 0.34);
+}
+
+[data-color="purple"] {
+  --lime: #b58ffe;
+  --on-lime: #2a0f54;
+  --lime-tint: #f2edfe;
+  --lime-line: #ddcffb;
+  --green: #2a0f54;
+  --green-soft: #593797;
+  --deep: #2a0f54;
+  --on-deep: #dcd1f4;
+  --bg: #faf9fe;
+  --hair: #e7e5ed;
+  --border-strong: #d7d4df;
+  --field: #f4f2f9;
+  --chip: #f1eff7;
+  --disabled: #eceaf1;
+  --ink-soft: #514d5d;
+  --muted-text: #696573;
+  --muted-2: #6a6674;
+  --ring-border: #928e9e;
+  --i0: #edebf2;
+  --i1: #e9dffe;
+  --i2: #d8c6ff;
+  --i3: #c4a9ff;
+  --i4: #b58ffe;
+  --shade: 42 15 84;
+  --backdrop: rgba(42, 15, 84, 0.34);
+}
+
+[data-color="yellow"] {
+  --lime: #fdca19;
+  --on-lime: #322401;
+  --lime-tint: #fff5cf;
+  --lime-line: #f4dd90;
+  --green: #322401;
+  --green-soft: #6b4d01;
+  --deep: #322401;
+  --on-deep: #e9daae;
+  --bg: #fcfaf6;
+  --hair: #e9e6dd;
+  --border-strong: #dad5ca;
+  --field: #f6f3ec;
+  --chip: #f4f0e9;
+  --disabled: #eeebe4;
+  --ink-soft: #564f40;
+  --muted-text: #6d6759;
+  --muted-2: #6e685b;
+  --ring-border: #979080;
+  --i0: #efece5;
+  --i1: #fdefba;
+  --i2: #ffe388;
+  --i3: #ffd75b;
+  --i4: #fdca19;
+  --shade: 50 36 1;
+  --backdrop: rgba(50, 36, 1, 0.34);
+}
+
+[data-color="red"] {
+  --lime: #fc5855;
+  --on-lime: #43060c;
+  --lime-tint: #feeceb;
+  --lime-line: #fccbca;
+  --green: #43060c;
+  --green-soft: #8d2427;
+  --deep: #43060c;
+  --on-deep: #f7cbca;
+  --bg: #fef9f8;
+  --hair: #ede4e3;
+  --border-strong: #dfd2d1;
+  --field: #f9f1f1;
+  --chip: #f7eeee;
+  --disabled: #f1e9e9;
+  --ink-soft: #5c4b4a;
+  --muted-text: #736362;
+  --muted-2: #746564;
+  --ring-border: #9e8c8b;
+  --i0: #f2eae9;
+  --i1: #ffd6d5;
+  --i2: #ffafac;
+  --i3: #fe857f;
+  --i4: #fc5855;
+  --shade: 67 6 12;
+  --backdrop: rgba(67, 6, 12, 0.34);
+}
+
+/* Dark: everything a color theme doesn't change is set here once. */
+[data-mode="dark"] {
+  color-scheme: dark;
+  --lime: #80e142;
+  --on-lime: #163300;
+  --lime-tint: #273219;
+  --lime-line: #445828;
+  --green: #ecf0e7;
+  --green-soft: #bed99d;
+  --deep: #273d13;
+  --on-deep: #cfe3c2;
+  --bg: #0d100a;
+  --card: #171b13;
+  --hair: #2b3026;
+  --border-strong: #444a3e;
+  --field: #22261d;
+  --chip: #262b20;
+  --disabled: #272a23;
+  --thumb: #3b4135;
+  --ink-soft: #c7cdc1;
+  --muted-text: #a2a99c;
+  --muted-2: #9ba194;
+  --ring-border: #707768;
+  --i0: #282c23;
+  --i1: #2c451a;
+  --i2: #437224;
+  --i3: #63a732;
+  --i4: #80e142;
+  --danger: #ff9086;
+  --danger-solid: #c4262a;
+  --danger-tint: rgba(255, 110, 100, 0.16);
+  --tone-blue-bg: #1d3145;
+  --tone-blue-fg: #acd2fb;
+  --tone-blue-bd: #365270;
+  --tone-plum-bg: #322a42;
+  --tone-plum-fg: #d4c4f6;
+  --tone-plum-bd: #55486c;
+  --tone-teal-bg: #103630;
+  --tone-teal-fg: #9bddcf;
+  --tone-teal-bd: #245b51;
+  --tone-amber-bg: #3c2c13;
+  --tone-amber-fg: #e7c99a;
+  --tone-amber-bd: #624c28;
+  --tone-stone-bg: #31302c;
+  --tone-stone-fg: #d0cec5;
+  --tone-stone-bd: #51504a;
+  --pri-high-bg: #4b201e;
+  --pri-high-fg: #febab4;
+  --pri-high-bd: #7b3e3a;
+  --pri-high-dot: #f17871;
+  --pri-med-bg: #3c2c13;
+  --pri-med-fg: #edc793;
+  --pri-med-bd: #6e4b10;
+  --pri-med-dot: #d6920a;
+  --pri-low-bg: #163342;
+  --pri-low-fg: #9ad7fb;
+  --pri-low-bd: #36576a;
+  --pri-low-dot: #76a9c7;
+  --event-sage: #343d29;
+  --event-sage-bar: #879a70;
+  --event-stone: #3b3933;
+  --event-stone-bar: #959286;
+  --event-sand: #423824;
+  --event-sand-bar: #a68f66;
+  --event-mist: #283d42;
+  --event-mist-bar: #6e9ba6;
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --shade: 0 0 0;
+}
+
+[data-mode="dark"][data-color="purple"] {
+  --lime: #b58ffe;
+  --on-lime: #2a0f54;
+  --lime-tint: #32254c;
+  --lime-line: #57427f;
+  --green: #efedf7;
+  --green-soft: #d4c2ff;
+  --deep: #3c2866;
+  --on-deep: #dcd1f4;
+  --bg: #100e14;
+  --card: #1a181f;
+  --hair: #2f2c36;
+  --border-strong: #494552;
+  --field: #25232c;
+  --chip: #2a2732;
+  --disabled: #2a272f;
+  --thumb: #403c49;
+  --ink-soft: #ccc8d5;
+  --muted-text: #a7a4b1;
+  --muted-2: #a09caa;
+  --ring-border: #767281;
+  --i0: #2b2831;
+  --i1: #432f6b;
+  --i2: #6748a2;
+  --i3: #8d67d2;
+  --i4: #b58ffe;
+  --shade: 0 0 0;
+  --backdrop: rgba(0, 0, 0, 0.6);
+}
+
+[data-mode="dark"][data-color="yellow"] {
+  --lime: #fdca19;
+  --on-lime: #322401;
+  --lime-tint: #372c11;
+  --lime-line: #614d17;
+  --green: #f2eee4;
+  --green-soft: #ecca76;
+  --deep: #453409;
+  --on-deep: #e9daae;
+  --bg: #110f09;
+  --card: #1c1911;
+  --hair: #322d24;
+  --border-strong: #4d473a;
+  --field: #28241b;
+  --chip: #2d281e;
+  --disabled: #2c2921;
+  --thumb: #443f32;
+  --ink-soft: #cfcabe;
+  --muted-text: #aba698;
+  --muted-2: #a49e91;
+  --ring-border: #7a7465;
+  --i0: #2d2a21;
+  --i1: #503d09;
+  --i2: #826404;
+  --i3: #be9505;
+  --i4: #fdca19;
+  --shade: 0 0 0;
+  --backdrop: rgba(0, 0, 0, 0.6);
+}
+
+[data-mode="dark"][data-color="red"] {
+  --lime: #fc5855;
+  --on-lime: #43060c;
+  --lime-tint: #422423;
+  --lime-line: #743e3d;
+  --green: #f8ebea;
+  --green-soft: #ffb9b6;
+  --deep: #4f1518;
+  --on-deep: #f7cbca;
+  --bg: #140d0d;
+  --card: #201716;
+  --hair: #362a2a;
+  --border-strong: #534342;
+  --field: #2d2121;
+  --chip: #322524;
+  --disabled: #302626;
+  --thumb: #4a3a39;
+  --ink-soft: #d6c6c5;
+  --muted-text: #b3a2a0;
+  --muted-2: #ab9a99;
+  --ring-border: #826f6e;
+  --i0: #322726;
+  --i1: #632222;
+  --i2: #972e2f;
+  --i3: #ca403f;
+  --i4: #fc5855;
+  --shade: 0 0 0;
+  --backdrop: rgba(0, 0, 0, 0.6);
+}

@@ -571,11 +571,25 @@ Asked for by the owner on 2026-12-28. Branch: `feat/staging`.
 
 **Done when:** the owner signs in to staging on their phone, next to the live app.
 
+### Phase 14 — Color themes
+
+Asked for by the owner on 2026-12-28: light and dark, in purple, yellow and red next
+to the green. Branch: `feat/themes`. No migration.
+
+- [x] Shared colors in `src/app/themes.css`, tried out in the prototype
+- [ ] The app's screens use them, with text and dark surfaces as separate tokens
+- [ ] Light / System / Dark and the color under Profile → Customization, kept on the
+      phone and applied before the first paint
+- [ ] Owner's check on staging
+- [ ] Merge to `main` with the owner's OK
+
+**Done when:** the owner has picked a theme on their phone and it's still there after
+closing the app.
+
 ### Later (not scheduled)
 
 - Rename or delete an exercise
 
-- Dark theme
 - Replacing the placeholder app icon
 - Neon preview branches per Vercel preview deployment (each preview gets
   its own database copy). Not needed while staging does the job; previews are off

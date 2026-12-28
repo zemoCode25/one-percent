@@ -17,6 +17,7 @@
       href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap"
       rel="stylesheet"
     />
+    <link rel="stylesheet" href="../src/app/themes.css" />
     <link rel="stylesheet" href="app.css" />
     <style>
       body {
@@ -421,6 +422,12 @@
           <button class="nav-b" data-go="profile">
             <span class="n">17</span>Profile<span class="sub">photo on Today</span>
           </button>
+          <button class="nav-b" data-go="nextTheme">
+            <span class="n">17</span>Next theme<span class="sub js-theme"></span>
+          </button>
+          <button class="sw-row" data-toggle="dark">
+            Dark mode<span class="sw-t js-dark"></span>
+          </button>
           <button class="sw-row" data-toggle="noPhoto">
             No Google photo<span class="sw-t js-nophoto"></span>
           </button>
@@ -660,6 +667,8 @@
         set(".js-lb", s.unit === "lb");
         set(".js-newuser", !!s.newUser);
         set(".js-nophoto", !!s.noPhoto);
+        set(".js-dark", isDark(s));
+        document.querySelector(".js-theme").textContent = themeColor(s);
         set(".js-remui", !!s.remUI);
         set(".js-calmini", !!s.session);
         set(".js-calempty", !!s.eventsKept);
@@ -721,6 +730,10 @@
         },
         profile(s) {
           A.go(inst, "profile");
+        },
+        // The same screen in the next color.
+        nextTheme(s) {
+          s.color = THEME_COLORS[(THEME_COLORS.indexOf(themeColor(s)) + 1) % THEME_COLORS.length];
         },
         trainProgress(s) {
           A.go(inst, "trainProgress");
@@ -849,6 +862,7 @@
             A.newUser(inst, !s.newUser);
             A.tab(inst, "train");
           }
+          if (k === "dark") s.theme = isDark(s) ? "light" : "dark";
           if (k === "noPhoto") s.noPhoto = !s.noPhoto;
           if (k === "remUI") s.remUI = !s.remUI;
           if (k === "saveFails") inst.saveFails = !inst.saveFails;

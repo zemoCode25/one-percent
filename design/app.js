@@ -28,7 +28,7 @@ const P={
   target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
   moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
   trending:'<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
-  sliders:'<line x1="4" x2="20" y1="7" y2="7"/><circle cx="9" cy="7" r="2" fill="#fff"/><line x1="4" x2="20" y1="17" y2="17"/><circle cx="15" cy="17" r="2" fill="#fff"/>',
+  sliders:'<line x1="4" x2="20" y1="7" y2="7"/><circle cx="9" cy="7" r="2" fill="var(--card)"/><line x1="4" x2="20" y1="17" y2="17"/><circle cx="15" cy="17" r="2" fill="var(--card)"/>',
   zap:'<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
   briefcase:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/>',
@@ -202,7 +202,7 @@ function initState(key){
     taskSort:'priority',
     sessionDone:!!c.sessionDone,
     session:c.session?c.session():null,
-    unit:'kg',theme:'light',
+    unit:'kg',theme:'light',color:'green',
     goals:{workouts:5,tasks:35},
     progEx:'pec-dec',
     lastDuration:42,
@@ -491,7 +491,7 @@ function tasksTrendCard(){
       <div class="stat"><b>84%</b><span class="delta">+9 pts</span></div>
       <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin-top:12px;overflow:visible">
         <path d="${area}" fill="var(--lime-tint)"/><path d="${line}" fill="none" stroke="var(--lime)" stroke-width="2.6" stroke-linecap="round"/>
-        <circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="4.5" fill="var(--green)" stroke="#fff" stroke-width="2"/>
+        <circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="4.5" fill="var(--green)" stroke="var(--card)" stroke-width="2"/>
       </svg>
       <div class="axis"><span>8 Aug</span><span>22 Aug</span><span>6 Sep</span></div>
     </div>`;
@@ -513,7 +513,7 @@ function progressionCard(s){
       <svg viewBox="0 0 ${W} 120" width="100%" style="display:block;margin-top:8px;overflow:visible">
         ${[20,65,110].map(y=>`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--hair)" stroke-dasharray="3 4"/>`).join('')}
         <path d="${smooth(pp)}" fill="none" stroke="var(--lime)" stroke-width="2.6" stroke-linecap="round"/>
-        ${pp.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i===9?5:3}" fill="${i===9?'var(--green)':'#fff'}" stroke="${i===9?'#fff':'var(--lime)'}" stroke-width="2"/>`).join('')}
+        ${pp.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i===9?5:3}" fill="${i===9?'var(--green)':'var(--card)'}" stroke="${i===9?'var(--card)':'var(--lime)'}" stroke-width="2"/>`).join('')}
       </svg>
       <div class="axis"><span>10 wks</span><span>Now</span></div>
     </div>`;
@@ -575,6 +575,11 @@ function loginScreen(inst){
 const PHOTO='<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#CFE3D4"/><path d="M6 48c1-10 8-15 18-15s17 5 18 15z" fill="#3E6B52"/><path d="M20 28h8v7a4 4 0 0 1-8 0z" fill="#D9A47E"/><circle cx="24" cy="21" r="9" fill="#E8B892"/><path d="M14 21c-1-9 4-13 10-13s11 4 10 13c-2-1-3-4-4-6-4 2-9 2-12 1-1 2-2 4-4 5z" fill="#3B2A20"/></svg>'; // sample
 const avatar=(s,big)=>`<span class="av${big?' big':''}" aria-hidden="true">${s.noPhoto?esc(ME.name[0]):PHOTO}</span>`;
 // Profile: opened from the photo on Today. Everything about the person; the gear on Train keeps schedule and program.
+const cap=x=>x[0].toUpperCase()+x.slice(1);
+const THEME_COLORS=['green','purple','yellow','red'];
+const themeColor=s=>s.color||'green';      // states saved before colors existed
+const DARK=matchMedia('(prefers-color-scheme: dark)');
+const isDark=s=>s.theme==='dark'||(s.theme==='system'&&DARK.matches);
 function profileScreen(inst){
   const s=inst.state;
   return `<div class="pad" style="padding-top:6px">
@@ -587,8 +592,10 @@ function profileScreen(inst){
         </div>
     </div>
     <div class="card pcard prof">
-        <div><div class="pref-l"><b>Weight unit</b><span>Stored in kg</span></div><div class="seg sm">${['kg','lb'].map(u=>`<button class="${s.unit===u?'on':''}" data-a="unit" data-x="${u}">${u}</button>`).join('')}</div></div>
-        <div><div class="pref-l"><b>Theme</b></div><div class="seg sm">${['light','system','dark'].map(t=>`<button class="${s.theme===t?'on':''}" data-a="theme" data-x="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div></div>
+        <div class="pref-l pref-h"><b>Customization</b></div>
+        <div><div class="pref-l sub"><b>Weight unit</b><span>Stored in kg</span></div><div class="seg sm">${['kg','lb'].map(u=>`<button class="${s.unit===u?'on':''}" data-a="unit" data-x="${u}">${u}</button>`).join('')}</div></div>
+        <div><div class="pref-l sub"><b>Color scheme</b><span>On this phone</span></div><div class="seg sm">${['light','system','dark'].map(t=>`<button class="${s.theme===t?'on':''}" data-a="theme" data-x="${t}">${cap(t)}</button>`).join('')}</div>
+          <div class="th-colors">${THEME_COLORS.map(c=>`<button class="th-c ${themeColor(s)===c?'on':''}" data-a="color" data-x="${c}"><i data-color="${c}"></i>${cap(c)}</button>`).join('')}</div></div>
     </div>
     ${remOn(s)?`<div class="card pcard prof">${notifPrefsHTML(s)}</div>`:''}
     <button class="btn ghost block prof-out" data-a="signOut">Sign out</button>
@@ -778,6 +785,7 @@ function tabbar(s){
 const INST=[];
 function render(inst){
   const s=inst.state, el=inst.el;
+  el.dataset.color=themeColor(s); el.dataset.mode=isDark(s)?'dark':'light';
   const sc=el.querySelector('.scroll'), sh=el.querySelector('.sheet'), gw=el.querySelector('.js-grid'), cb=el.querySelector('.js-calbody');
   const keep={sc:sc&&inst.keepScroll?sc.scrollTop:0, sh:sh&&s.overlay&&!inst.anim?sh.scrollTop:0, gw:gw?gw.scrollLeft:null, cb:cb?cb.scrollTop:0};
   const inSession=s.screen==='train'&&s.session;
@@ -985,6 +993,7 @@ const A={
   saveSched(i){const s=i.state;s.schedule=[...s.draft];s.overlay=null;toast(i,'Schedule saved','upsertSchedule() → workout_schedule (7 rows)')},
   unit(i,x){i.state.unit=x;toast(i,`Showing weights in ${x}`,'settings.unit (kg stays canonical)')},
   theme(i,x){i.state.theme=x},
+  color(i,x){i.state.color=x},
   goal(i,x,d){const g=i.state.goals;g[x]=Math.max(1,g[x]+ +d);},
   cat(i,x){
     const n=i.state.nt;n.cat=x;if(CAT_ICON[x])n.icon=CAT_ICON[x];
@@ -1193,6 +1202,7 @@ function mount(el){
   render(inst);
 }
 document.querySelectorAll('[data-frame]').forEach(mount);
+DARK.addEventListener('change',()=>INST.forEach(render));
 document.querySelectorAll('[data-reset]').forEach(b=>b.addEventListener('click',()=>{
   const inst=INST.find(i=>i.key===b.dataset.reset); inst.state=initState(inst.key); inst.keepScroll=false; inst.toast=null; inst.notif=null; inst.calAnchor=true;
   if(FRAMES[inst.key].boot) FRAMES[inst.key].boot(inst);
