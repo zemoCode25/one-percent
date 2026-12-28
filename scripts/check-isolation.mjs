@@ -102,7 +102,8 @@ const readAll = async (user) =>
     await app.getTrainingProgress(user),
     await app.getTaskProgress(user),
     await app.getActiveSessionSummary(user),
-    await app.getTrainPageData(user, await app.getTrainingSetup(user)),
+    await app.getTrainPageData(user),
+    await app.getTodayWorkoutStatus(user),
   ]);
 
 const taskForm = (title, extra = {}) =>
