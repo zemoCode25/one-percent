@@ -561,11 +561,12 @@ Asked for by the owner on 2026-12-28. Branch: `feat/staging`.
 - [x] Previews no longer built
 - [x] Vercel project `one-percent-staging`, building `staging`, with its own
       sign-in secret and notification keys; only the owner can sign in
-- [ ] Neon `staging` branch from `dev`; its `DATABASE_URL` and
+- [x] Neon `staging` branch from `dev`; its `DATABASE_URL` and
       `DATABASE_URL_UNPOOLED` in the staging project (owner)
-- [ ] QStash values in the staging project (owner)
+- [x] QStash values in the staging project (owner)
 - [ ] Google redirect URI for the staging address (owner)
-- [ ] First staging deploy, checked
+- [x] First staging deploy, checked signed out
+- [ ] Owner's phone check: sign in, log something, a reminder arrives
 - [ ] Merge to `main` with the owner's OK
 
 **Done when:** the owner signs in to staging on their phone, next to the live app.

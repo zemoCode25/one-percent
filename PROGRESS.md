@@ -35,10 +35,10 @@ long-lived decisions and ruled-out ideas live in
   at 320 px.
 
 - **Phase 13 — Staging:** asked for by the owner on 2026-12-28, on `feat/staging`,
-  not merged to `main`. The Vercel project `one-percent-staging` exists and builds
-  the `staging` branch, but **isn't live yet**: it has no database settings, so its
-  first build stopped on purpose. Waiting on the owner's three steps below. tsc,
-  eslint, 110 unit tests and a staging `next build` pass.
+  not merged to `main`. **Staging is live** on its own database: migrations run,
+  the name and label show, signed-out calls are refused, and the build stops if
+  pointed at the live database. Nobody can sign in until the owner adds the Google
+  redirect address below. Not checked: anything signed in, a real reminder.
 
 ## Active branch & environments
 
@@ -51,7 +51,7 @@ long-lived decisions and ruled-out ideas live in
   `DATABASE_URL_UNPOOLED` at Neon `dev` (migrated through
   `0008_automatic_alerts` and seeded; temporary test users removed).
 - **Staging (`staging`):** https://one-percent-staging.vercel.app · Neon `staging`
-  (to be made from `dev`). Not deployed yet.
+  (made from `dev`, migrated through `0008_automatic_alerts`).
 - **Vercel previews:** skipped on branches that have Phase 13's `vercel.json`;
   older branches still build them against Neon `main`.
 
@@ -76,13 +76,10 @@ long-lived decisions and ruled-out ideas live in
 ## Next steps
 
 0. **Phase 13 (owner):**
-   - [ ] Neon: branch `staging` from `dev`, no expiry; give its pooled connection
-         string (the direct one is the same without `-pooler`).
-   - [ ] Upstash: the four `QSTASH_*` values, same as live.
+   - [x] Neon `staging` branch and QStash values (2026-12-28).
    - [ ] Google client: add
          `https://one-percent-staging.vercel.app/api/auth/callback/google`.
-   - Then: set them in the staging project, push `staging`, check it.
-
+   - [ ] Sign in to staging on the phone and try it, then OK the merge to `main`.
 1. **Phase 8B (owner):**
    - [ ] Try the reminders in `design/prototype.html`.
    - [x] Upstash account made; all seven values are in Vercel **Production**
