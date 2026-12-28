@@ -8,7 +8,7 @@ long-lived decisions and ruled-out ideas live in
 
 ## Current status
 
-- **Phases done & confirmed by the owner:** Phases 0 to 7, 8A, 9, 10 and 11,
+- **Phases done & confirmed by the owner:** Phases 0 to 7, 8A, 9, 10, 11 and 13,
   the edit-task follow-up and Design v2. Hashes and dates are in
   [docs/roadmap.md](docs/roadmap.md), details in
   [docs/history.md](docs/history.md).
@@ -34,16 +34,9 @@ long-lived decisions and ruled-out ideas live in
   build against Neon `dev` passes for all three add lists at 390 px, form also
   at 320 px.
 
-- **Phase 13 — Staging:** asked for by the owner on 2026-12-28, on `feat/staging`,
-  not merged to `main`. **Staging is live** on its own database: migrations run,
-  the name and label show, signed-out calls are refused, and the build stops if
-  pointed at the live database. Google accepts its sign-in address (the owner added the
-  redirect address). After merging to `main`, check that the live deploy
-  really ran: it's the first one with the build-skip check. Not checked: anything signed in, a real reminder.
-
 ## Active branch & environments
 
-- **Branch:** `feat/reminders` (Phase 8B) is merged. `feat/create-exercise` (Phase 12) is merged. `feat/rest-timer` (Phase 11) is merged. `feat/bills-app` (Phase 9 app build) is merged.
+- **Branch:** `feat/staging` (Phase 13) is merged. `feat/reminders` (Phase 8B) is merged. `feat/create-exercise` (Phase 12) is merged. `feat/rest-timer` (Phase 11) is merged. `feat/bills-app` (Phase 9 app build) is merged.
   `feat/multi-user` (Phase 10) is merged. `feat/calendar`, `fix/calendar-review` and
   `fix/calendar-review-followup` are merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
@@ -53,8 +46,8 @@ long-lived decisions and ruled-out ideas live in
   `0008_automatic_alerts` and seeded; temporary test users removed).
 - **Staging (`staging`):** https://one-percent-staging.vercel.app · Neon `staging`
   (made from `dev`, migrated through `0008_automatic_alerts`).
-- **Vercel previews:** skipped on branches that have Phase 13's `vercel.json`;
-  older branches still build them against Neon `main`.
+- **Vercel previews:** not built (`scripts/skip-build.mjs`). Branches from before
+  Phase 13 still build them, against Neon `main`.
 
 ## Open blockers & notes
 
@@ -76,11 +69,6 @@ long-lived decisions and ruled-out ideas live in
 
 ## Next steps
 
-0. **Phase 13 (owner):**
-   - [x] Neon `staging` branch and QStash values (2026-12-28).
-   - [x] Google client: added (Google accepts it, 2026-12-28)
-         `https://one-percent-staging.vercel.app/api/auth/callback/google`.
-   - [ ] Sign in to staging on the phone and try it, then OK the merge to `main`.
 1. **Phase 8B (owner):**
    - [ ] Try the reminders in `design/prototype.html`.
    - [x] Upstash account made; all seven values are in Vercel **Production**

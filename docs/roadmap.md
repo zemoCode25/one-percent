@@ -552,7 +552,7 @@ Google's app verification, separate preview database.
       session, the Program editor
 - [ ] Owner's phone check
 
-### Phase 13 — Staging
+### Phase 13 — Staging ✅ done (`a62ca96`, confirmed 2026-12-28 on the owner's phone)
 
 Asked for by the owner on 2026-12-28. Branch: `feat/staging`.
 

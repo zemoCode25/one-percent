@@ -278,3 +278,17 @@ applied migration + seed cleanly.
 Next.js 16.5.1 scaffold (`516ff91`, `be4b7f8`), bare-bones Serwist PWA
 (`9a73040`), upper/lower gym seed + prototype (`570f0c6`), 9-table schema spec
 (`c604584`), starter SVGs removed (`Q9`), context docs created (`dcd5993`).
+
+## Phase 13 — Staging (2026-12-28)
+
+Work on `feat/staging`, merged at `a62ca96`.
+
+- Second Vercel project `one-percent-staging` on the same repo, building
+  `staging`, with its own Neon branch (from `dev`), sign-in secret and
+  notification keys. It shares the Google client and the Upstash account.
+- `APP_ENV=staging` gives it the name "Staging" and a label; its build refuses the
+  live database (tested with a made-up host).
+- Previews are no longer built. The first version of that check, inline in
+  `vercel.json`, made Vercel cancel pushes to `staging`; as a script it works.
+- Checked: 110 unit tests, tsc, eslint, `next build`, both deployed sites signed
+  out, and the owner's phone for the rest.
