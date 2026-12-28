@@ -83,7 +83,7 @@ export function ExerciseProgressionCard({ progression }: { progression: Progress
                     className={cn(
                       "rounded-full px-2.5 py-0.5 text-[12.5px] font-bold tabular-nums",
                       series.delta > 0
-                        ? "bg-lime-tint text-[#2F5A12]"
+                        ? "bg-lime-tint text-green-soft"
                         : "bg-chip text-muted-foreground",
                     )}
                   >
@@ -153,13 +153,13 @@ export function ExerciseProgressionCard({ progression }: { progression: Progress
                             cx={props.cx}
                             cy={props.cy}
                             r={isLast ? 5 : 3.5}
-                            fill={isLast ? "var(--green)" : "#ffffff"}
-                            stroke={isLast ? "#ffffff" : "var(--lime)"}
+                            fill={isLast ? "var(--green)" : "var(--card)"}
+                            stroke={isLast ? "var(--card)" : "var(--lime)"}
                             strokeWidth={2}
                           />
                         );
                       }}
-                      activeDot={{ r: 5.5, fill: "var(--green)", stroke: "#ffffff", strokeWidth: 2 }}
+                      activeDot={{ r: 5.5, fill: "var(--green)", stroke: "var(--card)", strokeWidth: 2 }}
                       isAnimationActive={false}
                     />
                   </LineChart>

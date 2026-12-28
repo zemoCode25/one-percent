@@ -243,7 +243,7 @@ export function TrainIdle({
             type="button"
             disabled={starting || activeCount === 0}
             onClick={() => handleStart(scheduledSplit)}
-            className="mt-5 h-primary w-full rounded-full text-row font-bold disabled:bg-[#ECECE7] disabled:text-muted-2 disabled:opacity-100"
+            className="mt-5 h-primary w-full rounded-full text-row font-bold disabled:bg-disabled disabled:text-muted-2 disabled:opacity-100"
           >
             <Play className="size-[17px] fill-current" aria-hidden />
             {starting ? "Starting…" : "Start Session"}
@@ -392,7 +392,7 @@ export function TrainIdle({
                   className={cn(
                     "grid h-10 place-items-center rounded-[12px] border text-[11px] font-bold",
                     day.isToday
-                      ? "border-green bg-green text-lime"
+                      ? "border-deep bg-deep text-lime"
                       : day.done
                         ? "border-lime-line bg-lime-tint text-green"
                         : missed

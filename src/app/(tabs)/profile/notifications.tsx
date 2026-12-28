@@ -144,7 +144,7 @@ function PhoneSettings({ onTest, busy, children }: { onTest: () => void; busy: b
             }}
             className={cn(
               "h-[38px] flex-1 rounded-full text-[14px] font-semibold text-muted-foreground transition-colors",
-              reminder === m && "bg-lime font-bold text-green",
+              reminder === m && "bg-lime font-bold text-on-lime",
             )}
           >
             {m === null ? "None" : `${m} min`}

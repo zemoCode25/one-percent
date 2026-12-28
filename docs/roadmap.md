@@ -577,7 +577,7 @@ Asked for by the owner on 2026-12-28: light and dark, in purple, yellow and red 
 to the green. Branch: `feat/themes`. No migration.
 
 - [x] Shared colors in `src/app/themes.css`, tried out in the prototype
-- [ ] The app's screens use them, with text and dark surfaces as separate tokens
+- [x] The app's screens use them, with text and dark surfaces as separate tokens
 - [ ] Light / System / Dark and the color under Profile → Customization, kept on the
       phone and applied before the first paint
 - [ ] Owner's check on staging

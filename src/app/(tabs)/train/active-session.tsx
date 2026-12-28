@@ -381,7 +381,7 @@ export function ActiveSessionView({
   return (
     <main className="flex flex-1 flex-col">
       {/* Deep-green active session header */}
-      <header className="rounded-b-sheet bg-green px-gutter pt-[calc(env(safe-area-inset-top)+12px)] pb-5 text-white">
+      <header className="rounded-b-sheet bg-deep px-gutter pt-[calc(env(safe-area-inset-top)+12px)] pb-5 text-white">
         <div className="flex items-center justify-between gap-2">
           <Link
             href="/"
@@ -421,7 +421,7 @@ export function ActiveSessionView({
         </div>
 
         <h1 className="mt-4 text-session text-white">{SPLIT_LABEL[session.split]}</h1>
-        <p className="mt-1.5 text-[15px] font-medium text-[#CFE3C2] tabular-nums">
+        <p className="mt-1.5 text-[15px] font-medium text-on-deep tabular-nums">
           {items.length} {items.length === 1 ? "exercise" : "exercises"}
           {totalLogged > 0 ? ` · ${totalLogged} ${totalLogged === 1 ? "set" : "sets"}` : ""}
         </p>
@@ -483,7 +483,7 @@ export function ActiveSessionView({
                       {doneEx && (
                         <span
                           aria-hidden
-                          className="grid size-5 flex-none place-items-center rounded-full bg-lime text-green"
+                          className="grid size-5 flex-none place-items-center rounded-full bg-lime text-on-lime"
                         >
                           <Check className="size-3" strokeWidth={3} />
                         </span>
@@ -722,7 +722,7 @@ export function ActiveSessionView({
                         type="button"
                         disabled={exSets.length === 0}
                         onClick={() => handleRepeatLast(ex)}
-                        className="h-logger rounded-full border border-lime-line bg-lime-tint px-3 text-[16px] font-bold text-green hover:bg-lime-tint/80 disabled:border-transparent disabled:bg-[#ECECE7] disabled:text-muted-2 disabled:opacity-100"
+                        className="h-logger rounded-full border border-lime-line bg-lime-tint px-3 text-[16px] font-bold text-green hover:bg-lime-tint/80 disabled:border-transparent disabled:bg-disabled disabled:text-muted-2 disabled:opacity-100"
                       >
                         <Repeat className="size-[17px]" strokeWidth={2} aria-hidden />
                         Repeat
@@ -730,7 +730,7 @@ export function ActiveSessionView({
                       <Button
                         type="button"
                         onClick={() => handleLogDraft(ex)}
-                        className="h-logger rounded-full bg-lime px-3 text-[16px] font-bold text-green hover:bg-lime/90"
+                        className="h-logger rounded-full bg-lime px-3 text-[16px] font-bold text-on-lime hover:bg-lime/90"
                       >
                         <Check className="size-[18px]" strokeWidth={2.6} aria-hidden />
                         Log Set
@@ -762,7 +762,7 @@ export function ActiveSessionView({
           type="button"
           disabled={finishing || waitingToSync}
           onClick={handleFinish}
-          className="mt-5 h-primary w-full rounded-full bg-green text-row font-bold text-white hover:bg-green/90 disabled:bg-[#ECECE7] disabled:text-muted-2 disabled:opacity-100"
+          className="mt-5 h-primary w-full rounded-full bg-deep text-row font-bold text-white hover:bg-deep/90 disabled:bg-disabled disabled:text-muted-2 disabled:opacity-100"
         >
           <Check className="size-[18px]" strokeWidth={2.6} aria-hidden />
           {finishing
@@ -819,7 +819,7 @@ export function ActiveSessionView({
               type="button"
               disabled={cancelling || finishing || waitingToSync}
               onClick={handleCancel}
-              className="h-primary w-full rounded-full bg-destructive text-row font-bold text-white hover:bg-destructive/90 disabled:bg-[#ECECE7] disabled:text-muted-2 disabled:opacity-100"
+              className="h-primary w-full rounded-full bg-danger-solid text-row font-bold text-white hover:bg-danger-solid/90 disabled:bg-disabled disabled:text-muted-2 disabled:opacity-100"
             >
               {cancelling ? "Cancelling…" : waitingToSync ? "Waiting to sync…" : "Cancel session"}
             </Button>

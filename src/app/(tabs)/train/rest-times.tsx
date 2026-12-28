@@ -90,7 +90,7 @@ export function RestTimesView({ exercises, onBack }: { exercises: ExerciseInfo[]
         type="button"
         onClick={save}
         disabled={changes.length === 0 || pending}
-        className="mt-[22px] h-primary w-full rounded-full text-row font-bold disabled:bg-[#ECECE7] disabled:text-[#B9BBB4] disabled:opacity-100"
+        className="mt-[22px] h-primary w-full rounded-full text-row font-bold disabled:bg-disabled disabled:text-muted-2 disabled:opacity-100"
       >
         {pending ? "Saving…" : changes.length > 0 ? "Save rest times" : "Rest times saved"}
       </Button>
