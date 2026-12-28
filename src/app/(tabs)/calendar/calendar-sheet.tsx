@@ -202,7 +202,7 @@ function EventDetails({
           }
           className={cn(
             "flex h-primary flex-none items-center justify-center gap-2 rounded-full font-bold transition-colors",
-            armed ? "bg-destructive px-5 text-[16px] text-white" : "w-primary bg-destructive/10 text-destructive",
+            armed ? "bg-danger-solid px-5 text-[16px] text-white" : "w-primary bg-destructive/10 text-destructive",
             armed && repeats && "flex-1",
           )}
         >
