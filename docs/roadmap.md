@@ -578,7 +578,7 @@ to the green. Branch: `feat/themes`. No migration.
 
 - [x] Shared colors in `src/app/themes.css`, tried out in the prototype
 - [x] The app's screens use them, with text and dark surfaces as separate tokens
-- [ ] Light / System / Dark and the color under Profile → Customization, kept on the
+- [x] Light / System / Dark and the color under Profile → Customization, kept on the
       phone and applied before the first paint
 - [ ] Owner's check on staging
 - [ ] Merge to `main` with the owner's OK
