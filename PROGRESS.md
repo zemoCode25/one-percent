@@ -37,8 +37,8 @@ long-lived decisions and ruled-out ideas live in
 - **Phase 13 — Staging:** asked for by the owner on 2026-12-28, on `feat/staging`,
   not merged to `main`. **Staging is live** on its own database: migrations run,
   the name and label show, signed-out calls are refused, and the build stops if
-  pointed at the live database. Nobody can sign in until the owner adds the Google
-  redirect address below. After merging to `main`, check that the live deploy
+  pointed at the live database. Google accepts its sign-in address (the owner added the
+  redirect address). After merging to `main`, check that the live deploy
   really ran: it's the first one with the build-skip check. Not checked: anything signed in, a real reminder.
 
 ## Active branch & environments
@@ -78,7 +78,7 @@ long-lived decisions and ruled-out ideas live in
 
 0. **Phase 13 (owner):**
    - [x] Neon `staging` branch and QStash values (2026-12-28).
-   - [ ] Google client: add
+   - [x] Google client: added (Google accepts it, 2026-12-28)
          `https://one-percent-staging.vercel.app/api/auth/callback/google`.
    - [ ] Sign in to staging on the phone and try it, then OK the merge to `main`.
 1. **Phase 8B (owner):**

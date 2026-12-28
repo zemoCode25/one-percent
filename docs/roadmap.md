@@ -564,7 +564,7 @@ Asked for by the owner on 2026-12-28. Branch: `feat/staging`.
 - [x] Neon `staging` branch from `dev`; its `DATABASE_URL` and
       `DATABASE_URL_UNPOOLED` in the staging project (owner)
 - [x] QStash values in the staging project (owner)
-- [ ] Google redirect URI for the staging address (owner)
+- [x] Google redirect URI for the staging address (owner)
 - [x] First staging deploy, checked signed out
 - [ ] Owner's phone check: sign in, log something, a reminder arrives
 - [ ] Merge to `main` with the owner's OK
