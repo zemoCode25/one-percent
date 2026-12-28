@@ -42,9 +42,8 @@ tab) and Q6 (3 tabs: Today, Calendar, Train); see Phase 8 in `roadmap.md`.
     Vercel and `.env.development.local` if that's wrong.
 12. **Where preferences live.** kg/lb, theme and similar settings have no
     table in the data model. Add a small `settings` table, or keep them in a
-    cookie? *Placeholder: cookie.* Implemented in Phase 5 as the httpOnly
-    `op_unit` cookie (`src/lib/prefs.ts`, one year). A second device
-    starts on kg; a `settings` table would fix that if it matters.
+    cookie? *Placeholder:* kg/lb is a column on `users` (Phase 10); the theme is kept
+    on the phone (Phase 14), so a second device starts on light green.
 
 ### Calendar (Phase 8)
 

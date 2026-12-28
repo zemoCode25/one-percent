@@ -265,7 +265,8 @@ tab; Today and Train each open their own progress page.
   into the set logger; a rest countdown sits above the tab bar after each set.
   Cancel session (header before the first set, and under Finish) asks first.
 - **Profile** (`/profile`) — the person's name, photo and email; weekly goals,
-  kg/lb and theme; notifications for this phone (reminders and rest alerts, timer
+  Customization (kg/lb, and light/system/dark with a color, kept on this phone);
+  notifications for this phone (reminders and rest alerts, timer
   while training, default reminder, test) and for the account (bills due, streak at
   risk); sign out, which also clears the pages
   saved for offline and stops this phone's notifications.
@@ -287,13 +288,16 @@ typing four fields per set.
 ## Design language
 
 Near-monochrome base, large typography carrying the hierarchy, in the spirit
-of Wise's product design. Two brand colors, used only to signal state — never
+of Wise's product design. Four color themes (green by default, purple, yellow,
+red), each light and dark: all colors are tokens in `src/app/themes.css`, shared
+with the prototype, so never write a hex color or a `dark:` class in a component.
+The choice is kept on the phone (`src/lib/theme.ts`). Below, the default. Two brand colors, used only to signal state — never
 as decoration:
 
-- `#80E142` (lime) — active streak, completed grid cells, running/active
+- `#80E142` (`--lime`, the accent; `--on-lime` is text on it) — active streak, completed grid cells, running/active
   state, primary button fills, selected schedule day
-- `#163300` (deep green) — primary text color (not pure black) and dark solid
-  surfaces (e.g. active session header)
+- `#163300` (deep green) — primary text (`--green`, light in dark mode) and dark
+  solid surfaces (`--deep`, e.g. active session header)
 
 Off-white/white background. White cards, hairline borders (not heavy shadows),
 consistent radius (~16–20px cards, full-round pills and tab bar). Restrained

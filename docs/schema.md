@@ -395,7 +395,7 @@ would overwrite the dev URLs with production's).
 
 | Would add | Waiting on |
 | --------- | ---------- |
-| `settings` table (kg/lb, theme) | Q12; kg/lb lives in the `op_unit` cookie (`src/lib/prefs.ts`) |
+| `settings` table (kg/lb, theme) | Q12; kg/lb is `users.weight_unit`, the theme stays on the phone (`src/lib/theme.ts`) |
 
 ## Change log
 
