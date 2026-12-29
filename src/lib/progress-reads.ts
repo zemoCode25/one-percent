@@ -1,40 +1,86 @@
 // Server-only reads for the two progress pages. Each reads only what it shows:
-// - Task progress: daily_activity rollup + goals
-// - Training progress: the same, plus finished sets and the latest session
+// - Task progress: daily_activity rollup + goals + the last 30 days' finished tasks
+// - Training progress: daily_activity + goals + every finished session with its sets
 import "server-only";
-import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, eq, gte } from "drizzle-orm";
 import { getDb } from "@/db";
-import { workoutSessions, workoutSets } from "@/db/schema";
+import { todos, workoutSessions, workoutSets } from "@/db/schema";
 import { getActivity } from "./activity-reads";
-import { buildTrainingGrid, type Grid } from "./grid";
+import { addDays, localDate, startOfLocalDay } from "./day";
+import { buildGrid, buildTrainingGrid, type Grid } from "./grid";
 import {
   buildExerciseProgression,
+  buildRecords,
+  buildTaskBreakdown,
   buildTaskTrend,
+  buildTrainingWeeks,
+  buildWeekdayAverages,
   buildWeeklyGoals,
+  buildWorkoutHistory,
   countActiveDays,
+  TASK_TREND_DAYS,
+  taskLevel,
+  type FinishedSession,
   type GoalProgress,
-  type LoggedSetRow,
+  type PersonalRecord,
   type ProgressionSummary,
+  type TaskBreakdown,
   type TaskTrend,
+  type TaskTrendRange,
+  type TrainingWeeks,
+  type WeekdayAverages,
   type WeeklyGoalsSummary,
+  type WorkoutHistoryItem,
 } from "./progress";
 import { durationMinutes } from "./session-reads";
 import { getTrainingSetup } from "./training-reads";
 import type { AppUser } from "./user";
 
 export type TaskProgressData = {
-  taskTrend: TaskTrend;
+  taskTrends: Record<TaskTrendRange, TaskTrend>;
   weeklyGoals: WeeklyGoalsSummary;
   /** Days in the last 30 with a task or a session. */
   activeDays: number;
+  /** Shaded by finished tasks alone. */
+  grid: Grid;
+  weekdays: WeekdayAverages | null;
+  /** The last 30 days. */
+  breakdown: TaskBreakdown;
 };
 
 export async function getTaskProgress(user: AppUser, now: Date = new Date()): Promise<TaskProgressData> {
-  const [activity, training] = await Promise.all([getActivity(user, now), getTrainingSetup(user, now)]);
+  const today = localDate(user.timeZone, now);
+  const since = startOfLocalDay(addDays(today, -(TASK_TREND_DAYS - 1)), user.timeZone);
+  const [activity, training, finished] = await Promise.all([
+    getActivity(user, now),
+    getTrainingSetup(user, now),
+    getDb()
+      .select({ category: todos.category, dueDate: todos.dueDate, completedAt: todos.completedAt })
+      .from(todos)
+      .where(and(eq(todos.userId, user.id), gte(todos.completedAt, since)))
+      .orderBy(asc(todos.completedAt)),
+  ]);
+  const { rows, restDaysOfWeek } = activity;
   return {
-    taskTrend: buildTaskTrend(activity.rows, activity.today),
-    weeklyGoals: buildWeeklyGoals(activity.rows, activity.today, training.goals, activity.restDaysOfWeek),
-    activeDays: countActiveDays(activity.rows, activity.today),
+    taskTrends: {
+      week: buildTaskTrend(rows, today, "week"),
+      month: buildTaskTrend(rows, today, "month"),
+      quarter: buildTaskTrend(rows, today, "quarter"),
+      year: buildTaskTrend(rows, today, "year"),
+    },
+    weeklyGoals: buildWeeklyGoals(rows, today, training.goals, restDaysOfWeek),
+    activeDays: countActiveDays(rows, today),
+    grid: buildGrid(
+      rows.map((r) => ({ date: r.date, intensity: taskLevel(r.todosCompleted), isRestDay: r.isRestDay })),
+      today,
+      restDaysOfWeek,
+    ),
+    weekdays: buildWeekdayAverages(rows, today),
+    breakdown: buildTaskBreakdown(
+      finished.flatMap(({ category, dueDate, completedAt }) =>
+        completedAt ? [{ category, dueDate, doneDate: localDate(user.timeZone, completedAt) }] : [],
+      ),
+    ),
   };
 }
 
@@ -44,52 +90,64 @@ export type TrainingProgressData = {
   sessions: number;
   workouts: GoalProgress;
   lastDurationMinutes: number | null;
+  weeks: TrainingWeeks;
   progression: ProgressionSummary;
+  records: PersonalRecord[];
+  history: WorkoutHistoryItem[];
 };
 
 export async function getTrainingProgress(user: AppUser, now: Date = new Date()): Promise<TrainingProgressData> {
   const db = getDb();
-  const [activity, training, rawSets, lastDone] = await Promise.all([
+  const finished = and(eq(workoutSessions.userId, user.id), eq(workoutSessions.status, "done"));
+  const [activity, training, [sessionRows, setRows]] = await Promise.all([
     getActivity(user, now),
     getTrainingSetup(user, now),
-    db
-      .select({
-        sessionId: workoutSets.sessionId,
-        date: workoutSessions.date,
-        exerciseId: workoutSets.exerciseId,
-        weightKg: workoutSets.weightKg,
-        reps: workoutSets.reps,
-        toFailure: workoutSets.toFailure,
-      })
-      .from(workoutSets)
-      .innerJoin(workoutSessions, eq(workoutSets.sessionId, workoutSessions.id))
-      .where(
-        and(eq(workoutSessions.userId, user.id), eq(workoutSessions.status, "done"), isNotNull(workoutSets.weightKg)),
-      )
-      .orderBy(asc(workoutSessions.date), asc(workoutSets.sessionId), asc(workoutSets.setIndex)),
-    db
-      .select({ startedAt: workoutSessions.startedAt, endedAt: workoutSessions.endedAt })
-      .from(workoutSessions)
-      .where(and(eq(workoutSessions.userId, user.id), eq(workoutSessions.status, "done")))
-      .orderBy(desc(workoutSessions.endedAt), desc(workoutSessions.id))
-      .limit(1),
+    db.batch([
+      db
+        .select({
+          id: workoutSessions.id,
+          date: workoutSessions.date,
+          split: workoutSessions.split,
+          startedAt: workoutSessions.startedAt,
+          endedAt: workoutSessions.endedAt,
+        })
+        .from(workoutSessions)
+        .where(finished)
+        .orderBy(asc(workoutSessions.date), asc(workoutSessions.endedAt), asc(workoutSessions.id)),
+      db
+        .select({
+          sessionId: workoutSets.sessionId,
+          exerciseId: workoutSets.exerciseId,
+          reps: workoutSets.reps,
+          weightKg: workoutSets.weightKg,
+        })
+        .from(workoutSets)
+        .innerJoin(workoutSessions, eq(workoutSets.sessionId, workoutSessions.id))
+        .where(finished)
+        .orderBy(asc(workoutSets.id)),
+    ]),
   ]);
 
-  const loggedSets: LoggedSetRow[] = rawSets
-    .filter((r): r is typeof r & { weightKg: number } => r.weightKg !== null)
-    .map((r) => ({
-      sessionId: r.sessionId,
-      date: r.date,
-      exerciseId: r.exerciseId,
-      weightKg: r.weightKg,
-      reps: r.reps,
-      toFailure: r.toFailure,
-    }));
+  const { today, rows, restDaysOfWeek } = activity;
+  const { exercises, goals } = training;
+  const unit = user.weightUnit;
+  const byId = new Map<number, FinishedSession>(
+    sessionRows.map(({ id, date, split, startedAt, endedAt }) => [
+      id,
+      { id, date, split, minutes: durationMinutes(startedAt, endedAt), sets: [] },
+    ]),
+  );
+  for (const { sessionId, ...set } of setRows) byId.get(sessionId)?.sets.push(set);
+  const sessions = [...byId.values()];
+  const { records, countBySession } = buildRecords(sessions, exercises, unit, today);
 
   return {
-    ...buildTrainingGrid(activity.rows, activity.today, activity.restDaysOfWeek),
-    workouts: buildWeeklyGoals(activity.rows, activity.today, training.goals, activity.restDaysOfWeek).workouts,
-    lastDurationMinutes: lastDone[0] ? durationMinutes(lastDone[0].startedAt, lastDone[0].endedAt) : null,
-    progression: buildExerciseProgression(loggedSets, training.exercises, user.weightUnit),
+    ...buildTrainingGrid(rows, today, restDaysOfWeek),
+    workouts: buildWeeklyGoals(rows, today, goals, restDaysOfWeek).workouts,
+    lastDurationMinutes: sessions.at(-1)?.minutes ?? null,
+    weeks: buildTrainingWeeks(sessions, today, unit),
+    progression: buildExerciseProgression(sessions, exercises, unit, today),
+    records,
+    history: buildWorkoutHistory(sessions, exercises, unit, today, countBySession),
   };
 }

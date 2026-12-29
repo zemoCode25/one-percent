@@ -376,6 +376,11 @@ try {
   as(A);
   const closed = await app.session.closeSession(started.sessionId);
   check("A: finishes the workout", closed.ok && closed.setCount === 1, JSON.stringify(closed));
+  // Finished workouts and tasks show on their owner's progress pages only.
+  const [trainA, trainB, tasksA, tasksB] = await Promise.all([app.getTrainingProgress(A), app.getTrainingProgress(B), app.getTaskProgress(A), app.getTaskProgress(B)]);
+  check("A: the workout is in own history and records", trainA.history.length === 1 && trainA.records[0]?.weight === 77.5 && trainA.weeks.weeks.at(-1).sets === 1, JSON.stringify(trainA.history));
+  check("B: it isn't in theirs", trainB.history.length === 0 && trainB.records.length === 0 && trainB.weeks.weeks.at(-1).sets === 0, JSON.stringify(trainB.history));
+  check("A and B: finished tasks count for their owner", tasksA.breakdown.total === 2 && tasksB.breakdown.total === 1, JSON.stringify([tasksA.breakdown, tasksB.breakdown]));
   const late = await app.session.deleteSet(setA);
   check("A: a finished workout keeps its sets", !late.ok && (await sql`select 1 from workout_sets where id = ${setA}`).length === 1, JSON.stringify(late));
   await app.session.cancelSession(started.sessionId);
