@@ -276,10 +276,13 @@ tab; Today and Train each open their own progress page.
   from the moment a set is logged, or the start time while the app is in the
   background. Web apps can't have Home Screen widgets.
 - **Task progress** (`/tasks/progress`) — streak, best streak and active days;
-  30-day completion trend; goal bars for tasks this week and streak to record.
+  completion trend (7 days to 1 year); goal bars for tasks this week and streak to
+  record; 12-month grid shaded by tasks; best weekdays; finished tasks by category
+  and the share done on time.
 - **Training progress** (`/train/progress`) — session stats; training grid
-  (7×53, white→lime by sets logged); weekly workouts goal; per-exercise
-  progression chart with an exercise dropdown.
+  (7×53, white→lime by sets logged); weekly workouts goal; volume, sets or workouts
+  per week; per-exercise progression chart (weight, estimated 1RM or volume) with an
+  exercise dropdown; personal records; recent workouts with their sets.
 
 The **set logger** is the screen that decides whether the app gets used. One
 tap to repeat the previous set's values ("Repeat Last Set"). Never require

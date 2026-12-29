@@ -1,9 +1,11 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { useState } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
-import type { TaskTrend } from "@/lib/progress";
+import { ViewSwitch } from "@/components/view-switch";
+import { TASK_TREND_RANGES, type TaskTrend, type TaskTrendRange } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 
 const chartConfig = {
@@ -13,30 +15,38 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-// 30-day tasks-completed trend card on Task progress (DESIGN.md §14).
+const RANGES = (Object.keys(TASK_TREND_RANGES) as TaskTrendRange[]).map((value) => ({
+  value,
+  label: TASK_TREND_RANGES[value].label,
+}));
+
+// Tasks-completed trend card on Task progress (DESIGN.md §14), a week to a year.
 // Reads exclusively from daily_activity via buildTaskTrend().
-export function TasksTrendCard({ trend }: { trend: TaskTrend }) {
+export function TasksTrendCard({ trends }: { trends: Record<TaskTrendRange, TaskTrend> }) {
+  const [range, setRange] = useState<TaskTrendRange>("month");
+  const trend = trends[range];
+  const { label, bucketDays } = TASK_TREND_RANGES[range];
+  const rangeLabel = label.replace("mo", "months");
   const deltaText =
     trend.delta === null
       ? null
-      : trend.delta > 0
-        ? `+${trend.delta} vs prev 30d`
-        : trend.delta === 0
-          ? "Same as prev 30d"
-          : `${trend.delta} vs prev 30d`;
+      : trend.delta === 0
+        ? `Same as previous ${rangeLabel}`
+        : `${trend.delta > 0 ? "+" : "−"}${Math.abs(trend.delta).toLocaleString("en-US")} vs previous ${rangeLabel}`;
 
   return (
     <section className="rounded-card border border-hair bg-card p-5" aria-labelledby="tasks-trend-h">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="tasks-trend-h" className="inline-flex items-center gap-2 text-[18px] font-bold tracking-[-0.02em]">
-          <Check className="size-[18px] text-green-soft" strokeWidth={2.4} aria-hidden />
-          Tasks completed
-        </h2>
-        <span className="text-[14px] font-semibold text-muted-foreground">30 days</span>
-      </div>
+      <h2 id="tasks-trend-h" className="inline-flex items-center gap-2 text-[18px] font-bold tracking-[-0.02em]">
+        <Check className="size-[18px] text-green-soft" strokeWidth={2.4} aria-hidden />
+        Tasks completed
+      </h2>
 
-      <div className="mt-2.5 flex flex-wrap items-baseline gap-2.5">
-        <b className="text-[44px] leading-none font-extrabold tracking-[-0.035em] tabular-nums">{trend.total}</b>
+      <ViewSwitch label="Time range" options={RANGES} value={range} onChange={setRange} className="mt-3" />
+
+      <div className="mt-4 flex flex-wrap items-baseline gap-2.5">
+        <b className="text-[44px] leading-none font-extrabold tracking-[-0.035em] tabular-nums">
+          {trend.total.toLocaleString("en-US")}
+        </b>
         <span className="text-[14px] font-semibold text-muted-foreground">
           {trend.total === 1 ? "task" : "tasks"}
         </span>
@@ -56,13 +66,13 @@ export function TasksTrendCard({ trend }: { trend: TaskTrend }) {
 
       {trend.total === 0 ? (
         <p className="mt-4 rounded-field border border-dashed border-hair px-4 py-6 text-center text-[14px] font-medium text-muted-foreground">
-          Complete a task on Today to start your 30-day trend.
+          No tasks completed in this time. Tick one off on Today to start your trend.
         </p>
       ) : (
         <>
           <div
             role="img"
-            aria-label={`${trend.total} tasks completed over the last 30 days across ${trend.activeDays} active days`}
+            aria-label={`${trend.total} tasks completed over the last ${rangeLabel} across ${trend.activeDays} days${bucketDays > 1 ? ", shown per week" : ""}`}
             className="mt-3"
           >
             <ChartContainer config={chartConfig} className="aspect-auto h-[116px] w-full">
@@ -93,6 +103,7 @@ export function TasksTrendCard({ trend }: { trend: TaskTrend }) {
                 <Area
                   type="monotone"
                   dataKey="completed"
+                  baseValue={0}
                   stroke="var(--lime)"
                   strokeWidth={2.5}
                   fill="url(#tasksTrendFill)"
