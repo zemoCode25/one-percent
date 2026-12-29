@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { fabClass } from "@/components/fab";
 import { useNow } from "@/components/use-now";
+import { ViewSwitch } from "@/components/view-switch";
 import {
   calendarHeading,
   calendarHref,
@@ -190,22 +191,13 @@ export function CalendarScreen({
         </div>
       </div>
 
-      <div role="group" aria-label="Calendar view" className="mt-4 mb-3 flex gap-1 rounded-full bg-field p-1">
-        {(Object.keys(VIEW_LABEL) as CalendarView[]).map((v) => (
-          <button
-            key={v}
-            type="button"
-            aria-pressed={view === v}
-            onClick={() => go({ view: v, date })}
-            className={cn(
-              "h-[38px] flex-1 rounded-full text-[14px] font-semibold text-muted-foreground transition-colors",
-              view === v && "bg-thumb font-bold text-green shadow-[0_1px_3px_rgb(var(--shade)/.1)]",
-            )}
-          >
-            {VIEW_LABEL[v]}
-          </button>
-        ))}
-      </div>
+      <ViewSwitch
+        label="Calendar view"
+        options={(Object.keys(VIEW_LABEL) as CalendarView[]).map((v) => ({ value: v, label: VIEW_LABEL[v] }))}
+        value={view}
+        onChange={(v) => go({ view: v, date })}
+        className="mt-4 mb-3"
+      />
 
       {(view === "day" || view === "3day") && (
         <div className="mb-2.5 grid grid-cols-7">
