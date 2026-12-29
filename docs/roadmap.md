@@ -9,17 +9,17 @@ finished phases. A phase is done when its **Done when** line is true, not
 when every box is ticked. If an item depends on an open question (Q#, see
 `docs/open-questions.md`), use the placeholder or skip it; don't guess.
 
-### Phase 0 — Foundation ✅ done (`0cc3fff`, confirmed 2026-12-16)
+### Phase 0 — Foundation ✅ done (`1a723f6`, confirmed 2026-12-16)
 
 - [x] Create Next App scaffold, starter page cleaned out
 - [x] Bare-bones PWA: Serwist via `@serwist/turbopack`, `app/manifest.ts`,
-      placeholder icons, iOS metadata, service worker off in dev (`9a73040`)
+      placeholder icons, iOS metadata, service worker off in dev (`72b64b8`)
 - [x] Upgrade Next past 16.4.4 (16.3.5 has a critical advisory in
       `npm audit`), then re-run `npm run build` (16.5.1)
 - [x] Add `.claude/settings.local.json` to `.gitignore`
 - [x] Delete starter SVGs in `public/` (Q9)
 
-### Phase 1 — Data layer ✅ done (`523dd08`, confirmed 2026-12-18)
+### Phase 1 — Data layer ✅ done (`4e91d0c`, confirmed 2026-12-18)
 
 - [x] Install `drizzle-orm`, `@neondatabase/serverless`, `drizzle-kit`
       (+ `server-only`)
@@ -38,7 +38,7 @@ when every box is ticked. If an item depends on an open question (Q#, see
 **Done when:** a fresh Neon database can be migrated and seeded with two
 commands, and re-running the seed changes nothing.
 
-### Phase 2 — App shell ✅ done (`ba79ce8`, confirmed 2026-12-27)
+### Phase 2 — App shell ✅ done (`23d0a61`, confirmed 2026-12-27)
 
 - [x] `shadcn` init; tokens from `design/DESIGN.md` §2 in `globals.css`
 - [x] Plus Jakarta Sans via `next/font/google` mapped to `--font-sans`;
@@ -53,16 +53,16 @@ commands, and re-running the seed changes nothing.
       only when `VERCEL_ENV=production`, then `next build`. Previews use
       `main` too (checked 2026-12-20 by host fingerprint), so an
       unconditional migrate would apply unmerged schema to production.
-      Seed `main` once on first deploy (done 2026-12-20, `ba79ce8`)
+      Seed `main` once on first deploy (done 2026-12-20, `23d0a61`)
 - [x] First Vercel deploy with env vars; install to the Home Screen over HTTPS
-      (deployed 2026-12-20, `ba79ce8`; install confirmed by the owner
+      (deployed 2026-12-20, `23d0a61`; install confirmed by the owner
       2026-12-27)
 
 **Done when:** the deployed app asks for the password, installs to the
 Home Screen and opens standalone with the tab bar clear of the home
 indicator.
 
-### Phase 3 — Todos ✅ done (`15ebeb2`, confirmed 2026-12-20 on the owner's Android phone)
+### Phase 3 — Todos ✅ done (`a42fd78`, confirmed 2026-12-20 on the owner's Android phone)
 
 - [x] Today screen: task list, "n of m" count, done rows struck through
 - [x] Add Todo sheet (`Drawer`): title, category, priority, due date, notes
@@ -72,7 +72,7 @@ indicator.
 **Done when:** todos can be added, checked, unchecked and deleted on the
 phone, and they survive a reload.
 
-### Phase 4 — Daily activity, streak, grid ✅ done (`ab7db22`, confirmed 2026-12-21 on the owner's Android phone)
+### Phase 4 — Daily activity, streak, grid ✅ done (`9b99a18`, confirmed 2026-12-21 on the owner's Android phone)
 
 - [x] Day boundaries in a single fixed timezone (Q11): `src/lib/day.ts`,
       `APP_TIMEZONE` (done early, 2026-12-20, during Phase 3)
@@ -87,7 +87,7 @@ phone, and they survive a reload.
 **Done when:** completing the first todo of the day ticks the streak up
 once, and the grid reads only from `daily_activity`.
 
-### Phase 5 — Schedule and settings ✅ done (`fe3f9ac`, confirmed 2026-12-22 on the owner's Android phone)
+### Phase 5 — Schedule and settings ✅ done (`de101a3`, confirmed 2026-12-22 on the owner's Android phone)
 
 - [x] Settings sheet from the Train gear icon
 - [x] Weekly schedule editor (Upper / Lower / Rest per day); `upsertSchedule`
@@ -104,7 +104,7 @@ once, and the grid reads only from `daily_activity`.
 **Done when:** changing the schedule changes what Train and Today show for
 upcoming days.
 
-### Phase 3 follow-up — Edit a task ✅ done (`959a0be`, confirmed 2026-12-22)
+### Phase 3 follow-up — Edit a task ✅ done (`2976477`, confirmed 2026-12-22)
 
 Phase 3 shipped add, check, uncheck and delete; a task can't be changed
 after it's added. Added to the roadmap by the owner on 2026-12-21.
@@ -122,7 +122,7 @@ after it's added. Added to the roadmap by the owner on 2026-12-21.
 **Done when:** a task's title, category, priority, due date and notes can
 be changed on the phone, and the change survives a reload.
 
-### Phase 6 — Session logging ✅ done (`6df13a6`, confirmed 2026-12-27)
+### Phase 6 — Session logging ✅ done (`55f5da8`, confirmed 2026-12-27)
 
 - [x] Train screen: today's split, Start Session, "train something else",
       rest-day and done states, this-week row
@@ -145,7 +145,7 @@ be changed on the phone, and the change survives a reload.
 **Done when:** a full upper session can be logged on the phone with mostly
 single taps, and finishing it counts toward the streak.
 
-### Phase 7 — Progress charts and goals ✅ done (`70b5646`, confirmed 2026-12-27)
+### Phase 7 — Progress charts and goals ✅ done (`637e23e`, confirmed 2026-12-27)
 
 - [x] Tasks-completed trend (30 days)
 - [x] Goals for this week (rings or bars: Q7)
@@ -181,7 +181,7 @@ needs no new accounts. **8B** adds reminders and needs the setup in 8B.0.
   drag to move or resize, Google/Apple calendar sync, inviting people,
   repeating tasks.
 
-#### 8A — Calendar ✅ done (`6df5932`, confirmed 2026-12-27)
+#### 8A — Calendar ✅ done (`821c582`, confirmed 2026-12-27)
 
 **8A.0 Design check**
 
@@ -411,7 +411,7 @@ or already done.
 | QStash is down or over its limit | Items still save; the daily plan queues what it can |
 | Migration reaches production before the code | Additive, so the old code keeps working |
 
-### Phase 9 — Task timeframes, bills and more repeats ✅ done (`d6190b9`, confirmed 2026-12-27)
+### Phase 9 — Task timeframes, bills and more repeats ✅ done (`1b02bab`, confirmed 2026-12-27)
 
 Asked for by the owner on 2026-12-26. Design: `design/DESIGN.md` 11 and 15.
 
@@ -455,7 +455,7 @@ Asked for by the owner on 2026-12-26. Design: `design/DESIGN.md` 11 and 15.
 - [x] Tests, tsc, eslint, build, Chrome checks at 390/360/320 px
 - [x] Owner checks it on the phone
 
-### Phase 10 — Accounts (Google sign-in) ✅ done (`eb88836`, confirmed 2026-12-27)
+### Phase 10 — Accounts (Google sign-in) ✅ done (`4bd7a90`, confirmed 2026-12-27)
 
 Added by the owner on 2026-12-26. Reverses "single-user, no auth". Branch:
 `feat/multi-user`. Design: `design/DESIGN.md` §16.
@@ -536,7 +536,7 @@ and streak are unchanged.
 sign-up, privacy policy and terms, delete account and data export, rate limits,
 Google's app verification, separate preview database.
 
-### Phase 11 — Cancel session and rest timer ✅ done (`5162782`, confirmed 2026-12-26 on the owner's phone)
+### Phase 11 — Cancel session and rest timer ✅ done (`a3c9378`, confirmed 2026-12-26 on the owner's phone)
 
 - [x] Cancel an active session, with a confirmation
 - [x] Rest times in Settings, for all exercises or one by one
@@ -552,7 +552,7 @@ Google's app verification, separate preview database.
       session, the Program editor
 - [ ] Owner's phone check
 
-### Phase 13 — Staging ✅ done (`a62ca96`, confirmed 2026-12-28 on the owner's phone)
+### Phase 13 — Staging ✅ done (`3422412`, confirmed 2026-12-28 on the owner's phone)
 
 Asked for by the owner on 2026-12-28. Branch: `feat/staging`.
 

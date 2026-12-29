@@ -25,7 +25,7 @@ long-lived decisions and ruled-out ideas live in
 - **Phase 8B — Reminders and the workout notification:** asked for by the owner on
   2026-12-27, with bill alerts, a streak nudge and iPhone support added on
   2026-12-28; **merged to `main` and deployed** with the
-  owner's OK (`423b2c1`, 2026-12-28). Awaiting the owner's phone check. 106 unit
+  owner's OK (`2d292b1`, 2026-12-28). Awaiting the owner's phone check. 106 unit
   tests, tsc, eslint, `next build`, the two-user test (114 checks) and Chrome runs
   of the production build against Neon `dev` pass. In production: migrations
   applied, unsigned calls refused, the daily plan runs (0 to queue so far). Not
@@ -38,7 +38,7 @@ long-lived decisions and ruled-out ideas live in
   build: up 57 ms after logging a set, 42 of 42 seconds counted, 37 with the app
   hidden. Not checked: how long Android keeps it counting on a locked phone.
 - **Phase 12 — Create your own exercises:** **merged to `main` and deployed**
-  from `feat/create-exercise` with the owner's OK (`10a7f8b`, 2026-12-26).
+  from `feat/create-exercise` with the owner's OK (`5979499`, 2026-12-26).
   Awaiting the owner's phone check. No migration. 83/83 unit tests, tsc,
   eslint, `next build` and the two-user test pass; Chrome run of the production
   build against Neon `dev` passes for all three add lists at 390 px, form also

@@ -6,7 +6,7 @@ decisions live in [decisions.md](decisions.md).
 
 ---
 
-### Phase 11 — Cancel session and rest timer (done, `5162782`, confirmed 2026-12-26)
+### Phase 11 — Cancel session and rest timer (done, `a3c9378`, confirmed 2026-12-26)
 
 Built on `feat/rest-timer`; no migration.
 
@@ -22,7 +22,7 @@ Built on `feat/rest-timer`; no migration.
 
 ---
 
-### Phase 10 — Accounts, Google sign-in (done, `eb88836`, confirmed 2026-12-27)
+### Phase 10 — Accounts, Google sign-in (done, `4bd7a90`, confirmed 2026-12-27)
 
 Built on `feat/multi-user`, deployed 2026-12-26.
 
@@ -38,7 +38,7 @@ Built on `feat/multi-user`, deployed 2026-12-26.
 
 ---
 
-### Phase 9 — Task timeframes, bills, more repeats (done, `d6190b9`, confirmed 2026-12-27)
+### Phase 9 — Task timeframes, bills, more repeats (done, `1b02bab`, confirmed 2026-12-27)
 
 Built on `feat/bills-app`, deployed 2026-12-26. Migration
 `0003_bills_and_repeats` (additive).
@@ -48,19 +48,19 @@ Built on `feat/bills-app`, deployed 2026-12-26. Migration
 
 ---
 
-### Phase 8A — Calendar (done, `6df5932`, confirmed 2026-12-27)
+### Phase 8A — Calendar (done, `821c582`, confirmed 2026-12-27)
 
 Built on `feat/calendar`, merged 2026-12-25. 8B (push reminders) was skipped.
 
 - Verified with 29 unit tests, tsc, eslint, `next build`, and Chrome checks
   against Neon `dev` at 390, 360 and 320 px and against the production build.
-- Follow-up fixes from `fix/calendar-review` (`debfda2`, 39 unit tests):
-  - Sheets no longer jump when the Android keyboard opens (`499977b`). iOS
+- Follow-up fixes from `fix/calendar-review` (`8a392df`, 39 unit tests):
+  - Sheets no longer jump when the Android keyboard opens (`acc2c26`). iOS
     keeps vaul's own keyboard handling and is untested.
   - Overdue tasks stay in Up next, late-night events get a suggested time that
     hasn't passed, repeated calendar link parameters are read the same way
     everywhere, and the screen refreshes when the day changes.
-- Corrections from `fix/calendar-review-followup` (`6df5932`): a task finished
+- Corrections from `fix/calendar-review-followup` (`821c582`): a task finished
   in its own sheet still shows as done past midnight, a 23:30 event gets its
   full hour back when moved, and a missing `APP_TIMEZONE` no longer breaks the
   build or hides the tab bar.
@@ -75,7 +75,7 @@ eslint and build clean; Chrome checks pass at 390, 360 and 320 px.
 
 ---
 
-### Design v2 — Impeccable prototype port (done, `ddd761e`, confirmed 2026-12-27)
+### Design v2 — Impeccable prototype port (done, `40c65a9`, confirmed 2026-12-27)
 
 Built on `feat/design-v2`, merged 2026-12-23.
 
@@ -88,7 +88,7 @@ Built on `feat/design-v2`, merged 2026-12-23.
 
 ---
 
-### Phase 7 — Progress charts and goals (done, `70b5646`, confirmed 2026-12-27)
+### Phase 7 — Progress charts and goals (done, `637e23e`, confirmed 2026-12-27)
 
 Built on `feat/progress-charts`, merged 2026-12-23.
 
@@ -99,7 +99,7 @@ Built on `feat/progress-charts`, merged 2026-12-23.
 
 ---
 
-### Phase 6 — Session logging (done, `6df13a6`, confirmed 2026-12-27)
+### Phase 6 — Session logging (done, `55f5da8`, confirmed 2026-12-27)
 
 - **Pure workout logic & validation** (`src/lib/workout.ts`): Today's plan
   helpers (`planSectionHeading`, `isPlanMatchingProgram`, `activePlanIds`),
@@ -166,7 +166,7 @@ Built on `feat/progress-charts`, merged 2026-12-23.
 
 ---
 
-### Phase 3 follow-up — Edit a task (done, `959a0be`, confirmed 2026-12-22)
+### Phase 3 follow-up — Edit a task (done, `2976477`, confirmed 2026-12-22)
 
 Work on `feat/todo-edit`, sub-branch `feat/todo-edit-sheet`.
 
@@ -181,107 +181,107 @@ Work on `feat/todo-edit`, sub-branch `feat/todo-edit-sheet`.
   `completed_at`.
 - **Shared fields:** `todo-fields.tsx` backs both Add and details sheets;
   `src/lib/due.ts` holds due/added labels & quick picks.
-- **Reconnect fix (`6469fc9`):** Serwist `reloadOnOnline={false}` +
+- **Reconnect fix (`6f9634c`):** Serwist `reloadOnOnline={false}` +
   `OnlineRefresh` (`router.refresh()`) so reconnecting never wipes open sheets
   or typed edits; `/~offline` reloads itself on reconnect.
-- **Prototype (`e56c6c8`):** mirrored into `design/prototype.html`,
+- **Prototype (`3872d85`):** mirrored into `design/prototype.html`,
   `design/app.js`, `design/app.css`, `design/canvas.html` (frame 13), and
   `design/DESIGN.md` §13 (25/25 headless Chrome checks).
 - **Verified:** edit sheet 26/26, reconnect 3/3, due helpers 9/9, Add sheet
-  12/12, streak 7/7, grid 8/8 on Neon `dev`; deployed to `main` (`959a0be`).
+  12/12, streak 7/7, grid 8/8 on Neon `dev`; deployed to `main` (`2976477`).
 
 ---
 
-### Phase 5 — Schedule and settings (done, `fe3f9ac`, confirmed 2026-12-22)
+### Phase 5 — Schedule and settings (done, `de101a3`, confirmed 2026-12-22)
 
 Work on `feat/settings`, one sub-branch per step.
 
-- **Training reads & Today's split card (`cf31ffd`):** `src/lib/training.ts`,
+- **Training reads & Today's split card (`1bbce33`):** `src/lib/training.ts`,
   `src/lib/training-reads.ts` (`getTrainingSetup()` in one `db.batch`), Train
   display word, Today `SplitCard`, `Screen` `action` slot.
-- **Settings sheet & weekly schedule (`da60211`):** Train gear opens
+- **Settings sheet & weekly schedule (`dfad3ed`):** Train gear opens
   `settings-sheet.tsx`; `upsertSchedule()` saves 7 weekday rows and re-labels
   future `daily_activity` rows in one `db.batch` (17/17 Chrome checks).
-- **Program editor (`f0591cd`):** Drawer view stack (settings → program →
+- **Program editor (`84ae829`):** Drawer view stack (settings → program →
   add/target); `program-editor.tsx` + `updateProgram()` replacing split rows
   atomically (14/14 Chrome checks).
-- **Target sheet (`bcec3d5`):** `target-view.tsx` (Sets/Reps/Weight steppers,
+- **Target sheet (`008d098`):** `target-view.tsx` (Sets/Reps/Weight steppers,
   typeable weight, weight-step picker 0.5–5 kg) + `updateExerciseTarget()`
   (14/14 Chrome checks).
-- **Preferences & goals (`fe3f9ac`):** `preferences.tsx`, `src/lib/prefs.ts`
+- **Preferences & goals (`de101a3`):** `preferences.tsx`, `src/lib/prefs.ts`
   (`op_unit` httpOnly cookie, Q12 placeholder), `setWeightUnit()`,
   `updateGoals()` (9/9 Chrome checks).
-- **Environment badge (`a2ce3ea`):** `src/components/env-badge.tsx` showing
+- **Environment badge (`63b9da3`):** `src/components/env-badge.tsx` showing
   "Dev data" locally and "Preview · live data" on Vercel previews; hidden in
   production.
 
 ---
 
-### Phase 4 — Daily activity, streak, grid (done, `ab7db22`, confirmed 2026-12-21)
+### Phase 4 — Daily activity, streak, grid (done, `9b99a18`, confirmed 2026-12-21)
 
 Work on `feat/activity`, one sub-branch per step.
 
-- **Generated `intensity` column (`0bb9a3c`):** migration
+- **Generated `intensity` column (`4d07ee8`):** migration
   `0001_intensity_generated` makes `daily_activity.intensity`
   `GENERATED ALWAYS AS (...) STORED` with `CHECK (0..4)`; mirrored in
   `src/lib/activity.ts` (`intensityFor()`).
-- **Transactional rollups (`a2ac233`):** `src/lib/activity-writes.ts`
+- **Transactional rollups (`e4970e3`):** `src/lib/activity-writes.ts`
   (`recountTodosForDay`) batched with `completeTodo`, `uncompleteTodo`, and
   `deleteTodo` (8 Chrome checks + 14 date helper tests).
-- **Streak & Today streak card (`9f9fbb9`, `edc8edd`):** `src/lib/streak.ts`
+- **Streak & Today streak card (`efd02ff`, `a73be90`):** `src/lib/streak.ts`
   (`computeStreak`, `weekDots`), `src/lib/activity-reads.ts` (371-day window),
   `src/app/(tabs)/streak-card.tsx` with single increment pulse (12 unit + 7
   Chrome checks).
-- **Contribution grid (`ab7db22`):** `src/lib/grid.ts` (7×53 grid),
+- **Contribution grid (`9b99a18`):** `src/lib/grid.ts` (7×53 grid),
   `src/app/(tabs)/progress/activity-grid.tsx` scrolled to latest week with
   rest outlines and deep-green today outline (14 unit + 8 Chrome checks).
 
 ---
 
-### Phase 3 — Todos (done, `15ebeb2`, confirmed 2026-12-20)
+### Phase 3 — Todos (done, `a42fd78`, confirmed 2026-12-20)
 
 Work on `feat/todos`: `src/lib/day.ts` (`APP_TIMEZONE="Asia/Manila"`, Q11),
 `src/lib/todo-input.ts`, `src/lib/todos.ts`, `todo-actions.ts` (`createTodo`,
-`completeTodo`, `uncompleteTodo`, `deleteTodo`), lazy `getDb()` (`2d03d7b`),
+`completeTodo`, `uncompleteTodo`, `deleteTodo`), lazy `getDb()` (`1ec493f`),
 Today `task-list.tsx` with optimistic toggle/delete, `add-todo-sheet.tsx`
 (`Drawer`), press-and-hold `task-sheet.tsx`, and `(tabs)/error.tsx`.
 
 ---
 
-### Phase 2 — App shell (done, `ba79ce8`, confirmed 2026-12-27)
+### Phase 2 — App shell (done, `23d0a61`, confirmed 2026-12-27)
 
-- shadcn init (Radix + Nova) & DESIGN.md tokens in `globals.css` (`c36f8bb`),
-  Plus Jakarta Sans + type scale (`d48dc9e`), extended `cn` (`567a8d5`).
-- Route stubs (`99261c1`) & bottom tab bar (`24259ab`) in `(tabs)` group.
-- Password gate: stateless HMAC token (`2fdb019`), `/login` (`6c5b152`),
-  `src/proxy.ts` (`cdafc24`).
-- Offline fallback `/~offline` precached via Serwist (`9c2a1cf`).
-- Production deploy pipeline (`53976f5`, `ba79ce8`): `scripts/predeploy.ts`
-  runs `drizzle-kit migrate` + `seed --if-empty` (`855cd34`) only when
+- shadcn init (Radix + Nova) & DESIGN.md tokens in `globals.css` (`81571d1`),
+  Plus Jakarta Sans + type scale (`9f0d116`), extended `cn` (`91bc373`).
+- Route stubs (`a1c3591`) & bottom tab bar (`fbccbfd`) in `(tabs)` group.
+- Password gate: stateless HMAC token (`841d66c`), `/login` (`64c7f45`),
+  `src/proxy.ts` (`66aa8c6`).
+- Offline fallback `/~offline` precached via Serwist (`89f7b84`).
+- Production deploy pipeline (`44e92e5`, `23d0a61`): `scripts/predeploy.ts`
+  runs `drizzle-kit migrate` + `seed --if-empty` (`acaf463`) only when
   `VERCEL_ENV=production`, checks `APP_PASSWORD`/`APP_TIMEZONE`/`DATABASE_URL`,
   plus security headers + `noindex`. Verified live on `main` (2026-12-20).
 
 ---
 
-### Phase 1 — Data layer (done, `523dd08`, confirmed 2026-12-18)
+### Phase 1 — Data layer (done, `4e91d0c`, confirmed 2026-12-18)
 
 Installed `@neondatabase/serverless`, `drizzle-orm`, `drizzle-kit`,
 `server-only`, `tsx`; wrote `drizzle.config.ts`, `src/db/schema.ts` (9 tables,
-8 enums), `src/db/index.ts`, `drizzle/0000_init.sql` (`acf802c`), and
-insert-only `src/db/seed.ts` (`be28995`). Created Neon `dev` branch and
+8 enums), `src/db/index.ts`, `drizzle/0000_init.sql` (`ee5fbe1`), and
+insert-only `src/db/seed.ts` (`fd98f54`). Created Neon `dev` branch and
 applied migration + seed cleanly.
 
 ---
 
-### Phase 0 — Foundation (done, `0cc3fff`, confirmed 2026-12-16)
+### Phase 0 — Foundation (done, `1a723f6`, confirmed 2026-12-16)
 
-Next.js 16.5.1 scaffold (`516ff91`, `be4b7f8`), bare-bones Serwist PWA
-(`9a73040`), upper/lower gym seed + prototype (`570f0c6`), 9-table schema spec
-(`c604584`), starter SVGs removed (`Q9`), context docs created (`dcd5993`).
+Next.js 16.5.1 scaffold (`516ff91`, `16db0b8`), bare-bones Serwist PWA
+(`72b64b8`), upper/lower gym seed + prototype (`125f755`), 9-table schema spec
+(`114c8c5`), starter SVGs removed (`Q9`), context docs created (`c2ead50`).
 
 ## Phase 13 — Staging (2026-12-28)
 
-Work on `feat/staging`, merged at `a62ca96`.
+Work on `feat/staging`, merged at `3422412`.
 
 - Second Vercel project `one-percent-staging` on the same repo, building
   `staging`, with its own Neon branch (from `dev`), sign-in secret and
