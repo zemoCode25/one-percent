@@ -43,3 +43,7 @@ next-env.d.ts
 
 # claude code: tool-specific local permissions/config
 .claude/
+
+# kept on this computer only (owner's request)
+/docs/
+/design/
