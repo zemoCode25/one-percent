@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 // Shared frame for a tab screen: top safe-area inset, the 24px gutter, the
 // screen title (DESIGN.md §3 "Screen title"), an optional eyebrow above it,
 // an optional action beside it (Train's gear, Today's photo), and an optional back link for
-// the pages opened from a tab (Task progress, Training progress, Profile).
+// the pages opened from a tab (Task progress, Training progress, Workout records, Profile).
 export function Screen({
   title,
   eyebrow,
@@ -20,7 +20,7 @@ export function Screen({
   /** Makes the eyebrow a link (Today's date opens the calendar). */
   eyebrowHref?: "/calendar";
   action?: ReactNode;
-  back?: { href: "/" | "/train"; label: string };
+  back?: { href: "/" | "/train" | "/train/progress"; label: string };
   children?: ReactNode;
 }) {
   return (

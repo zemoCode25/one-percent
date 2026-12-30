@@ -1,6 +1,7 @@
-// Server-only reads for the two progress pages. Each reads only what it shows:
+// Server-only reads for the progress pages. Each reads only what it shows:
 // - Task progress: daily_activity rollup + goals + the last 30 days' finished tasks
 // - Training progress: daily_activity + goals + every finished session with its sets
+// - Workout records (behind it): every finished session with its sets
 import "server-only";
 import { and, asc, eq, gte } from "drizzle-orm";
 import { getDb } from "@/db";
@@ -31,6 +32,7 @@ import {
   type WeekdayAverages,
   type WeeklyGoalsSummary,
   type WorkoutHistoryItem,
+  type WorkoutRecordsData,
 } from "./progress";
 import { durationMinutes } from "./session-reads";
 import { getTrainingSetup } from "./training-reads";
@@ -84,6 +86,47 @@ export async function getTaskProgress(user: AppUser, now: Date = new Date()): Pr
   };
 }
 
+/** Every finished session with its sets, oldest first. All of them: a record is only one if it beats every earlier set. */
+async function getFinishedSessions(user: AppUser): Promise<FinishedSession[]> {
+  const db = getDb();
+  const finished = and(eq(workoutSessions.userId, user.id), eq(workoutSessions.status, "done"));
+  const [sessionRows, setRows] = await db.batch([
+    db
+      .select({
+        id: workoutSessions.id,
+        date: workoutSessions.date,
+        split: workoutSessions.split,
+        startedAt: workoutSessions.startedAt,
+        endedAt: workoutSessions.endedAt,
+      })
+      .from(workoutSessions)
+      .where(finished)
+      .orderBy(asc(workoutSessions.date), asc(workoutSessions.endedAt), asc(workoutSessions.id)),
+    db
+      .select({
+        sessionId: workoutSets.sessionId,
+        exerciseId: workoutSets.exerciseId,
+        reps: workoutSets.reps,
+        weightKg: workoutSets.weightKg,
+      })
+      .from(workoutSets)
+      .innerJoin(workoutSessions, eq(workoutSets.sessionId, workoutSessions.id))
+      .where(finished)
+      .orderBy(asc(workoutSets.id)),
+  ]);
+  const byId = new Map<number, FinishedSession>(
+    sessionRows.map(({ id, date, split, startedAt, endedAt }) => [
+      id,
+      { id, date, split, minutes: durationMinutes(startedAt, endedAt), sets: [] },
+    ]),
+  );
+  for (const { sessionId, ...set } of setRows) byId.get(sessionId)?.sets.push(set);
+  return [...byId.values()];
+}
+
+/** How many records and workouts Training progress shows before "See all". */
+const PREVIEW = 3;
+
 export type TrainingProgressData = {
   grid: Grid;
   /** Finished sessions within the grid's 12 months. */
@@ -92,54 +135,24 @@ export type TrainingProgressData = {
   lastDurationMinutes: number | null;
   weeks: TrainingWeeks;
   progression: ProgressionSummary;
+  /** The latest few, and how many there are. */
   records: PersonalRecord[];
+  recordCount: number;
   history: WorkoutHistoryItem[];
+  workoutCount: number;
 };
 
 export async function getTrainingProgress(user: AppUser, now: Date = new Date()): Promise<TrainingProgressData> {
-  const db = getDb();
-  const finished = and(eq(workoutSessions.userId, user.id), eq(workoutSessions.status, "done"));
-  const [activity, training, [sessionRows, setRows]] = await Promise.all([
+  const [activity, training, sessions] = await Promise.all([
     getActivity(user, now),
     getTrainingSetup(user, now),
-    db.batch([
-      db
-        .select({
-          id: workoutSessions.id,
-          date: workoutSessions.date,
-          split: workoutSessions.split,
-          startedAt: workoutSessions.startedAt,
-          endedAt: workoutSessions.endedAt,
-        })
-        .from(workoutSessions)
-        .where(finished)
-        .orderBy(asc(workoutSessions.date), asc(workoutSessions.endedAt), asc(workoutSessions.id)),
-      db
-        .select({
-          sessionId: workoutSets.sessionId,
-          exerciseId: workoutSets.exerciseId,
-          reps: workoutSets.reps,
-          weightKg: workoutSets.weightKg,
-        })
-        .from(workoutSets)
-        .innerJoin(workoutSessions, eq(workoutSets.sessionId, workoutSessions.id))
-        .where(finished)
-        .orderBy(asc(workoutSets.id)),
-    ]),
+    getFinishedSessions(user),
   ]);
 
   const { today, rows, restDaysOfWeek } = activity;
   const { exercises, goals } = training;
   const unit = user.weightUnit;
-  const byId = new Map<number, FinishedSession>(
-    sessionRows.map(({ id, date, split, startedAt, endedAt }) => [
-      id,
-      { id, date, split, minutes: durationMinutes(startedAt, endedAt), sets: [] },
-    ]),
-  );
-  for (const { sessionId, ...set } of setRows) byId.get(sessionId)?.sets.push(set);
-  const sessions = [...byId.values()];
-  const { records, countBySession } = buildRecords(sessions, exercises, unit, today);
+  const { records, bySession } = buildRecords(sessions, exercises, unit, today);
 
   return {
     ...buildTrainingGrid(rows, today, restDaysOfWeek),
@@ -147,7 +160,21 @@ export async function getTrainingProgress(user: AppUser, now: Date = new Date())
     lastDurationMinutes: sessions.at(-1)?.minutes ?? null,
     weeks: buildTrainingWeeks(sessions, today, unit),
     progression: buildExerciseProgression(sessions, exercises, unit, today),
-    records,
-    history: buildWorkoutHistory(sessions, exercises, unit, today, countBySession),
+    records: records.slice(0, PREVIEW),
+    recordCount: records.length,
+    history: buildWorkoutHistory(sessions.slice(-PREVIEW), exercises, unit, today, bySession),
+    workoutCount: sessions.length,
   };
+}
+
+export async function getWorkoutRecords(user: AppUser, now: Date = new Date()): Promise<WorkoutRecordsData> {
+  const [{ today, exercises }, sessions] = await Promise.all([getTrainingSetup(user, now), getFinishedSessions(user)]);
+  const unit = user.weightUnit;
+  const { records, bySession } = buildRecords(sessions, exercises, unit, today);
+  return { today, workouts: buildWorkoutHistory(sessions, exercises, unit, today, bySession), records };
+}
+
+/** The workout finished last, to share from Train. Null before the first one. */
+export async function getLatestWorkout(user: AppUser, now: Date = new Date()): Promise<WorkoutHistoryItem | null> {
+  return (await getWorkoutRecords(user, now)).workouts[0] ?? null;
 }

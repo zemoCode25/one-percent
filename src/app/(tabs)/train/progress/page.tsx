@@ -15,12 +15,23 @@ export const metadata: Metadata = { title: "Training progress" };
 
 // Training progress (DESIGN.md §05), opened from the grid card on Train:
 // session stats, the 12-month training grid, the workouts goal, training per
-// week, the per-exercise progression chart, records and recent workouts. A new
-// account sees neither of the empty lists nor the empty weeks.
+// week, the per-exercise progression chart, and the latest records and workouts
+// (the rest are on Workout records). A new account sees neither of the empty
+// lists nor the empty weeks.
 export default async function TrainingProgressPage() {
   const user = await requireAuth();
-  const { grid, sessions, workouts, lastDurationMinutes, weeks, progression, records, history } =
-    await getTrainingProgress(user);
+  const {
+    grid,
+    sessions,
+    workouts,
+    lastDurationMinutes,
+    weeks,
+    progression,
+    records,
+    recordCount,
+    history,
+    workoutCount,
+  } = await getTrainingProgress(user);
   const unit = user.weightUnit;
 
   return (
@@ -37,8 +48,8 @@ export default async function TrainingProgressPage() {
         <GoalsCard goals={[{ icon: Dumbbell, label: "Workouts this week", ...workouts }]} />
         {history.length > 0 && <TrainingWeeksCard data={weeks} unit={unit} />}
         <ExerciseProgressionCard progression={progression} />
-        {records.length > 0 && <RecordsCard records={records} unit={unit} />}
-        {history.length > 0 && <HistoryCard history={history} unit={unit} />}
+        {records.length > 0 && <RecordsCard records={records} count={recordCount} unit={unit} />}
+        {history.length > 0 && <HistoryCard history={history} count={workoutCount} unit={unit} />}
       </div>
     </Screen>
   );
