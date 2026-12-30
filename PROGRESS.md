@@ -13,7 +13,8 @@ long-lived decisions and ruled-out ideas live in
   [docs/roadmap.md](docs/roadmap.md), details in
   [docs/history.md](docs/history.md).
 - **Phase 16 — Loading screens:** asked for by the owner on 2026-12-30, on
-  `feat/loading-screens`, merged to `staging` for the owner to try. Not on `main` yet.
+  `feat/loading-screens`; **merged to `main`** with the owner's OK (2026-12-30).
+  Awaiting their check on the live app.
   Checked in Chrome with the production build: every screen's skeleton shows within
   60 ms (was 0.9–1.4 s for Today and Train). No migration. If it still feels slow, the next step is
   moving the server and database to Singapore together (docs/decisions.md).
@@ -51,7 +52,7 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** `feat/loading-screens` (Phase 16), awaiting the owner's check on staging. `feat/progress-insights` (Phase 15) is merged. `feat/themes` (Phase 14) is merged. `feat/staging` (Phase 13) is merged. `feat/reminders` (Phase 8B) is merged. `feat/create-exercise` (Phase 12) is merged. `feat/rest-timer` (Phase 11) is merged. `feat/bills-app` (Phase 9 app build) is merged.
+- **Branch:** none active. `feat/loading-screens` (Phase 16) is merged. `feat/progress-insights` (Phase 15) is merged. `feat/themes` (Phase 14) is merged. `feat/staging` (Phase 13) is merged. `feat/reminders` (Phase 8B) is merged. `feat/create-exercise` (Phase 12) is merged. `feat/rest-timer` (Phase 11) is merged. `feat/bills-app` (Phase 9 app build) is merged.
   `feat/multi-user` (Phase 10) is merged. `feat/calendar`, `fix/calendar-review` and
   `fix/calendar-review-followup` are merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
