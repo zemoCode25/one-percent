@@ -8,16 +8,10 @@ long-lived decisions and ruled-out ideas live in
 
 ## Current status
 
-- **Phases done & confirmed by the owner:** Phases 0 to 7, 8A, 9, 10, 11, 13 and 15,
+- **Phases done & confirmed by the owner:** Phases 0 to 7, 8A, 9, 10, 11, 13, 15 and 16,
   the edit-task follow-up and Design v2. Hashes and dates are in
   [docs/roadmap.md](docs/roadmap.md), details in
   [docs/history.md](docs/history.md).
-- **Phase 16 — Loading screens:** asked for by the owner on 2026-12-30, on
-  `feat/loading-screens`; **merged to `main`** with the owner's OK (2026-12-30).
-  Awaiting their check on the live app.
-  Checked in Chrome with the production build: every screen's skeleton shows within
-  60 ms (was 0.9–1.4 s for Today and Train). No migration. If it still feels slow, the next step is
-  moving the server and database to Singapore together (docs/decisions.md).
 - **Phase 14 — Color themes:** asked for by the owner on 2026-12-28. Green, purple,
   yellow and red, each light, dark or following the phone, under Profile →
   Customization. The owner tried it on staging, asked for the app to be made faster,
