@@ -319,6 +319,9 @@ animations. iOS safe-area padding on the tab bar.
   action (`db.batch`) that mutates todos or closes sessions.
 - Store weight in kg internally; display unit is a settings preference.
 - Distance is unit-aware per exercise (`distance_unit`); don't hardcode cm.
+- Every tab page has a `loading.tsx`, so a tap reacts at once. Keep its blocks the
+  size of what replaces them. Where other routes sit below the page, both files go
+  in a route group (`(today)`, `train/(overview)`), or it covers those routes too.
 - Prefer shadcn primitives over hand-rolled components so the design tokens
   stay consistent.
 

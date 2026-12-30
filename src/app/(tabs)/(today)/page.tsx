@@ -12,11 +12,11 @@ import { getTodayWorkoutStatus } from "@/lib/session-reads";
 import { computeStreak } from "@/lib/streak";
 import { getTodayTodos } from "@/lib/todos";
 import { getTrainingSetup } from "@/lib/training-reads";
-import { AddTodoSheet } from "./add-todo-sheet";
-import { SplitCard } from "./split-card";
-import { TaskList } from "./task-list";
-import { TodayCard } from "./today-card";
-import { UpNextCard } from "./up-next-card";
+import { AddTodoSheet } from "../add-todo-sheet";
+import { SplitCard } from "../split-card";
+import { TaskList } from "../task-list";
+import { TodayCard } from "../today-card";
+import { UpNextCard } from "../up-next-card";
 
 export const metadata: Metadata = { title: "Today" };
 
