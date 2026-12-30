@@ -597,8 +597,8 @@ Asked for by the owner on 2026-12-29. Branch: `feat/progress-insights`. No migra
 - [x] Task progress: 7 days to 1 year; 12-month grid; best days; categories and the
       share done on time
 - [x] The same in `design/prototype.html`
-- [ ] Owner's check on staging
-- [ ] Merge to `main` with the owner's OK
+- [x] Owner's check on staging (2026-12-30)
+- [x] Merge to `main` with the owner's OK (2026-12-30)
 
 **Done when:** the owner has looked at both pages with their own data.
 
