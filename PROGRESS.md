@@ -8,18 +8,10 @@ long-lived decisions and ruled-out ideas live in
 
 ## Current status
 
-- **Phases done & confirmed by the owner:** Phases 0 to 7, 8A, 9, 10, 11 and 13,
+- **Phases done & confirmed by the owner:** Phases 0 to 7, 8A, 9, 10, 11, 13 and 15,
   the edit-task follow-up and Design v2. Hashes and dates are in
   [docs/roadmap.md](docs/roadmap.md), details in
   [docs/history.md](docs/history.md).
-- **Phase 15 — Better progress pages:** asked for by the owner on 2026-12-29. New on
-  Training progress: weekly volume, sets and workouts; estimated 1RM, volume and 1 year on
-  the progression chart; personal records; recent workouts. New on Task progress: 7 days
-  to 1 year, a 12-month grid, best days, categories and the share done on time. Also in the
-  prototype. **On staging, not on `main`.** No migration. Checked with 154 unit tests,
-  tsc, eslint, `next build`, the two-user test and Chrome runs of the production build
-  against Neon `dev` (390 and 320 px, dark, a full and an empty account). Not checked:
-  a real phone.
 - **Phase 14 — Color themes:** asked for by the owner on 2026-12-28. Green, purple,
   yellow and red, each light, dark or following the phone, under Profile →
   Customization. The owner tried it on staging, asked for the app to be made faster,
@@ -54,7 +46,7 @@ long-lived decisions and ruled-out ideas live in
 
 ## Active branch & environments
 
-- **Branch:** `feat/progress-insights` (Phase 15), merged into `staging` only. `feat/themes` (Phase 14) is merged. `feat/staging` (Phase 13) is merged. `feat/reminders` (Phase 8B) is merged. `feat/create-exercise` (Phase 12) is merged. `feat/rest-timer` (Phase 11) is merged. `feat/bills-app` (Phase 9 app build) is merged.
+- **Branch:** none active. `feat/progress-insights` (Phase 15) is merged. `feat/themes` (Phase 14) is merged. `feat/staging` (Phase 13) is merged. `feat/reminders` (Phase 8B) is merged. `feat/create-exercise` (Phase 12) is merged. `feat/rest-timer` (Phase 11) is merged. `feat/bills-app` (Phase 9 app build) is merged.
   `feat/multi-user` (Phase 10) is merged. `feat/calendar`, `fix/calendar-review` and
   `fix/calendar-review-followup` are merged.
 - **Production (`main`):** https://one-percent-cyan.vercel.app · Neon `main`
@@ -87,8 +79,6 @@ long-lived decisions and ruled-out ideas live in
 
 ## Next steps
 
-0. **Phase 15 (owner):** on staging, open Task progress and Training progress, then OK
-   the merge to `main`.
 0. **Phase 14 (owner):** on the live app, pick a theme, close the app and reopen it,
    then confirm Phase 14 done.
 1. **Phase 8B (owner):**

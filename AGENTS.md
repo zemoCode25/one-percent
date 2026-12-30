@@ -41,6 +41,11 @@ against the spec rather than re-deriving intent.
 
 ## Git & commit practices
 
+- **`docs/` and `design/` are local only** (in `.gitignore`, the owner's request
+  on 2026-12-30): keep them up to date, but never commit them. A fresh clone or
+  worktree doesn't have them. Branches and commits from before that still track
+  them, so checking one out here overwrites the local files, and coming back
+  deletes them: use a separate worktree for those.
 - **Branch per phase:** work on a feature branch off `main` (e.g.
   `feat/sessions`, `feat/progress-charts`).
 - **Staging before `main`:** merge the feature branch into `staging` and push;
@@ -50,9 +55,9 @@ against the spec rather than re-deriving intent.
 - **Atomic commits per logical slice:** commit incrementally as each slice is
   built (e.g. data/helpers → reads & actions → UI view → integration), keeping
   every commit typecheck-clean and buildable.
-- **Roadmap ticks in the same commit:** tick `[x]` in `docs/roadmap.md` in the
-  same commit that completes each item; only add `✅ done (<hash>)` to a phase
-  heading in a follow-up commit after the owner confirms on their phone.
+- **Roadmap ticks:** tick `[x]` in `docs/roadmap.md` (not committed) when you
+  commit each item; only add `✅ done (<hash>)` to a phase
+  heading after the owner confirms on their phone.
 - **Descriptive commit messages:** `Phase N: <concise summary>` subject line,
   with a brief body noting what changed, why, and how it was verified.
 - **Design changes first:** per the owner's preference, visual/interaction
