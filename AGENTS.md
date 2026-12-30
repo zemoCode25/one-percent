@@ -269,6 +269,9 @@ tab; Today and Train each open their own progress page.
   Active session = dark `#163300` header + scrollable exercise cards, each expanding
   into the set logger; a rest countdown sits above the tab bar after each set.
   Cancel session (header before the first set, and under Finish) asks first.
+  Finish shows the **result** over the whole screen: minutes, sets and weight count up,
+  then each exercise's best set and new records, with Share and Done. It plays once
+  (`train/workout-result.tsx`, held by the `(overview)` layout so it outlives the session).
 - **Profile** (`/profile`) — the person's name, photo and email; weekly goals,
   Customization (kg/lb, and light/system/dark with a color, kept on this phone);
   notifications for this phone (reminders and rest alerts, timer
@@ -287,7 +290,16 @@ tab; Today and Train each open their own progress page.
 - **Training progress** (`/train/progress`) — session stats; training grid
   (7×53, white→lime by sets logged); weekly workouts goal; volume, sets or workouts
   per week; per-exercise progression chart (weight, estimated 1RM or volume) with an
-  exercise dropdown; personal records; recent workouts with their sets.
+  exercise dropdown; the latest personal records and workouts, each with "See all".
+- **Workout records** (`/train/records`, from Training progress; `?show=records`
+  opens the second tab) — every finished workout by month (three months at a time,
+  tap one for its sets) and every personal record, filtered by split. All of them are
+  sent at once, since a record compares against every earlier set.
+- **Share** — a PNG of a workout (best set per exercise) or of the personal records,
+  as a Story (1080×1920) or Post (1080×1350), to download or send through the phone's
+  share menu. Drawn on the phone (`src/lib/draw-picture.ts`), never uploaded. The name
+  is off by default and the email is never shown (`publicName`). Opened from the result after
+  Finish, from Train once today's workout is done, from an open workout, and from the personal records.
 
 The **set logger** is the screen that decides whether the app gets used. One
 tap to repeat the previous set's values ("Repeat Last Set"). Never require
@@ -310,7 +322,7 @@ as decoration:
 Off-white/white background. White cards, hairline borders (not heavy shadows),
 consistent radius (~16–20px cards, full-round pills and tab bar). Restrained
 motion only: numbers ticking up on completion, a logged set sliding into the
-list, a single streak pulse on increment. No bouncy or per-card entrance
+list, a single streak pulse on increment, the result after a workout. No bouncy or per-card entrance
 animations. iOS safe-area padding on the tab bar.
 
 ## Conventions

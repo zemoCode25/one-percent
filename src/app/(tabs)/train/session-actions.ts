@@ -12,6 +12,8 @@ import { getDb } from "@/db";
 import { programExercises, sessionExercises, workoutSessions, workoutSets } from "@/db/schema";
 import { recountWorkoutsForDay } from "@/lib/activity-writes";
 import { localDate } from "@/lib/day";
+import type { WorkoutHistoryItem } from "@/lib/progress";
+import { getFinishedWorkout } from "@/lib/progress-reads";
 import { requireAuth } from "@/lib/session";
 import { isSplit } from "@/lib/training";
 import { ownsExercises } from "@/lib/training-reads";
@@ -28,7 +30,13 @@ export type ActionResult = { ok: true } | { ok: false; error: string };
 export type StartSessionResult = { ok: true; sessionId: number } | { ok: false; error: string };
 export type LogSetResult = { ok: true; set: LoggedSet } | { ok: false; error: string };
 export type CloseSessionResult =
-  | { ok: true; discarded: boolean; setCount: number }
+  | {
+      ok: true;
+      discarded: boolean;
+      setCount: number;
+      /** What was just finished, for its result. Null if there's nothing to show. */
+      workout: WorkoutHistoryItem | null;
+    }
   | { ok: false; error: string };
 
 const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
@@ -368,6 +376,16 @@ export async function deleteSet(setIdInput: unknown): Promise<ActionResult> {
   return { ok: true };
 }
 
+/** The finished workout, or null: it's already saved, so failing to read it back isn't an error. */
+async function readResult(user: AppUser, sessionId: number): Promise<WorkoutHistoryItem | null> {
+  try {
+    return await getFinishedWorkout(user, sessionId);
+  } catch (error) {
+    console.error("[sessions] reading the result failed", error);
+    return null;
+  }
+}
+
 /**
  * Finishes an active session.
  * - If 0 sets were logged, deletes the session (cascades session_exercises)
@@ -398,7 +416,10 @@ export async function closeSession(sessionIdInput: unknown): Promise<CloseSessio
       revalidatePath("/calendar");
       revalidatePath("/tasks/progress");
       revalidatePath("/train/progress");
-      return { ok: true, discarded: false, setCount: 0 };
+      revalidatePath("/train/records");
+      // Done already: a retry after the answer got lost still gets its result.
+      const workout = session?.status === "done" ? await readResult(user, sessionId) : null;
+      return { ok: true, discarded: false, setCount: 0, workout };
     }
 
     const { setCount } = session;
@@ -409,7 +430,8 @@ export async function closeSession(sessionIdInput: unknown): Promise<CloseSessio
       revalidatePath("/calendar");
       revalidatePath("/tasks/progress");
       revalidatePath("/train/progress");
-      return { ok: true, discarded: true, setCount: 0 };
+      revalidatePath("/train/records");
+      return { ok: true, discarded: true, setCount: 0, workout: null };
     }
 
     const now = new Date();
@@ -426,7 +448,8 @@ export async function closeSession(sessionIdInput: unknown): Promise<CloseSessio
     revalidatePath("/calendar");
     revalidatePath("/tasks/progress");
     revalidatePath("/train/progress");
-    return { ok: true, discarded: false, setCount };
+    revalidatePath("/train/records");
+    return { ok: true, discarded: false, setCount, workout: await readResult(user, sessionId) };
   } catch (error) {
     console.error("[sessions] closeSession failed", error);
     return { ok: false, error: SAVE_FAILED };
@@ -456,5 +479,6 @@ export async function cancelSession(sessionIdInput: unknown): Promise<ActionResu
   revalidatePath("/");
   revalidatePath("/calendar");
   revalidatePath("/train/progress");
+  revalidatePath("/train/records");
   return { ok: true };
 }

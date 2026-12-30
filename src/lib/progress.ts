@@ -19,6 +19,26 @@ export function formatShortDate(date: string): string {
   return `${d} ${MONTHS_SHORT[m - 1] ?? ""}`;
 }
 
+const MONTHS_LONG = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
+/** The month of a YYYY-MM-DD: "August". */
+export function monthName(date: string): string {
+  return MONTHS_LONG[Number(date.slice(5, 7)) - 1] ?? "";
+}
+
 /** The same, with the year when it isn't this one: "8 Aug 2025". */
 export function formatDateSince(date: string, today: string): string {
   const year = date.slice(0, 4);
@@ -465,6 +485,8 @@ const NEW_RECORD_DAYS = 14;
 export type PersonalRecord = {
   exerciseId: number;
   name: string;
+  /** The exercise's home split. */
+  split: Split;
   weight: number;
   reps: number;
   date: string;
@@ -476,23 +498,26 @@ export type PersonalRecord = {
 
 /**
  * Each exercise's heaviest set ever (more reps at the same weight counts), latest
- * first, and how many records each session set. An exercise's first session sets
- * a mark but not a record: there was nothing to beat.
+ * first, and which exercises set one in each session. An exercise's first session
+ * sets a mark but not a record: there was nothing to beat.
  */
 export function buildRecords(
   sessions: readonly FinishedSession[],
   exercises: readonly ExerciseInfo[],
   unit: WeightUnit,
   today: string,
-): { records: PersonalRecord[]; countBySession: Map<number, number> } {
+): { records: PersonalRecord[]; bySession: Map<number, Set<number>> } {
   const current = new Map<number, { set: WeightedSet; date: string; previous: WeightedSet | null }>();
-  const countBySession = new Map<number, number>();
+  const bySession = new Map<number, Set<number>>();
   for (const session of sessions) {
     for (const [exerciseId, { best }] of bestSets(session)) {
       const held = current.get(exerciseId);
       if (held && !beats(best, held.set)) continue;
       current.set(exerciseId, { set: best, date: session.date, previous: held?.set ?? null });
-      if (held) countBySession.set(session.id, (countBySession.get(session.id) ?? 0) + 1);
+      if (!held) continue;
+      const set = bySession.get(session.id);
+      if (set) set.add(exerciseId);
+      else bySession.set(session.id, new Set([exerciseId]));
     }
   }
 
@@ -506,6 +531,7 @@ export function buildRecords(
       {
         exerciseId: ex.id,
         name: ex.name,
+        split: ex.group,
         weight,
         reps: set.reps,
         date,
@@ -518,15 +544,14 @@ export function buildRecords(
       },
     ];
   });
-  return { records: records.sort((a, b) => b.date.localeCompare(a.date)), countBySession };
+  return { records: records.sort((a, b) => b.date.localeCompare(a.date)), bySession };
 }
 
 // ───────── 3d. Workout history ─────────
 
-export const HISTORY_SESSIONS = 20;
-
 export type WorkoutHistoryItem = {
   id: number;
+  date: string;
   /** "Mon 22 Dec" */
   label: string;
   split: Split;
@@ -534,40 +559,74 @@ export type WorkoutHistoryItem = {
   setCount: number;
   volume: number;
   records: number;
-  exercises: { id: number; name: string; sets: { reps: number; weight: number | null }[] }[];
+  exercises: { id: number; name: string; record: boolean; sets: { reps: number; weight: number | null }[] }[];
 };
 
-/** The latest finished workouts, newest first. */
+/** Finished workouts, newest first. */
 export function buildWorkoutHistory(
   sessions: readonly FinishedSession[],
   exercises: readonly ExerciseInfo[],
   unit: WeightUnit,
   today: string,
-  recordsBySession: ReadonlyMap<number, number>,
+  recordsBySession: ReadonlyMap<number, ReadonlySet<number>>,
 ): WorkoutHistoryItem[] {
   const names = new Map(exercises.map((ex) => [ex.id, ex.name]));
   return sessions
-    .slice(-HISTORY_SESSIONS)
-    .reverse()
     .map((session) => {
+      const records = recordsBySession.get(session.id);
       const byExercise = new Map<number, WorkoutHistoryItem["exercises"][number]>();
       for (const { exerciseId, reps, weightKg } of session.sets) {
         let entry = byExercise.get(exerciseId);
         if (!entry) {
-          entry = { id: exerciseId, name: names.get(exerciseId) ?? "Exercise", sets: [] };
+          entry = {
+            id: exerciseId,
+            name: names.get(exerciseId) ?? "Exercise",
+            record: records?.has(exerciseId) ?? false,
+            sets: [],
+          };
           byExercise.set(exerciseId, entry);
         }
         entry.sets.push({ reps, weight: weightKg === null ? null : toDisplayWeight(weightKg, unit) });
       }
       return {
         id: session.id,
+        date: session.date,
         label: `${DAY_LABEL[dayOfWeek(session.date)]} ${formatDateSince(session.date, today)}`,
         split: session.split,
         minutes: session.minutes,
         setCount: session.sets.length,
         volume: toDisplayVolume(volumeKg(session.sets), unit),
-        records: recordsBySession.get(session.id) ?? 0,
+        records: records?.size ?? 0,
         exercises: [...byExercise.values()],
       };
-    });
+    })
+    .reverse();
+}
+
+/** Everything on the Workout records screen. */
+export type WorkoutRecordsData = {
+  today: string;
+  /** Every finished workout, newest first. */
+  workouts: WorkoutHistoryItem[];
+  /** Every exercise's heaviest set, latest first. */
+  records: PersonalRecord[];
+};
+
+export type WorkoutMonth = { key: string; label: string; workouts: WorkoutHistoryItem[] };
+
+/** Workouts by calendar month, in the order given. The year shows when it isn't this one. */
+export function groupByMonth(workouts: readonly WorkoutHistoryItem[], today: string): WorkoutMonth[] {
+  const months: WorkoutMonth[] = [];
+  for (const workout of workouts) {
+    const key = workout.date.slice(0, 7);
+    let month = months.at(-1);
+    if (month?.key !== key) {
+      const year = key.slice(0, 4);
+      const name = monthName(workout.date);
+      month = { key, label: year === today.slice(0, 4) ? name : `${name} ${year}`, workouts: [] };
+      months.push(month);
+    }
+    month.workouts.push(workout);
+  }
+  return months;
 }

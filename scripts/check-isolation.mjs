@@ -32,6 +32,7 @@ await build({
       export * as event from "${T}/calendar/event-actions";
       export * as session from "${T}/train/session-actions";
       export * as settings from "${T}/train/settings-actions";
+      export * as share from "${T}/train/share-actions";
       export * from "./src/lib/todos";
       export * from "./src/lib/activity-reads";
       export * from "./src/lib/calendar-reads";
@@ -100,6 +101,7 @@ const readAll = async (user) =>
     await app.getCalendarRange(user, today, today),
     await app.getTrainingSetup(user),
     await app.getTrainingProgress(user),
+    await app.getWorkoutRecords(user),
     await app.getTaskProgress(user),
     await app.getActiveSessionSummary(user),
     await app.getTrainPageData(user),
@@ -317,7 +319,8 @@ try {
   await attack("delete set", app.session.deleteSet(setA));
   await attack("add exercise to session", app.session.addSessionExercise(started.sessionId, exB));
   await attack("cancel session", app.session.cancelSession(started.sessionId));
-  await attack("close session", app.session.closeSession(started.sessionId));
+  const closedByB = await attack("close session", app.session.closeSession(started.sessionId));
+  check("B: closing A's workout shows nothing of it", closedByB.workout === null, JSON.stringify(closedByB));
   await attack("change target", app.settings.updateExerciseTarget({ id: exA, sets: 9, reps: 9, kg: 9, stepKg: 1 }));
   await attack("change rest times", app.settings.updateRestTimes([{ id: exA, seconds: 30 }]));
   await attack("change goals", app.settings.updateGoals({ workouts: 2, todos: 10 }));
@@ -375,11 +378,25 @@ try {
   check("A unchanged after everything B did", (await rowsOf(A)) === before);
   as(A);
   const closed = await app.session.closeSession(started.sessionId);
-  check("A: finishes the workout", closed.ok && closed.setCount === 1, JSON.stringify(closed));
+  check("A: finishes the workout and gets its result", closed.ok && closed.setCount === 1 && closed.workout?.id === started.sessionId, JSON.stringify(closed));
+  const retried = await app.session.closeSession(started.sessionId);
+  as(B);
+  const retriedB = await app.session.closeSession(started.sessionId);
+  as(A);
+  check("A: finishing again gives the same result, and B none", retried.workout?.id === started.sessionId && retriedB.workout === null, JSON.stringify([retried, retriedB]));
   // Finished workouts and tasks show on their owner's progress pages only.
   const [trainA, trainB, tasksA, tasksB] = await Promise.all([app.getTrainingProgress(A), app.getTrainingProgress(B), app.getTaskProgress(A), app.getTaskProgress(B)]);
   check("A: the workout is in own history and records", trainA.history.length === 1 && trainA.records[0]?.weight === 77.5 && trainA.weeks.weeks.at(-1).sets === 1, JSON.stringify(trainA.history));
   check("B: it isn't in theirs", trainB.history.length === 0 && trainB.records.length === 0 && trainB.weeks.weeks.at(-1).sets === 0, JSON.stringify(trainB.history));
+  // The same for Workout records and for sharing the last workout from Train.
+  const [recordsA, recordsB] = await Promise.all([app.getWorkoutRecords(A), app.getWorkoutRecords(B)]);
+  check("A: the workout is in own workout records", recordsA.workouts.length === 1 && recordsA.records.length === 1, JSON.stringify(recordsA));
+  check("B: their workout records are empty", recordsB.workouts.length === 0 && recordsB.records.length === 0, JSON.stringify(recordsB));
+  const sharedA = await app.share.loadLatestWorkout();
+  as(B);
+  const sharedB = await app.share.loadLatestWorkout();
+  as(A);
+  check("A shares own workout, B has none to share", sharedA.ok && sharedA.workout.id === started.sessionId && !sharedB.ok, JSON.stringify([sharedA, sharedB]));
   check("A and B: finished tasks count for their owner", tasksA.breakdown.total === 2 && tasksB.breakdown.total === 1, JSON.stringify([tasksA.breakdown, tasksB.breakdown]));
   const late = await app.session.deleteSet(setA);
   check("A: a finished workout keeps its sets", !late.ok && (await sql`select 1 from workout_sets where id = ${setA}`).length === 1, JSON.stringify(late));
