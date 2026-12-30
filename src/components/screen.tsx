@@ -15,7 +15,8 @@ export function Screen({
   children,
 }: {
   title: string;
-  eyebrow?: string;
+  /** The loading screens pass a placeholder block. */
+  eyebrow?: ReactNode;
   /** Makes the eyebrow a link (Today's date opens the calendar). */
   eyebrowHref?: "/calendar";
   action?: ReactNode;
@@ -46,7 +47,7 @@ export function Screen({
                 {eyebrow}
               </Link>
             ) : (
-              <p className="mb-1 text-eyebrow text-muted-foreground uppercase">{eyebrow}</p>
+              <div className="mb-1 text-eyebrow text-muted-foreground uppercase">{eyebrow}</div>
             ))}
           <h1 className="text-title">{title}</h1>
         </div>
