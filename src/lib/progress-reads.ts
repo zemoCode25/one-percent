@@ -178,3 +178,8 @@ export async function getWorkoutRecords(user: AppUser, now: Date = new Date()): 
 export async function getLatestWorkout(user: AppUser, now: Date = new Date()): Promise<WorkoutHistoryItem | null> {
   return (await getWorkoutRecords(user, now)).workouts[0] ?? null;
 }
+
+/** One of the user's finished workouts, for its result right after Finish. */
+export async function getFinishedWorkout(user: AppUser, id: number): Promise<WorkoutHistoryItem | null> {
+  return (await getWorkoutRecords(user)).workouts.find((w) => w.id === id) ?? null;
+}

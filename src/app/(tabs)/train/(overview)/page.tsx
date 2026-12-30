@@ -29,6 +29,7 @@ export default async function TrainPage() {
         session={train.activeSession}
         exercises={setup.exercises}
         unit={unit}
+        name={publicName(user)}
         initialNow={now.getTime()}
       />
     );

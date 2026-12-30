@@ -14,8 +14,9 @@ long-lived decisions and ruled-out ideas live in
   [docs/history.md](docs/history.md).
 - **Phase 17 — Workout records and sharing:** asked for by the owner on 2026-12-30.
   Workout records screen behind Training progress, and a picture of a workout (best set
-  only, the owner's choice) or of the personal records to download or share. On
-  `staging` for the owner to try; not on `main`. No migration. tsc, eslint, 161 unit
+  only, the owner's choice) or of the personal records to download or share. Since
+  2026-12-31 also an animated result after Finish. On `staging` for the owner to try;
+  not on `main`. No migration. tsc, eslint, 161 unit
   tests, `next build` and the two-user test pass; Chrome run of the production build
   against Neon `dev` passes (390 and 320 px, dark purple, empty account, offline,
   downloads). Not checked: the share menu on a real phone.
@@ -86,7 +87,7 @@ long-lived decisions and ruled-out ideas live in
 
 ## Next steps
 
-0. **Phase 17 (owner):** on staging, share a workout from the phone, then OK the merge
+0. **Phase 17 (owner):** on staging, finish a workout and share it from the phone, then OK the merge
    to `main`.
 0. **Phase 14 (owner):** on the live app, pick a theme, close the app and reopen it,
    then confirm Phase 14 done.

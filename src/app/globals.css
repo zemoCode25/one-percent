@@ -176,6 +176,10 @@
   --animate-tick: tick 0.35s cubic-bezier(0.2, 0, 0, 1);
   --animate-slide: slide 0.32s cubic-bezier(0.2, 0, 0, 1);
   --animate-breathe: breathe 2.4s ease-in-out infinite;
+  /* The result after a workout (workout-result.tsx): the session's dark header grows over the screen. */
+  --animate-result-open: result-open 0.45s cubic-bezier(0.2, 0, 0, 1) both;
+  --animate-result-in: result-in 0.32s cubic-bezier(0.2, 0, 0, 1) both;
+  --animate-result-draw: result-draw 0.35s 0.32s ease-out both;
   @keyframes tick {
     from {
       transform: translateY(60%);
@@ -199,6 +203,34 @@
   @keyframes breathe {
     50% {
       opacity: 0.45;
+    }
+  }
+  @keyframes result-open {
+    from {
+      clip-path: inset(0 0 calc(100% - 200px) 0 round 0 0 24px 24px);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  @keyframes result-in {
+    from {
+      transform: translateY(12px);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  @keyframes result-draw {
+    from {
+      stroke-dasharray: 24;
+      stroke-dashoffset: 24;
+    }
+    to {
+      stroke-dasharray: 24;
+      stroke-dashoffset: 0;
     }
   }
 }

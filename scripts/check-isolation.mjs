@@ -319,7 +319,8 @@ try {
   await attack("delete set", app.session.deleteSet(setA));
   await attack("add exercise to session", app.session.addSessionExercise(started.sessionId, exB));
   await attack("cancel session", app.session.cancelSession(started.sessionId));
-  await attack("close session", app.session.closeSession(started.sessionId));
+  const closedByB = await attack("close session", app.session.closeSession(started.sessionId));
+  check("B: closing A's workout shows nothing of it", closedByB.workout === null, JSON.stringify(closedByB));
   await attack("change target", app.settings.updateExerciseTarget({ id: exA, sets: 9, reps: 9, kg: 9, stepKg: 1 }));
   await attack("change rest times", app.settings.updateRestTimes([{ id: exA, seconds: 30 }]));
   await attack("change goals", app.settings.updateGoals({ workouts: 2, todos: 10 }));
@@ -377,7 +378,12 @@ try {
   check("A unchanged after everything B did", (await rowsOf(A)) === before);
   as(A);
   const closed = await app.session.closeSession(started.sessionId);
-  check("A: finishes the workout", closed.ok && closed.setCount === 1, JSON.stringify(closed));
+  check("A: finishes the workout and gets its result", closed.ok && closed.setCount === 1 && closed.workout?.id === started.sessionId, JSON.stringify(closed));
+  const retried = await app.session.closeSession(started.sessionId);
+  as(B);
+  const retriedB = await app.session.closeSession(started.sessionId);
+  as(A);
+  check("A: finishing again gives the same result, and B none", retried.workout?.id === started.sessionId && retriedB.workout === null, JSON.stringify([retried, retriedB]));
   // Finished workouts and tasks show on their owner's progress pages only.
   const [trainA, trainB, tasksA, tasksB] = await Promise.all([app.getTrainingProgress(A), app.getTrainingProgress(B), app.getTaskProgress(A), app.getTaskProgress(B)]);
   check("A: the workout is in own history and records", trainA.history.length === 1 && trainA.records[0]?.weight === 77.5 && trainA.weeks.weeks.at(-1).sets === 1, JSON.stringify(trainA.history));

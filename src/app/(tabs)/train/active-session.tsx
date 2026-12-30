@@ -30,6 +30,7 @@ import {
 } from "@/lib/workout";
 import { AddExerciseSheet } from "./add-exercise-sheet";
 import { addSessionExercise, cancelSession, closeSession, deleteSet, logSet } from "./session-actions";
+import { useShowResult } from "./workout-result";
 
 type PendingSet = {
   tempId: string;
@@ -80,20 +81,24 @@ function makeInitialDraft(
 //   to-failure switch, one-tap Repeat Last Set + Log Set
 // - Each saved set can be deleted (second tap confirms)
 // - Logging a set starts the rest timer (RestBar, drawn by MiniSessionBar)
-// - Add exercise sheet + Finish Session (discards empty sessions)
+// - Add exercise sheet + Finish Session (discards empty sessions), then its result
 // - Cancel session, behind a confirmation: deletes the session and its sets
 export function ActiveSessionView({
   session,
   exercises,
   unit,
+  name,
   initialNow,
 }: {
   session: ActiveSession;
   exercises: ExerciseInfo[];
   unit: WeightUnit;
+  /** For sharing the result. */
+  name: string | null;
   initialNow: number;
 }) {
   const isOffline = useOffline();
+  const showResult = useShowResult();
   const byId = new Map(exercises.map((e) => [e.id, e]));
 
   const [items, setItems] = useState<SessionExerciseItem[]>(session.items);
@@ -337,8 +342,10 @@ export function ActiveSessionView({
     startFinishTransition(async () => {
       try {
         const result = await closeSession(session.id);
-        if (result.ok) clearRest();
-        else setFinishError(result.error);
+        if (result.ok) {
+          clearRest();
+          if (result.workout) showResult(result.workout, unit, name);
+        } else setFinishError(result.error);
       } catch {
         setFinishError("No connection. Couldn't finish the session.");
       }
