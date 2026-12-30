@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { isAllowedEmail } from "./user";
+import { isAllowedEmail, publicName } from "./user";
 
 describe("isAllowedEmail", () => {
   afterEach(() => delete process.env.ALLOWED_EMAILS);
@@ -18,5 +18,12 @@ describe("isAllowedEmail", () => {
     assert.equal(isAllowedEmail("c@example.com"), false);
     assert.equal(isAllowedEmail("a@example.com.evil.com"), false);
     assert.equal(isAllowedEmail(undefined), false);
+  });
+});
+
+describe("publicName", () => {
+  it("never gives the email", () => {
+    assert.equal(publicName({ name: "Ana", email: "a@example.com" }), "Ana");
+    assert.equal(publicName({ name: "a@example.com", email: "a@example.com" }), null);
   });
 });

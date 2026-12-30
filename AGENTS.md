@@ -287,7 +287,16 @@ tab; Today and Train each open their own progress page.
 - **Training progress** (`/train/progress`) — session stats; training grid
   (7×53, white→lime by sets logged); weekly workouts goal; volume, sets or workouts
   per week; per-exercise progression chart (weight, estimated 1RM or volume) with an
-  exercise dropdown; personal records; recent workouts with their sets.
+  exercise dropdown; the latest personal records and workouts, each with "See all".
+- **Workout records** (`/train/records`, from Training progress; `?show=records`
+  opens the second tab) — every finished workout by month (three months at a time,
+  tap one for its sets) and every personal record, filtered by split. All of them are
+  sent at once, since a record compares against every earlier set.
+- **Share** — a PNG of a workout (best set per exercise) or of the personal records,
+  as a Story (1080×1920) or Post (1080×1350), to download or send through the phone's
+  share menu. Drawn on the phone (`src/lib/draw-picture.ts`), never uploaded. The name
+  is off by default and the email is never shown (`publicName`). Opened from Train once
+  today's workout is done, from an open workout, and from the personal records.
 
 The **set logger** is the screen that decides whether the app gets used. One
 tap to repeat the previous set's values ("Repeat Last Set"). Never require

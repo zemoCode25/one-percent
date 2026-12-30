@@ -4,6 +4,7 @@ import { getActivity } from "@/lib/activity-reads";
 import { buildTrainingGrid, TRAIN_CARD_WEEKS } from "@/lib/grid";
 import { requireAuth } from "@/lib/session";
 import { getTrainPageData } from "@/lib/session-reads";
+import { publicName } from "@/lib/user";
 import { ActiveSessionView } from "../active-session";
 import { SettingsSheet } from "../settings-sheet";
 import { TrainGridCard } from "../train-grid-card";
@@ -60,6 +61,7 @@ export default async function TrainPage() {
         programs={setup.programs}
         exercises={setup.exercises}
         unit={unit}
+        name={publicName(user)}
         week={train.week}
       />
     </Screen>

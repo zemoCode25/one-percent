@@ -38,6 +38,7 @@ import {
 import { AddExerciseSheet } from "./add-exercise-sheet";
 import { CloseButton } from "./close-button";
 import { startSession, updateTodayPlan } from "./session-actions";
+import { ShareLatest } from "./share-latest";
 import { TargetView } from "./target-view";
 
 type Props = {
@@ -49,12 +50,14 @@ type Props = {
   programs: Programs;
   exercises: ExerciseInfo[];
   unit: WeightUnit;
+  /** For a shared picture, if they turn it on. */
+  name: string | null;
   week: { days: WeekDaySummary[]; done: number; scheduled: number };
 };
 
 // Idle Train screen (DESIGN.md "02 · Train"):
 // - Scheduled, Rest, or Done state for today
-// - Start Session / Train again / Train anyway + "Train something else" picker
+// - Start Session / Train again + Share / Train anyway + "Train something else" picker
 // - Today's plan: tap to edit target (permanent), Edit mode to reorder/skip
 //   (today only), Add exercise (today only)
 // - This week row (Mon–Sun)
@@ -67,6 +70,7 @@ export function TrainIdle({
   programs,
   exercises,
   unit,
+  name,
   week,
 }: Props) {
   const byId = new Map(exercises.map((e) => [e.id, e]));
@@ -209,16 +213,19 @@ export function TrainIdle({
               </span>
             )}
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={starting || activeCount === 0}
-            onClick={() => handleStart(scheduledSplit)}
-            className="mt-5 h-primary w-full rounded-full border-hair bg-card text-row font-bold text-green"
-          >
-            <Repeat className="size-[18px]" strokeWidth={2} aria-hidden />
-            {starting ? "Starting…" : "Train again"}
-          </Button>
+          <div className="mt-5 flex gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={starting || activeCount === 0}
+              onClick={() => handleStart(scheduledSplit)}
+              className="h-primary min-w-0 flex-1 gap-2 rounded-full border-hair bg-card px-3 text-row font-bold text-green"
+            >
+              <Repeat className="size-[18px]" strokeWidth={2} aria-hidden />
+              {starting ? "Starting…" : "Train again"}
+            </Button>
+            <ShareLatest unit={unit} name={name} />
+          </div>
         </>
       ) : (
         <>

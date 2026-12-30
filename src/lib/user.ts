@@ -15,6 +15,11 @@ export type AppUser = {
   alerts: Alerts;
 };
 
+/** The name others may see. Without one the app shows the email, which stays private. */
+export function publicName(user: Pick<AppUser, "name" | "email">): string | null {
+  return user.name === user.email ? null : user.name;
+}
+
 export type Alerts = { bills: boolean; streak: boolean };
 
 /** The account that owns the data from before there were accounts. */
