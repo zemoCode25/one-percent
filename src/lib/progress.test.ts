@@ -9,7 +9,7 @@ import {
   buildTrainingWeeks,
   buildWeekdayAverages,
   buildWorkoutHistory,
-  HISTORY_SESSIONS,
+  groupByMonth,
   oneRepMaxKg,
   progressionStats,
   TASK_TREND_RANGES,
@@ -165,7 +165,7 @@ describe("buildRecords", () => {
     session(2, "2026-12-21", [set(1, 50, 8), set(2, 30, 10)]), // Row: more reps
     session(3, "2026-12-28", [set(1, 52.5, 6), set(1, 55, 3), set(2, 27.5, 12)]), // Press: heavier
   ];
-  const { records, countBySession } = buildRecords(sessions, [press, row], "kg", today);
+  const { records, bySession } = buildRecords(sessions, [press, row], "kg", today);
   it("keeps each exercise's best, latest first, with what it added", () => {
     assert.deepEqual(records.map((r) => [r.name, r.weight, r.reps, r.label]), [
       ["Press", 55, 3, "28 Dec"],
@@ -173,8 +173,8 @@ describe("buildRecords", () => {
     ]);
     assert.deepEqual(records.map((r) => r.gain), [{ weight: 5, reps: -5 }, { weight: 0, reps: 2 }]);
   });
-  it("counts one record per exercise and session, and none for a first session", () => {
-    assert.deepEqual([...countBySession], [[2, 1], [3, 1]]);
+  it("marks one record per exercise and session, and none for a first session", () => {
+    assert.deepEqual([...bySession].map(([id, exercises]) => [id, ...exercises]), [[2, 2], [3, 1]]);
   });
   it("matching a record isn't a new one, and a first mark isn't new", () => {
     const [mark] = buildRecords(sessions.slice(0, 2), [press], "kg", today).records;
@@ -190,11 +190,12 @@ describe("buildWorkoutHistory", () => {
       [press, row],
       "kg",
       today,
-      new Map([[2, 1]]),
+      new Map([[2, new Set([1])]]),
     );
     assert.equal(older.label, "Tue 30 Dec 2025");
     assert.deepEqual(latest, {
       id: 2,
+      date: "2026-12-28",
       label: "Mon 28 Dec",
       split: "upper",
       minutes: 40,
@@ -202,13 +203,18 @@ describe("buildWorkoutHistory", () => {
       volume: 500,
       records: 1,
       exercises: [
-        { id: 2, name: "Row", sets: [{ reps: 5, weight: 20 }, { reps: 6, weight: null }] },
-        { id: 1, name: "Press", sets: [{ reps: 8, weight: 50 }] },
+        { id: 2, name: "Row", record: false, sets: [{ reps: 5, weight: 20 }, { reps: 6, weight: null }] },
+        { id: 1, name: "Press", record: true, sets: [{ reps: 8, weight: 50 }] },
       ],
     });
   });
-  it("stops at the limit", () => {
-    const many = Array.from({ length: HISTORY_SESSIONS + 5 }, (_, i) => session(i, addDays("2026-11-01", i), []));
-    assert.equal(buildWorkoutHistory(many, [], "kg", today, new Map()).length, HISTORY_SESSIONS);
+  it("groups by month, with the year when it isn't this one", () => {
+    const dates = ["2025-12-30", "2026-11-30", "2026-12-01", "2026-12-28"];
+    const history = buildWorkoutHistory(dates.map((d, i) => session(i, d, [])), [], "kg", today, new Map());
+    assert.deepEqual(groupByMonth(history, today).map((m) => [m.label, m.workouts.length]), [
+      ["December", 2],
+      ["November", 1],
+      ["December 2025", 1],
+    ]);
   });
 });

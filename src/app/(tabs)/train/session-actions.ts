@@ -398,6 +398,7 @@ export async function closeSession(sessionIdInput: unknown): Promise<CloseSessio
       revalidatePath("/calendar");
       revalidatePath("/tasks/progress");
       revalidatePath("/train/progress");
+      revalidatePath("/train/records");
       return { ok: true, discarded: false, setCount: 0 };
     }
 
@@ -409,6 +410,7 @@ export async function closeSession(sessionIdInput: unknown): Promise<CloseSessio
       revalidatePath("/calendar");
       revalidatePath("/tasks/progress");
       revalidatePath("/train/progress");
+      revalidatePath("/train/records");
       return { ok: true, discarded: true, setCount: 0 };
     }
 
@@ -426,6 +428,7 @@ export async function closeSession(sessionIdInput: unknown): Promise<CloseSessio
     revalidatePath("/calendar");
     revalidatePath("/tasks/progress");
     revalidatePath("/train/progress");
+    revalidatePath("/train/records");
     return { ok: true, discarded: false, setCount };
   } catch (error) {
     console.error("[sessions] closeSession failed", error);
@@ -456,5 +459,6 @@ export async function cancelSession(sessionIdInput: unknown): Promise<ActionResu
   revalidatePath("/");
   revalidatePath("/calendar");
   revalidatePath("/train/progress");
+  revalidatePath("/train/records");
   return { ok: true };
 }

@@ -34,12 +34,13 @@ async function write(label: string, run: () => Promise<unknown>): Promise<Settin
     console.error(`[settings] ${label} failed`, error);
     return { ok: false, error: SAVE_FAILED };
   }
-  // Train, Today's split card and both progress pages read these settings.
+  // Train, Today's split card and the progress pages read these settings.
   revalidatePath("/train");
   revalidatePath("/");
   revalidatePath("/calendar");
   revalidatePath("/tasks/progress");
   revalidatePath("/train/progress");
+  revalidatePath("/train/records");
   revalidatePath("/profile");
   return { ok: true };
 }
