@@ -1,19 +1,23 @@
 import { CheckSquare, Flame } from "lucide-react";
 import type { Metadata } from "next";
+import { ActivityGrid } from "@/components/activity-grid";
 import { GoalsCard } from "@/components/goals-card";
 import { Screen } from "@/components/screen";
 import { StatsRow } from "@/components/stats-row";
 import { getTaskProgress } from "@/lib/progress-reads";
 import { requireAuth } from "@/lib/session";
+import { BreakdownCard } from "./breakdown-card";
 import { TasksTrendCard } from "./tasks-trend-card";
+import { WeekdaysCard } from "./weekdays-card";
 
 export const metadata: Metadata = { title: "Task progress" };
 
 // Task progress (DESIGN.md §14), opened from the Today card: streak stats,
-// the 30-day tasks trend, and the tasks and streak goals.
+// the tasks trend, the tasks and streak goals, a year of task days, the best
+// weekdays and what the finished tasks were. The last two wait for data.
 export default async function TaskProgressPage() {
   const user = await requireAuth();
-  const { taskTrend, weeklyGoals, activeDays } = await getTaskProgress(user);
+  const { taskTrends, weeklyGoals, activeDays, grid, weekdays, breakdown } = await getTaskProgress(user);
   const { currentStreak, bestStreak, tasks } = weeklyGoals;
 
   return (
@@ -26,7 +30,7 @@ export default async function TaskProgressPage() {
             { value: `${activeDays}/30`, label: "active days" },
           ]}
         />
-        <TasksTrendCard trend={taskTrend} />
+        <TasksTrendCard trends={taskTrends} />
         <GoalsCard
           goals={[
             { icon: CheckSquare, label: "Tasks this week", ...tasks },
@@ -44,6 +48,9 @@ export default async function TaskProgressPage() {
               : []),
           ]}
         />
+        <ActivityGrid grid={grid} noun="task" />
+        {weekdays && <WeekdaysCard weekdays={weekdays} />}
+        {breakdown.total > 0 && <BreakdownCard breakdown={breakdown} />}
       </div>
     </Screen>
   );

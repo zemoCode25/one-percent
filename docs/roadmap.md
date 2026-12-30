@@ -588,6 +588,20 @@ to the green. Branch: `feat/themes`. No migration.
 **Done when:** the owner has picked a theme on their phone and it's still there after
 closing the app.
 
+### Phase 15 — Better progress pages
+
+Asked for by the owner on 2026-12-29. Branch: `feat/progress-insights`. No migration.
+
+- [x] Training progress: weekly volume, sets and workouts; estimated 1RM, volume and
+      1 year on the progression chart; personal records; recent workouts
+- [x] Task progress: 7 days to 1 year; 12-month grid; best days; categories and the
+      share done on time
+- [x] The same in `design/prototype.html`
+- [x] Owner's check on staging (2026-12-30)
+- [x] Merge to `main` with the owner's OK (2026-12-30)
+
+**Done when:** the owner has looked at both pages with their own data.
+
 ### Later (not scheduled)
 
 - Rename or delete an exercise

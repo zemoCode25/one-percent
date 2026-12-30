@@ -6,9 +6,20 @@ import { GridCells, LEVEL_BG, REST_RING } from "@/components/grid-cells";
 import type { Grid } from "@/lib/grid";
 import { cn } from "@/lib/utils";
 
-// Activity card on Training progress (DESIGN.md §05), shaded by sets logged. The grid scrolls sideways and
-// opens on the latest week; everything it shows comes from daily_activity.
-export function ActivityGrid({ grid }: { grid: Grid }) {
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** The month's name over the first week that starts in it; none where it wouldn't fit. */
+function monthLabels(grid: Grid): (string | null)[] {
+  const months = grid.weeks.map((week) => Number(week[0].date.slice(5, 7)) - 1);
+  return months.map((month, i) =>
+    i > 0 && i < months.length - 1 && month !== months[i - 1] ? MONTHS[month] : null,
+  );
+}
+
+// Activity card on the progress pages (DESIGN.md §05, §14): training days shaded by sets logged,
+// or task days by tasks finished. The grid scrolls sideways and opens on the latest week;
+// everything it shows comes from daily_activity.
+export function ActivityGrid({ grid, noun }: { grid: Grid; noun: "training" | "task" }) {
   const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -31,8 +42,18 @@ export function ActivityGrid({ grid }: { grid: Grid }) {
         className="mt-4 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <div
+          aria-hidden
+          className="mb-1 grid auto-cols-[10px] grid-flow-col gap-[3px] px-[2.5px] text-[11px] leading-none font-semibold text-muted-foreground"
+        >
+          {monthLabels(grid).map((label, i) => (
+            <span key={grid.weeks[i][0].date} className="w-0 whitespace-nowrap">
+              {label ?? "\u00a0"}
+            </span>
+          ))}
+        </div>
+        <div
           role="img"
-          aria-label={`${grid.activeDays} training ${grid.activeDays === 1 ? "day" : "days"} in the last 12 months`}
+          aria-label={`${grid.activeDays} ${noun} ${grid.activeDays === 1 ? "day" : "days"} in the last 12 months`}
           className="grid w-max grid-flow-col grid-rows-[repeat(7,10px)] auto-cols-[10px] gap-[3px] p-[2.5px]"
         >
           <GridCells grid={grid} className="rounded-[2.5px]" />

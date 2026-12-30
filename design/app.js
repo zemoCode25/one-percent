@@ -23,6 +23,8 @@ const P={
   tag:'<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1"/>',
   trash:'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/>',
   undo:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+  bars:'<path d="M3 3v18h18"/><path d="M8 17v-4M13 17V7M18 17v-7"/>',
+  trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 5M17 6h3a3 3 0 0 1-3 5"/>',
   flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
   play:'<polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/>',
   target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
@@ -464,6 +466,8 @@ function gridHTML(s,weeks=52){
 }
 const sessionsIn=(s,weeks)=>gridCells(s,weeks).filter(x=>!x.f&&x.lvl).length;
 const legendHTML=`<div class="legend">Less <i style="background:var(--i0)"></i><i style="background:var(--i1)"></i><i style="background:var(--i2)"></i><i style="background:var(--i3)"></i><i style="background:var(--i4)"></i> More<span class="gap"></span><i style="box-shadow:inset 0 0 0 1px var(--border-strong)"></i> Rest</div>`;
+// Month names over the 12-month grids: one per four or five weeks, ending at September.
+const monthsHTML=`<div class="gmonths" aria-hidden="true">${['Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep'].map((m,i)=>`<span style="left:${Math.round((4+i*4.29))*13}px">${m}</span>`).join('')}</div>`;
 // Train screen: compact grid under the header; the whole card opens Training progress.
 const TGRID_WEEKS=17;
 function trainGridCard(s){
@@ -482,18 +486,44 @@ function progValues(id){
 const goalRow=(icon,label,a,b)=>`<div class="g-item"><div class="goal-h"><span class="ic-inline">${ic(icon,2)}${label}</span><b>${a}/${b}</b></div><div class="bar"><i style="width:${Math.min(100,a/b*100)}%"></i></div></div>`;
 const pageHead=(back,label,title)=>`<button class="back-link" data-a="tab" data-x="${back}">${ic('left',2.4)}${label}</button><h1 class="title">${title}</h1>`;
 const statsRow=items=>`<div class="card pstats">${items.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
-function tasksTrendCard(){
-  const W=300,H=110, vals=Array.from({length:30},(_,i)=>.7+.13*Math.sin(i*.62-.9)+i*.004);
-  const pts=vals.map((v,i)=>[2+i*(W-4)/29, H-8-(v-.5)*H*1.9]);
+// Which view each progress card shows. Kept in the state; the first option is the default.
+const pv=(s,k,d)=>(s.pview||{})[k]??d;
+const viewSwitch=(s,k,d,opts,label)=>`<div class="seg white sm pv-seg" role="group" aria-label="${label}">${opts.map(([v,l])=>`<button class="${pv(s,k,d)===v?'on':''}" aria-pressed="${pv(s,k,d)===v}" data-a="pview" data-x="${k}:${v}">${l}</button>`).join('')}</div>`;
+const num=n=>n.toLocaleString('en-US',{maximumFractionDigits:1});
+const vol=(s,kg)=>num(Math.round(s.unit==='kg'?kg:kg*2.20462));
+const deltaPill=(n,txt)=>`<span class="delta ${n>0?'':'flat'}">${n>0?'+':n<0?'−':''}${num(Math.abs(n))} ${txt}</span>`;
+const showMore=(a,label)=>`<button class="more-btn" data-a="pview" data-x="${a}">${label}</button>`;
+const TREND={week:['7 days',7,'31 Aug',4],month:['30 days',30,'8 Aug',9],quarter:['3 mo',13,'8 Jun',-12],year:['1 year',52,'8 Sep',null]};
+function tasksTrendCard(s){
+  const k=pv(s,'trend','month'), [name,n,from,delta]=TREND[k], r=rng(hash(k)), weekly=n===13||n===52;
+  const W=300,H=110, vals=Array.from({length:n},()=>weekly?20+Math.round(r()*16):Math.round(r()*7)), mx=Math.max(...vals)+1;
+  const pts=vals.map((v,i)=>[2+i*(W-4)/(n-1), H-v/mx*(H-8)]);
   const line=smooth(pts), area=line+` L${pts.at(-1)[0]},${H} L${pts[0][0]},${H} Z`;
   return `<div class="card pcard">
-      <div class="rb"><h2 class="ic-h">${ic('check',2.4)}Tasks completed</h2><span class="r">30 days</span></div>
-      <div class="stat"><b>84%</b><span class="delta">+9 pts</span></div>
+      <h2 class="ic-h">${ic('check',2.4)}Tasks completed</h2>
+      ${viewSwitch(s,'trend','month',Object.entries(TREND).map(([v,t])=>[v,t[0]]),'Time range')}
+      <div class="stat"><b>${num(vals.reduce((a,b)=>a+b,0))}</b>${delta===null?'':deltaPill(delta,'vs previous '+name.replace('mo','months'))}</div>
       <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin-top:12px;overflow:visible">
         <path d="${area}" fill="var(--lime-tint)"/><path d="${line}" fill="none" stroke="var(--lime)" stroke-width="2.6" stroke-linecap="round"/>
         <circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="4.5" fill="var(--green)" stroke="var(--card)" stroke-width="2"/>
       </svg>
-      <div class="axis"><span>8 Aug</span><span>22 Aug</span><span>6 Sep</span></div>
+      <div class="axis"><span>${from}</span><span>Today</span></div>
+    </div>`;
+}
+function weekdaysCard(){
+  const v=[3.1,4.2,2.7,2.3,3.4,1.8,1.2], top=Math.max(...v);
+  return `<div class="card pcard">
+      <div class="rb"><h2 class="ic-h">${ic('cal',2)}Best days</h2><span class="r">Last 12 weeks</span></div>
+      <p class="p-note">You finish the most on Tuesdays.</p>
+      <div class="wd">${v.map((n,i)=>`<div class="${n===top?'top':''}"><span class="wd-p"><b>${n}</b><i style="height:${n/top*80}%"></i></span><span class="wd-l">${DAYS[i]}</span></div>`).join('')}</div>
+    </div>`;
+}
+function breakdownCard(){
+  const c=[['Work',31],['Personal',22],['Health',17],['Admin',9],['Bills',5]], total=c.reduce((a,x)=>a+x[1],0);
+  return `<div class="card pcard">
+      <div class="rb"><h2 class="ic-h">${ic('tag',2)}By category</h2><span class="r">30 days</span></div>
+      ${c.map(([n,k])=>`<div class="bd"><div class="rb"><span>${n}</span><span class="bd-n"><b>${k}</b> · ${Math.round(k/total*100)}%</span></div><div class="bar"><i style="width:${k/total*100}%"></i></div></div>`).join('')}
+      <div class="rb bd-f"><span>Done on time<small>41 of 48 with a due date</small></span><b>85%</b></div>
     </div>`;
 }
 const exGroups=()=>[
@@ -501,21 +531,61 @@ const exGroups=()=>[
   ['Upper · Pull',EX.filter(e=>e.group==='upper'&&e.section==='pull')],
   ['Lower',EX.filter(e=>e.group==='lower')],
 ];
+const PM={weight:'Weight',orm:'Est. 1RM',volume:'Volume'};
 function progressionCard(s){
-  const W=300, pv=progValues(s.progEx);
-  const mn=Math.min(...pv)-1, mx=Math.max(...pv)+1;
-  const pp=pv.map((v,i)=>[8+i*(W-16)/9, 110-((v-mn)/(mx-mn))*90]);
-  const best=Math.max(...pv), bestDisp=s.unit==='kg'?best:Math.round(best*2.20462);
+  const W=300, m=pv(s,'pm','weight'), year=pv(s,'pr','recent')==='year', ex=EXM[s.progEx], reps=ex.target.reps;
+  let kg=progValues(s.progEx).slice(-12);
+  if(year){const r=rng(hash(s.progEx+'y'));while(kg.length<44) kg.unshift(Math.max(ex.step,kg[0]-(r()<.3?ex.step:0)))}
+  const vals=kg.map(v=>(m==='weight'?v:m==='orm'?v*(1+reps/30):v*reps*ex.target.sets)*(s.unit==='kg'?1:2.20462)), n=vals.length;
+  const mn=Math.min(...vals), mx=Math.max(...vals), pad=Math.max(1,(mx-mn)*.1), delta=Math.round((vals.at(-1)-vals[0])*10)/10;
+  const pp=vals.map((v,i)=>[8+i*(W-16)/(n-1), 110-((v-mn+pad)/(mx-mn+2*pad))*90]);
   return `<div class="card pcard">
       <h2 class="ic-h">${ic('trending',2)}Progression</h2>
       <label class="ex-select"><select data-in="progEx" aria-label="Exercise">${exGroups().map(([label,list])=>`<optgroup label="${label}">${list.map(e=>`<option value="${e.id}" ${e.id===s.progEx?'selected':''}>${e.name}</option>`).join('')}</optgroup>`).join('')}</select>${ic('down',2.2)}</label>
-      <div class="prog-stat"><b>${bestDisp}</b><span>best · ${s.unit}</span></div>
+      ${viewSwitch(s,'pm','weight',Object.entries(PM),'Measure')}
+      <div class="prog-stat"><b>${num(Math.round(mx*10)/10)}</b><span>${s.unit}${m==='weight'?` · ${reps} reps`:' · best'}</span>${deltaPill(delta,s.unit)}</div>
       <svg viewBox="0 0 ${W} 120" width="100%" style="display:block;margin-top:8px;overflow:visible">
         ${[20,65,110].map(y=>`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--hair)" stroke-dasharray="3 4"/>`).join('')}
         <path d="${smooth(pp)}" fill="none" stroke="var(--lime)" stroke-width="2.6" stroke-linecap="round"/>
-        ${pp.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i===9?5:3}" fill="${i===9?'var(--green)':'var(--card)'}" stroke="${i===9?'var(--card)':'var(--lime)'}" stroke-width="2"/>`).join('')}
+        ${pp.map((p,i)=>i<n-1&&year?'':`<circle cx="${p[0]}" cy="${p[1]}" r="${i===n-1?5:3}" fill="${i===n-1?'var(--green)':'var(--card)'}" stroke="${i===n-1?'var(--card)':'var(--lime)'}" stroke-width="2"/>`).join('')}
       </svg>
-      <div class="axis"><span>10 wks</span><span>Now</span></div>
+      <div class="axis"><span>${year?'8 Sep':'4 Jul'}</span><span>${n} sessions · 5 Sep</span></div>
+      ${m==='orm'?'<p class="p-note">The most you could lift once, estimated from your sets.</p>':''}
+      ${viewSwitch(s,'pr','recent',[['recent','12 sessions'],['year','1 year']],'Time range')}
+    </div>`;
+}
+const WM={volume:'Volume',sets:'Sets',workouts:'Workouts'};
+function weeksCard(s){
+  const m=pv(s,'wm','volume'), r=rng(11), wk=Array.from({length:12},(_,i)=>i===11?4:3+Math.floor(r()*3));
+  const vals=wk.map(w=>m==='workouts'?w:m==='sets'?w*16:w*(5200+Math.round(r()*900))), mx=Math.max(...vals), now=vals.at(-1);
+  const u=m==='volume'?s.unit:m, d=m==='workouts'?1:m==='sets'?14:4310, f=n=>m==='volume'?vol(s,n):num(n);
+  return `<div class="card pcard">
+      <div class="rb"><h2 class="ic-h">${ic('bars',2)}Weekly training</h2><span class="r">12 weeks</span></div>
+      ${viewSwitch(s,'wm','volume',Object.entries(WM),'Measure')}
+      <div class="prog-stat"><b>${f(now)}</b><span>${u} this week</span><span class="delta">+${f(d)} vs last week by now</span></div>
+      <div class="wk">${vals.map((v,i)=>`<i class="${i===11?'cur':''}" style="height:${v/mx*100}%" title="${f(v)} ${u}"></i>`).join('')}</div>
+      <div class="axis"><span>16 Jun</span><span>This week</span></div>
+    </div>`;
+}
+function recordsCard(s){
+  const all=pv(s,'rec','')==='all', days=['Fri 5 Sep','Wed 3 Sep','Tue 2 Sep','30 Aug','27 Aug','22 Aug','19 Aug','15 Aug'];
+  const list=['pec-dec','lat-pulldown','leg-press','calf-raises','shoulder-press','lateral-raises','leg-curls','wide-grip-row'].map(id=>EXM[id]);
+  return `<div class="card pcard">
+      <h2 class="ic-h">${ic('trophy',2)}Personal records</h2>
+      <div class="plist">${list.slice(0,all?8:5).map((e,i)=>`<div class="prow"><span><b>${e.name}${i<4?'<em class="new">New</em>':''}</b><small>${days[i]} · ${i%3===1?'+1 rep':'+'+fmtW(e.step,s.unit)}</small></span><strong>${fmtW(e.target.kg,s.unit)} <i>× ${e.target.reps}</i></strong></div>`).join('')}</div>
+      ${all?'':showMore('rec:all','Show all 8')}
+    </div>`;
+}
+const HIST=[['Fri 5 Sep','upper',42,2],['Wed 3 Sep','upper',45,1],['Tue 2 Sep','lower',38,1],['Mon 1 Sep','upper',44,0],['Sat 30 Aug','lower',36,1],['Fri 29 Aug','upper',47,0],['Wed 27 Aug','upper',41,0],['Tue 26 Aug','lower',39,0]];
+function historyCard(s){
+  const n=+pv(s,'hist',5), open=pv(s,'histOpen','');
+  return `<div class="card pcard">
+      <h2 class="ic-h">${ic('clock',2)}Recent workouts</h2>
+      <div class="plist">${HIST.slice(0,n).map(([d,sp,min,rec],i)=>{
+        const list=EX.filter(e=>e.group===sp&&!e.custom), on=open===String(i), kg=list.reduce((a,e)=>a+e.target.sets*e.target.reps*e.target.kg,0);
+        return `<div><button class="prow" data-a="pview" data-x="histOpen:${on?'':i}" aria-expanded="${on}"><span><b>${d} · ${SPLIT[sp]}${rec?`<em>${rec} record${rec>1?'s':''}</em>`:''}</b><small>${min} min · ${list.length*2} sets · ${vol(s,kg)} ${s.unit}</small></span><span class="chev-s ${on?'up':''}">${ic('down',2.2)}</span></button>
+          ${on?`<div class="hsets">${list.map(e=>`<div><b>${e.name}</b><span>${Array(e.target.sets).fill(`${fmtW(e.target.kg,s.unit)} × ${e.target.reps}`).join('<br>')}</span></div>`).join('')}</div>`:''}</div>`}).join('')}</div>
+      ${n<HIST.length?showMore('hist:8','Show more'):''}
     </div>`;
 }
 // Task progress: opened from the streak card on Today.
@@ -525,12 +595,19 @@ function taskProgressScreen(inst){
   return `<div class="pad" style="padding-top:6px">
     ${pageHead('today','Today','Task progress')}
     ${statsRow([[streak,'day streak'],[BEST_STREAK,'best streak'],['26/30','active days']])}
-    ${tasksTrendCard()}
+    ${tasksTrendCard(s)}
     <div class="card pcard">
       <div class="rb" style="margin-bottom:4px"><h2 class="ic-h">${ic('target',2)}Goals</h2><span class="r">This week</span></div>
       ${goalRow('today','Tasks',tasksWeek,s.goals.tasks)}
       ${goalRow('flame','Streak to record',streak,BEST_STREAK)}
     </div>
+    <div class="card pcard">
+      <div class="rb"><h2 class="ic-h">${ic('cal',2)}Activity</h2><span class="r">12 months</span></div>
+      <div class="grid-wrap js-grid">${monthsHTML}<div class="grid">${gridHTML(s,52)}</div></div>
+      ${legendHTML}
+    </div>
+    ${weekdaysCard()}
+    ${breakdownCard()}
   </div>`;
 }
 // Training progress: opened from the activity grid on Train.
@@ -542,14 +619,17 @@ function trainProgressScreen(inst){
     ${statsRow([[sessionsIn(s,52),'sessions'],[`${doneWeek}/${scheduled}`,'this week'],[`${s.lastDuration}m`,'last session']])}
     <div class="card pcard">
       <div class="rb"><h2 class="ic-h">${ic('cal',2)}Activity</h2><span class="r">12 months</span></div>
-      <div class="grid-wrap js-grid"><div class="grid">${gridHTML(s,52)}</div></div>
+      <div class="grid-wrap js-grid">${monthsHTML}<div class="grid">${gridHTML(s,52)}</div></div>
       ${legendHTML}
     </div>
     <div class="card pcard">
       <div class="rb" style="margin-bottom:4px"><h2 class="ic-h">${ic('target',2)}Goals</h2><span class="r">This week</span></div>
       ${goalRow('train','Workouts',doneWeek,s.goals.workouts)}
     </div>
+    ${weeksCard(s)}
     ${progressionCard(s)}
+    ${recordsCard(s)}
+    ${historyCard(s)}
   </div>`;
 }
 
@@ -1021,6 +1101,7 @@ const A={
     toast(i,'Task added','createTodo() → todos');
     askForPush(i,t.reminders);
   },
+  pview(i,x){const c=x.indexOf(':');i.state.pview={...i.state.pview,[x.slice(0,c)]:x.slice(c+1)}},
   progEx(i,x){i.state.progEx=x},
   // Task details sheet
   taskOpen(i,x){

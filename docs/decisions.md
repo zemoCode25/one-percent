@@ -161,6 +161,13 @@ this before changing an established pattern. Live status lives in
 - **No Progress tab (owner, 2026-12-23):** the owner wants as few tabs as
   possible. Task progress opens from the Today card, training progress from
   the grid on Train; `/progress` redirects to `/train/progress`.
+- **A record is the heaviest set, then the most reps at that weight (Phase 15):** an
+  exercise's first session sets the mark but isn't counted as a record. Records are
+  worked out from the finished sets on each load, so nothing extra is stored.
+- **Estimated 1RM uses Epley, weight × (1 + reps / 30) (Phase 15):** the common formula,
+  and it only has to be consistent with itself to show a trend.
+- **This week is compared with last week up to the same weekday (Phase 15):** against a
+  whole week, every Monday would look like a drop.
 - **Calendar view and date live in the URL:** back, reload and (later)
   notification links work. The server loads about six weeks around the date;
   moving inside that window only rewrites the URL, with no request.

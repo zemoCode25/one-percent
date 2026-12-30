@@ -255,18 +255,36 @@ still shows while a session runs.
 - **Activity grid**: 7 × 52 of *training* days, shaded by sets logged; scrolls
   horizontally and opens on the latest week. Today's cell is outlined in deep
   green, rest days are outlined. Legend: Less → More, plus Rest.
+- Month names run above the grid.
 - **Goal bar**: workouts this week.
+- **Weekly training**: 12 bars, one per week, switched between Volume, Sets and
+  Workouts. This week's bar is deep green. The pill compares with last week *up to
+  the same weekday*, so a week that isn't over is compared fairly.
 - **Exercise progression**: an exercise **dropdown** (native select, so phones
   open their own picker) covering every exercise, grouped Upper · Push /
-  Upper · Pull / Lower; then the best weight and a 10-week line. It replaced
+  Upper · Pull / Lower; then a switch between Weight, Est. 1RM and Volume, the
+  best, and a line over the last 12 sessions or 1 year. The dropdown replaced
   a sideways chip scroller that cut names off (owner, 2026-12-23).
+- **Personal records**: each exercise's heaviest set ever, latest first, with what
+  it added. Lime "New" for 14 days. Five rows, then "Show all".
+- **Recent workouts**: the last 20, five at a time: day, split, minutes, sets,
+  volume, records set. A tap opens the sets.
+- Weekly training, records and workouts are hidden until a workout is finished.
+- Switches that only change the view are the neutral segmented control
+  (`ViewSwitch`, as on Calendar); lime is for choices that are saved.
 
 ### 14 · Task progress (from the streak card)
 - "‹ Today" back link, then the title.
 - **Stats row**: current streak · best streak · active days in the last 30.
-- **Tasks completed** (30 days): big %, a tinted delta pill, and a lime area
-  chart whose last point is a deep-green dot.
+- **Tasks completed**: 7 days / 30 days / 3 mo / 1 year; the total, a tinted pill
+  against the time before it, and a lime area chart. The two long ranges show weeks.
 - **Goal bars**: tasks this week, streak to record.
+- **Activity**: the same 12-month grid as on Training progress, shaded by tasks
+  finished (1, 2–3, 4–5, 6 or more).
+- **Best days**: average tasks per weekday over 12 weeks, today left out. The best
+  day is lime. Needs two weeks of use.
+- **By category**: tasks finished in 30 days, top five and "Everything else", then
+  the share done by their due date. Hidden while there are none.
 
 ### 06 · Settings sheet (from the Train gear)
 - Weekly Schedule: 7 rows, each an Upper/Lower/Rest segmented control.
