@@ -32,9 +32,11 @@ export default async function TabsLayout({ children }: LayoutProps<"/">) {
 
   return (
     <>
+      {/* data-session tells Train's loading screen which shape to show. */}
       <div
+        data-session={activeSession ? "" : undefined}
         className={cn(
-          "flex flex-1 flex-col",
+          "group/tabs flex flex-1 flex-col",
           activeSession
             ? "pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+76px)]"
             : "pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom))]",

@@ -4,10 +4,10 @@ import { getActivity } from "@/lib/activity-reads";
 import { buildTrainingGrid, TRAIN_CARD_WEEKS } from "@/lib/grid";
 import { requireAuth } from "@/lib/session";
 import { getTrainPageData } from "@/lib/session-reads";
-import { ActiveSessionView } from "./active-session";
-import { SettingsSheet } from "./settings-sheet";
-import { TrainGridCard } from "./train-grid-card";
-import { TrainIdle } from "./train-idle";
+import { ActiveSessionView } from "../active-session";
+import { SettingsSheet } from "../settings-sheet";
+import { TrainGridCard } from "../train-grid-card";
+import { TrainIdle } from "../train-idle";
 
 export const metadata: Metadata = { title: "Train" };
 
